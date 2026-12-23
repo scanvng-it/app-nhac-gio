@@ -44,7 +44,7 @@ import { OrgChartCanvas } from './components/OrgChartCanvas';
 import { PrintModal } from './components/PrintModal';
 import { ProposalModal } from './components/ProposalModal';
 import { DeviceNotifications } from './components/DeviceNotifications';
-import { FamilyGroupChat } from './components/FamilyGroupChat';
+import { FamilyAnnouncements } from './components/FamilyAnnouncements';
 import { MemberEditorIdentityRequest } from './components/MemberEditorIdentityRequest';
 import { MemberPendingProposals } from './components/MemberPendingProposals';
 import { AdminProposalNotifications } from './components/AdminProposalNotifications';
@@ -1699,7 +1699,7 @@ export function App() {
       />
 
       {store.role === 'member' && <DeviceNotifications members={store.members} editorName={store.editorName} onOpenMember={(member) => jumpAndFocusMember(member, true)} />}
-      {(store.role === 'admin' || store.role === 'member') && <FamilyGroupChat role={store.role} editorName={store.editorName} />}
+      {(store.role === 'admin' || store.role === 'member') && <FamilyAnnouncements role={store.role} editorName={store.editorName} />}
       {store.role === 'member' && <MemberEditorIdentityRequest currentEditorId={store.editorIdentityId} editorName={store.editorName} showToast={store.showToast} watchOnly />}
 
 
