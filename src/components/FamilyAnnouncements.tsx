@@ -31,7 +31,6 @@ export function FamilyAnnouncements({ role, editorName }: Props) {
     setError('');
     const { error: sendError } = await supabase.from('family_announcements').insert({
       sender_name: editorName.trim().slice(0, 80),
-      sender_role: 'admin',
       title: title.trim().slice(0, 120),
       message: draft.trim().slice(0, 2800),
     });
