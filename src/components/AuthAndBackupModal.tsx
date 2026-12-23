@@ -792,7 +792,7 @@ export const PwaInstallModal: React.FC<PwaInstallModalProps> = ({
         <div className="px-5 py-4 bg-gradient-to-r from-red-900 to-amber-900 text-white flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Smartphone className="w-5 h-5 text-amber-300" />
-            <h2 className="font-bold text-base">Cài Đặt Ứng Dụng Gia Phả Ra Màn Hình Chính</h2>
+            <h2 className="font-bold text-base">Cài Đặt APP NHẮC GIỖ</h2>
           </div>
           <button
             type="button"
