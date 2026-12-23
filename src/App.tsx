@@ -80,21 +80,21 @@ export function App() {
   // Main workspace tab: ORG_CHART vs ADMIN_BRANCH_EDITOR (Admin only!)
   const [activeTab, setActiveTab] = useState<'ORG_CHART' | 'ADMIN_EDITOR'>('ORG_CHART');
 
-  // Header starts collapsed so the tree gets the screen (esp. on phones);
-  // tap the down arrow to expand when needed. Choice persists (key v2).
+  // Lần đầu mở app: hiển thị đầy đủ thanh nút để người mới dễ thấy chức năng.
+  // Sau đó vẫn ghi nhớ lựa chọn thu gọn/mở rộng của từng thiết bị (key v2).
   const [headerCollapsed, setHeaderCollapsed] = useState<boolean>(() => {
     try {
-      const saved = localStorage.getItem('app_nhac_gio_header_collapsed_v1');
-      return saved === null ? true : saved === '1';
+      const saved = localStorage.getItem('app_nhac_gio_header_collapsed_v2');
+      return saved === null ? false : saved === '1';
     } catch {
-      return true;
+      return false;
     }
   });
   const toggleHeaderCollapsed = () => {
     setHeaderCollapsed((prev) => {
       const next = !prev;
       try {
-        localStorage.setItem('app_nhac_gio_header_collapsed_v1', next ? '1' : '0');
+        localStorage.setItem('app_nhac_gio_header_collapsed_v2', next ? '1' : '0');
       } catch {
         /* ignore storage errors */
       }
