@@ -813,7 +813,7 @@ export const PwaInstallModal: React.FC<PwaInstallModalProps> = ({
               📲 CÀI APP NHẮC GIỖ LÊN ĐIỆN THOẠI
             </div>
             <p className="text-base sm:text-lg font-semibold">
-              Bấm nút lớn bên dưới để cài ứng dụng. Cài một lần, lần sau mở ngay từ màn hình chính.
+              Chỉ cần bấm nút lớn. Nếu trình duyệt hỗ trợ cài nhanh, cửa sổ cài đặt sẽ hiện ra; nếu không, app chỉ cách cài trên trình duyệt đó.
             </p>
             <button
               type="button"
@@ -827,39 +827,68 @@ export const PwaInstallModal: React.FC<PwaInstallModalProps> = ({
               }}
               className="w-full min-h-16 py-4 px-4 rounded-2xl bg-red-800 hover:bg-red-950 active:scale-[0.99] text-white font-black text-lg sm:text-2xl cursor-pointer shadow-xl border-b-[6px] border-red-950"
             >
-              ⬇️ {canNativeInstall ? 'BẤM VÀO ĐÂY ĐỂ CÀI APP NGAY' : 'BẤM VÀO ĐÂY XEM CÁCH CÀI APP'}
+              ⬇️ {canNativeInstall ? 'BẤM VÀO ĐÂY ĐỂ CÀI APP NGAY' : 'BẤM VÀO ĐÂY ĐỂ CÀI / XEM CÁCH CÀI'}
             </button>
             <p className="text-sm text-stone-700">
               {canNativeInstall
-                ? 'Sau khi bấm, xác nhận Cài đặt trong thông báo của trình duyệt.'
-                : 'Trình duyệt này chưa bật nút cài tự động; xem hướng dẫn đúng thiết bị bên dưới.'}
+                ? 'Trình duyệt sẽ mở hộp thoại chính thức. Ông chỉ cần xác nhận Cài đặt.'
+                : 'Trình duyệt hiện tại không cung cấp hộp thoại cài tự động. Bấm nút để xem cách thêm app vào màn hình chính.'}
             </p>
           </div>
 
-          <div id="pwa-install-steps" className="grid grid-cols-1 lg:grid-cols-3 gap-4 scroll-mt-4">
+          <div id="pwa-install-steps" className="grid grid-cols-1 lg:grid-cols-2 gap-4 scroll-mt-4">
             <div className="bg-white rounded-2xl border-2 border-stone-200 p-5 space-y-3">
-              <div className="font-extrabold text-lg text-stone-950">🍎 iPhone / iPad (Safari)</div>
+              <div className="font-extrabold text-lg text-stone-950">🤖 Android — Chrome / Edge</div>
               <p>
-                1. Bấm nút <strong>Chia sẻ (Share ↑)</strong> ở thanh dưới cùng Safari.
-                <br /><br />
-                2. Cuộn xuống chọn <strong>"Thêm vào MH chính" (Add to Home Screen)</strong> → bấm <strong>Thêm</strong>.
+                Mở menu <strong>⋮</strong> ở góc trình duyệt → chọn <strong>Cài đặt ứng dụng</strong> hoặc <strong>Thêm vào màn hình chính</strong> → xác nhận.
               </p>
             </div>
 
             <div className="bg-white rounded-2xl border-2 border-stone-200 p-5 space-y-3">
-              <div className="font-extrabold text-lg text-stone-950">🤖 Android (Chrome)</div>
+              <div className="font-extrabold text-lg text-stone-950">📱 Samsung Internet</div>
               <p>
-                Bấm biểu tượng <strong>⋮ (3 chấm góc phải trên)</strong> → chọn <strong>"Cài đặt ứng dụng"</strong> hoặc <strong>"Thêm vào màn hình chính"</strong>.
+                Mở menu <strong>☰</strong> → chọn <strong>Thêm trang vào</strong> → <strong>Màn hình chờ</strong> (tên mục có thể khác tùy phiên bản).
               </p>
             </div>
 
             <div className="bg-white rounded-2xl border-2 border-stone-200 p-5 space-y-3">
-              <div className="font-extrabold text-lg text-stone-950">💻 Windows / Mac (Chrome, Edge)</div>
+              <div className="font-extrabold text-lg text-stone-950">🍎 iPhone / iPad — Safari</div>
               <p>
-                Bấm biểu tượng <strong>Cài đặt (🖥️↓)</strong> ở góc phải thanh địa chỉ URL để ghim App ra Desktop / Taskbar như phần mềm độc lập.
+                Bấm <strong>Chia sẻ (Share ↑)</strong> → chọn <strong>Thêm vào màn hình chính (Add to Home Screen)</strong> → bấm <strong>Thêm</strong>.
+              </p>
+            </div>
+
+            <div className="bg-white rounded-2xl border-2 border-stone-200 p-5 space-y-3">
+              <div className="font-extrabold text-lg text-stone-950">🍎 iPhone / iPad — Chrome hoặc trình duyệt khác</div>
+              <p>
+                Trên iPhone, hãy mở trang bằng <strong>Safari</strong>, bấm <strong>Chia sẻ</strong> → <strong>Thêm vào màn hình chính</strong>. iOS không cho website tự bật hộp thoại cài đặt như Android.
+              </p>
+            </div>
+
+            <div className="bg-white rounded-2xl border-2 border-stone-200 p-5 space-y-3">
+              <div className="font-extrabold text-lg text-stone-950">🦊 Firefox / Brave và trình duyệt khác</div>
+              <p>
+                Mở menu trình duyệt và tìm mục <strong>Cài đặt ứng dụng</strong>, <strong>Install</strong> hoặc <strong>Thêm vào màn hình chính</strong>. Nếu không có, mở cùng đường dẫn bằng Chrome (Android) hoặc Safari (iPhone).
+              </p>
+            </div>
+
+            <div className="bg-white rounded-2xl border-2 border-stone-200 p-5 space-y-3">
+              <div className="font-extrabold text-lg text-stone-950">💬 Mở từ Zalo / Facebook</div>
+              <p>
+                Bấm menu <strong>⋯</strong> trong trang → chọn <strong>Mở bằng trình duyệt</strong> hoặc <strong>Mở bằng Chrome / Safari</strong>, rồi thực hiện hướng dẫn tương ứng ở trên.
+              </p>
+            </div>
+
+            <div className="bg-white rounded-2xl border-2 border-stone-200 p-5 space-y-3 lg:col-span-2">
+              <div className="font-extrabold text-lg text-stone-950">💻 Máy tính — Chrome / Edge</div>
+              <p>
+                Bấm biểu tượng <strong>Cài đặt</strong> ở bên phải thanh địa chỉ, hoặc mở menu trình duyệt và chọn <strong>Cài đặt trang / Cài đặt ứng dụng</strong>.
               </p>
             </div>
           </div>
+          <p className="text-sm text-stone-600 text-center">
+            Lưu ý: trình duyệt và hệ điều hành vẫn yêu cầu người dùng xác nhận; website không thể tự cài âm thầm.
+          </p>
         </div>
       </div>
     </div>
