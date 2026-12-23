@@ -63,12 +63,12 @@ import {
   saveGioSelected,
 } from '../utils/gioReminder';
 
-// Khóa localStorage của bản mẫu.
-const LS_MEMBERS_KEY = 'gia_pha_mau_members_v3';
-const LS_REMOTE_MEMBERS_CACHE_KEY = 'gia_pha_remote_members_cache_v1';
-const LS_REQUESTS_KEY = 'gia_pha_mau_requests_v3';
-const LS_SETTINGS_KEY = 'gia_pha_mau_settings_v2';
-const LS_ROLE_KEY = 'gia_pha_mau_role_v1';
+// Khóa localStorage riêng của APP NHẮC GIỖ.
+const LS_MEMBERS_KEY = 'app_nhac_gio_members_v1';
+const LS_REMOTE_MEMBERS_CACHE_KEY = 'app_nhac_gio_remote_members_cache_v1';
+const LS_REQUESTS_KEY = 'app_nhac_gio_requests_v1';
+const LS_SETTINGS_KEY = 'app_nhac_gio_settings_v1';
+const LS_ROLE_KEY = 'app_nhac_gio_role_v1';
 
 
 /** Ghi nhận một lần đăng nhập thành công của tài khoản Thành viên. */
@@ -800,7 +800,7 @@ export function useGenealogyStore() {
   useEffect(() => {
     if (isSupabaseConfigured) return;
     if (typeof BroadcastChannel === 'undefined') return;
-    const ch = new BroadcastChannel('gia-pha-mau-sync');
+    const ch = new BroadcastChannel('app-nhac-gio-sync');
     broadcastRef.current = ch;
     ch.onmessage = () => {
       try {
@@ -939,7 +939,7 @@ export function useGenealogyStore() {
           (!proposalsRes.error && proposalsRes.data) ||
           (!confirmationsRes.error && confirmationsRes.data)
         ) {
-          const upChannel = supabase.channel('gia-pha-mau-nang-cap');
+          const upChannel = supabase.channel('app-nhac-gio-upgrade');
           if (!mediaRes.error && mediaRes.data) {
             upChannel.on(
               'postgres_changes',
@@ -1030,7 +1030,7 @@ export function useGenealogyStore() {
     loadInitial();
 
     const channel = supabase
-      .channel('gia-pha-mau-realtime')
+      .channel('app-nhac-gio-realtime')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'members' }, (payload) => {
         if (payload.eventType === 'INSERT' || payload.eventType === 'UPDATE') {
           const incoming = normalizeMemberRow(payload.new);
