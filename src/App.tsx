@@ -10,6 +10,7 @@ import {
   FolderTree,
   History,
   KeyRound,
+  MapPin,
   Printer,
   Search,
   Send,
