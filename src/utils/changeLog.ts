@@ -2,7 +2,7 @@ import type { ChangeContext, ChangeSource, MemberChange } from '../types/genealo
 import { CHANGE_SOURCE_LABELS } from '../types/genealogy';
 
 /** localStorage: tên người sửa ("Bạn là ai") để ghi changed_by vào nhật ký. */
-export const LS_EDITOR_NAME_KEY = 'gia_pha_editor_name_v1';
+export const LS_EDITOR_NAME_KEY = 'app_nhac_gio_editor_name_v1';
 
 export const CHANGE_LOG_NOT_ACTIVATED_MSG =
   'Nhật ký chưa kích hoạt — cần chạy migration-2026-12-12-nhat-ky-sua.sql trên Supabase';
