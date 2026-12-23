@@ -51,10 +51,10 @@ export const EditorNameRequiredModal: React.FC<EditorNameRequiredModalProps> = (
           </div>
           <p className="mt-4 text-[11px] font-extrabold tracking-[0.22em] text-amber-300">THÔNG TIN THÀNH VIÊN</p>
           <h2 id="editor-name-title" className="mt-2 text-2xl font-black leading-tight text-white">
-            {isReentry ? 'Vui lòng xác nhận lại họ tên thật' : 'Vui lòng khai báo họ tên thật'}
+            {isReentry ? 'Xác nhận lại danh tính thành viên gia đình' : 'Xác nhận danh tính thành viên gia đình'}
           </h2>
           <p className="mt-2 text-sm leading-relaxed text-amber-100/90">
-            {isReentry ? 'Admin gia phả đề nghị bạn xác nhận và cập nhật lại họ tên thật.' : 'Đây là bước quan trọng để xác định người đang tham gia gìn giữ gia phả dòng họ.'}
+            {isReentry ? 'Gia đình đề nghị bạn xác nhận và cập nhật lại họ tên thật.' : 'Để ứng dụng nhận diện bạn và ghi nhận chính xác các hoạt động trong gia đình, vui lòng nhập họ và tên thật của bạn.'}
           </p>
         </div>
 
@@ -63,10 +63,10 @@ export const EditorNameRequiredModal: React.FC<EditorNameRequiredModalProps> = (
             <div className="flex items-start gap-2.5">
               <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-red-700" />
               <div>
-                <p className="text-sm font-extrabold text-red-900">Không dùng biệt danh hoặc tên viết tắt</p>
+                <p className="text-sm font-extrabold text-red-900">Vui lòng dùng họ tên đầy đủ</p>
                 <p className="mt-1 text-xs leading-relaxed text-red-800">
-                  Vui lòng cung cấp họ tên thật để ứng dụng nhận diện chính xác thành viên,
-                  bảo đảm các chức năng hoạt động đúng và giúp bạn sử dụng đầy đủ tính năng của gia phả.
+                  Hãy sử dụng tên đầy đủ, không dùng biệt danh hoặc tên viết tắt.
+                  Thông tin này giúp gia đình biết ai đang đóng góp, cập nhật và gìn giữ gia phả chung.
                 </p>
               </div>
             </div>
