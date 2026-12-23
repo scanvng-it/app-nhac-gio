@@ -1,13 +1,12 @@
 {
-  "name": "gia-pha-tree",
+  "name": "app-nhac-gio",
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "Ứng dụng gia phả dòng tộc (bản chia sẻ, dữ liệu mẫu)",
+  "description": "Ứng dụng quản lý lịch giỗ và nhắc giỗ",
   "scripts": {
     "dev": "vite",
-    "validate": "node scripts/validate-csv.mjs",
-    "build": "node scripts/validate-csv.mjs && eslint src api && tsc -b && vite build",
+    "build": "eslint src api && tsc -b && vite build",
     "test": "node scripts/run-tests.mjs",
     "preview": "vite preview",
     "lint": "eslint src api",
