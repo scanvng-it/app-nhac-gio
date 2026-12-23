@@ -301,7 +301,14 @@ export function buildOrgTreeLayout(
    * một hàng theo gia đình, vợ vẫn trong ô chồng, không vẽ đời khác/đường nối. */
   onlyDoi?: number | null,
 ): OrgTreeLayoutResult {
-  if (members.length === 0) {
+  // Khi chọn xem riêng một đời, giới hạn toàn bộ dữ liệu layout đúng đời đó.
+  // Không chỉ lọc ô chính: nếu để danh sách vợ/dâu hoặc thành viên chưa nối
+  // dùng toàn bộ members thì người ở đời khác vẫn có thể lọt ra ngoài cây.
+  const layoutMembers = onlyDoi == null
+    ? members
+    : members.filter((m) => Number(m.doi) === onlyDoi);
+
+  if (layoutMembers.length === 0) {
     return {
       cards: [],
       cardById: new Map(),
@@ -311,7 +318,7 @@ export function buildOrgTreeLayout(
     };
   }
 
-  const byId = new Map<string, Member>(members.map((m) => [m.id, m]));
+  const byId = new Map<string, Member>(layoutMembers.map((m) => [m.id, m]));
   const wivesByHusband = new Map<string, Member[]>();
   const childrenByFather = new Map<string, Member[]>();
 
@@ -321,7 +328,7 @@ export function buildOrgTreeLayout(
   const unlinkedMembers: Member[] = [];
   const primaryCandidates: Member[] = [];
 
-  for (const m of members) {
+  for (const m of layoutMembers) {
     if (m.vai_tro === 'vo_dau') {
       const husband = m.id_chong ? byId.get(m.id_chong) : undefined;
       if (husband && husband.vai_tro === 'xuat_dinh') {
