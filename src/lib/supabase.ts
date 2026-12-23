@@ -4,7 +4,7 @@ const supabaseUrl = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.t
 const supabaseAnonKey = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined)?.trim() ?? '';
 
 function loadDeviceIdentity(): { id: string; token: string } {
-  const key = 'gia_pha_device_identity_v1';
+  const key = 'app_nhac_gio_device_identity_v1';
   try {
     const saved = localStorage.getItem(key);
     if (saved) {
@@ -40,7 +40,7 @@ export async function getDeviceTokenHash(): Promise<string> {
 }
 
 export const isVercelPasskeyHost =
-  typeof window !== 'undefined' && window.location.hostname === 'gia-pha-ho-le-iota.vercel.app';
+  typeof window !== 'undefined' && window.location.hostname === 'app-nhac-gio.vercel.app';
 
 export const isSupabaseConfigured =
   Boolean(supabaseUrl) &&
