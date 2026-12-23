@@ -8,9 +8,9 @@ import type { Member } from '../types/genealogy';
 import { lunarToSolar, solarToLunar } from './lunar';
 
 /** localStorage: danh sách id người đã chọn nhắc giỗ trên máy này. */
-export const LS_GIO_SELECTED_KEY = 'gia_pha_gio_selected_v1';
+export const LS_GIO_SELECTED_KEY = 'app_nhac_gio_gio_selected_v1';
 /** localStorage: nhắc trước bao nhiêu ngày (1 / 3 / 7). */
-export const LS_GIO_REMIND_DAYS_KEY = 'gia_pha_gio_remind_days_v1';
+export const LS_GIO_REMIND_DAYS_KEY = 'app_nhac_gio_gio_remind_days_v1';
 
 export type GioRemindDays = 1 | 3 | 7;
 
@@ -138,7 +138,7 @@ export function googleCalendarGioUrl(
     dates: `${yyyymmdd(solar)}/${yyyymmdd(plusDays(solar, 1))}`,
     details:
       `Ngày giỗ Âm lịch ${member.ngay_gio_am} của ${member.ho_ten} (Đời ${member.doi}) — ` +
-      `Gia phả dòng tộc. Nhắc trước: đặt thông báo trước ${remindDays} ngày khi lưu sự kiện này.`,
+      `APP NHẮC GIỖ. Nhắc trước: đặt thông báo trước ${remindDays} ngày khi lưu sự kiện này.`,
     ctz: 'Asia/Ho_Chi_Minh',
   });
   return `https://calendar.google.com/calendar/render?${params.toString()}`;
@@ -199,7 +199,7 @@ export function buildGioIcs(
     'PRODID:-//Gia pha dong toc//Nhac gio ca nhan//VI',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
-    'X-WR-CALNAME:Giỗ dòng tộc',
+    'X-WR-CALNAME:Lịch giỗ',
   ];
   const stamp = icsStamp(today);
   for (const member of members) {
