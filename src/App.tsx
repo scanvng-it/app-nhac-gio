@@ -176,6 +176,14 @@ export function App() {
   // PWA beforeinstallprompt capture
   const [deferredInstallPrompt, setDeferredInstallPrompt] = useState<any>(null);
   const [pwaModalOpen, setPwaModalOpen] = useState(false);
+  const dismissPwaModal = () => {
+    try {
+      localStorage.setItem('app_nhac_gio_pwa_install_dismissed_v1', '1');
+    } catch {
+      // Nếu trình duyệt chặn lưu trữ, vẫn đóng bảng trong phiên hiện tại.
+    }
+    setPwaModalOpen(false);
+  };
   // Lệnh 013 (5.8): hướng dẫn 4 bước, tự hiện lần đầu Thành viên vào app trên máy này.
   const [guideOpen, setGuideOpen] = useState(false);
 
@@ -185,17 +193,23 @@ export function App() {
       (navigator as Navigator & { standalone?: boolean }).standalone === true;
     if (standalone) return;
 
-    // Tự hiện lời mời cài đặt mỗi lần mở link trên điện thoại,
-    // miễn là trang chưa chạy ở chế độ ứng dụng đã cài.
+    // Chỉ tự hiện lời mời cài đặt ở lần đầu trên trình duyệt này.
+    // Khi người dùng đóng bảng, ghi nhớ lựa chọn; vẫn có thể mở lại bằng nút Cài app.
     const isMobile =
       window.matchMedia('(max-width: 900px)').matches ||
       window.matchMedia('(pointer: coarse)').matches;
-    if (isMobile) setPwaModalOpen(true);
+    let alreadyDismissed = false;
+    try {
+      alreadyDismissed = localStorage.getItem('app_nhac_gio_pwa_install_dismissed_v1') === '1';
+    } catch {
+      alreadyDismissed = false;
+    }
+    if (isMobile && !alreadyDismissed) setPwaModalOpen(true);
 
     const handler = (event: Event) => {
       event.preventDefault();
       setDeferredInstallPrompt(event);
-      if (isMobile) setPwaModalOpen(true);
+      if (isMobile && !alreadyDismissed) setPwaModalOpen(true);
     };
     window.addEventListener('beforeinstallprompt', handler);
     return () => window.removeEventListener('beforeinstallprompt', handler);
@@ -523,7 +537,7 @@ export function App() {
             await deferredInstallPrompt.userChoice;
             setDeferredInstallPrompt(null);
           }}
-          onClose={() => setPwaModalOpen(false)}
+          onClose={dismissPwaModal}
         />
       </div>
     );
@@ -1789,7 +1803,7 @@ t32+/gXo9xNNWtRV2438vyBx7LNb+WfQPz1t4Z/OHHbsAAAAAElFTkSuQmCC
           await deferredInstallPrompt.userChoice;
           setDeferredInstallPrompt(null);
         }}
-        onClose={() => setPwaModalOpen(false)}
+        onClose={dismissPwaModal}
       />
 
       {store.role === 'member' && <DeviceNotifications members={store.members} editorName={store.editorName} onOpenMember={(member) => jumpAndFocusMember(member, true)} />}
