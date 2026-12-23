@@ -44,12 +44,26 @@ function extractReviewer(note?: string): string {
 
 function displayNotificationNote(note?: string): string {
   if (!note) return '';
-  return note
-    .replace(/^De xuat xoa ky uc bi Admin tu choi\./i, 'Đề xuất xóa ký ức bị Admin từ chối.')
-    .replace(/^De xuat them ky uc da duoc Admin duyet\./i, 'Đề xuất thêm ký ức đã được Admin duyệt.')
-    .replace(/^De xuat chinh sua ky uc da duoc Admin duyet\./i, 'Đề xuất chỉnh sửa ký ức đã được Admin duyệt.')
-    .replace(/Admin xu ly:/gi, 'Admin xử lý:')
-    .replace(/Ghi chu:/gi, 'Ghi chú:');
+  // Chuẩn hóa các mẫu ghi chú cũ được lưu không dấu. Bao phủ đủ 3 loại
+  // đề xuất (thêm / chỉnh sửa / xóa) ở cả trạng thái duyệt và từ chối.
+  const knownPrefixes: Array<[RegExp, string]> = [
+    [/^De xuat them ky uc da duoc Admin duyet\\./i, 'Đề xuất thêm ký ức đã được Admin duyệt.'],
+    [/^De xuat them ky uc bi Admin tu choi\\./i, 'Đề xuất thêm ký ức bị Admin từ chối.'],
+    [/^De xuat chinh sua ky uc da duoc Admin duyet\\./i, 'Đề xuất chỉnh sửa ký ức đã được Admin duyệt.'],
+    [/^De xuat chinh sua ky uc bi Admin tu choi\\./i, 'Đề xuất chỉnh sửa ký ức bị Admin từ chối.'],
+    [/^De xuat xoa ky uc da duoc Admin duyet\\./i, 'Đề xuất xóa ký ức đã được Admin duyệt.'],
+    [/^De xuat xoa ky uc bi Admin tu choi\\./i, 'Đề xuất xóa ký ức bị Admin từ chối.'],
+  ];
+  let result = note.trim();
+  for (const [pattern, localized] of knownPrefixes) {
+    if (pattern.test(result)) {
+      result = result.replace(pattern, localized);
+      break;
+    }
+  }
+  return result
+    .replace(/Admin\\s+xu\\s+ly:/gi, 'Admin xử lý:')
+    .replace(/Ghi\\s+chu:/gi, 'Ghi chú:');
 }
 
 function normalizedText(value?: string): string {
