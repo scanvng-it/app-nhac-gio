@@ -180,9 +180,28 @@ export function App() {
   const [guideOpen, setGuideOpen] = useState(false);
 
   useEffect(() => {
-    const handler = (e: Event) => {
-      e.preventDefault();
-      setDeferredInstallPrompt(e);
+    const standalone =
+      window.matchMedia('(display-mode: standalone)').matches ||
+      (navigator as Navigator & { standalone?: boolean }).standalone === true;
+    if (standalone) return;
+
+    // Gợi ý cài PWA một lần khi người dùng mở link trên điện thoại.
+    // Trình duyệt vẫn yêu cầu xác nhận; iPhone dùng hướng dẫn Safari.
+    const isMobile = window.matchMedia('(max-width: 900px), (pointer: coarse)').matches;
+    const installHintKey = 'app_nhac_gio_pwa_install_hint_v1';
+    let alreadyShown = false;
+    try {
+      alreadyShown = localStorage.getItem(installHintKey) === '1';
+      if (isMobile && !alreadyShown) localStorage.setItem(installHintKey, '1');
+    } catch {
+      // Nếu trình duyệt chặn storage, vẫn hiển thị gợi ý trong phiên này.
+    }
+    if (isMobile && !alreadyShown) setPwaModalOpen(true);
+
+    const handler = (event: Event) => {
+      event.preventDefault();
+      setDeferredInstallPrompt(event);
+      if (isMobile && !alreadyShown) setPwaModalOpen(true);
     };
     window.addEventListener('beforeinstallprompt', handler);
     return () => window.removeEventListener('beforeinstallprompt', handler);
