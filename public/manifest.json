@@ -1,0 +1,20 @@
+{
+  "id": "/",
+  "name": "App nhắc giỗ",
+  "short_name": "App nhắc giỗ",
+  "description": "Ứng dụng lịch giỗ và nhắc giỗ của gia đình",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#fdf8ef",
+  "theme_color": "#991b1b",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "/icon-nha-tho.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
