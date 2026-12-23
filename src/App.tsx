@@ -185,23 +185,17 @@ export function App() {
       (navigator as Navigator & { standalone?: boolean }).standalone === true;
     if (standalone) return;
 
-    // Gợi ý cài PWA một lần khi người dùng mở link trên điện thoại.
-    // Trình duyệt vẫn yêu cầu xác nhận; iPhone dùng hướng dẫn Safari.
-    const isMobile = window.matchMedia('(max-width: 900px), (pointer: coarse)').matches;
-    const installHintKey = 'app_nhac_gio_pwa_install_hint_v1';
-    let alreadyShown = false;
-    try {
-      alreadyShown = localStorage.getItem(installHintKey) === '1';
-      if (isMobile && !alreadyShown) localStorage.setItem(installHintKey, '1');
-    } catch {
-      // Nếu trình duyệt chặn storage, vẫn hiển thị gợi ý trong phiên này.
-    }
-    if (isMobile && !alreadyShown) setPwaModalOpen(true);
+    // Tự hiện lời mời cài đặt mỗi lần mở link trên điện thoại,
+    // miễn là trang chưa chạy ở chế độ ứng dụng đã cài.
+    const isMobile =
+      window.matchMedia('(max-width: 900px)').matches ||
+      window.matchMedia('(pointer: coarse)').matches;
+    if (isMobile) setPwaModalOpen(true);
 
     const handler = (event: Event) => {
       event.preventDefault();
       setDeferredInstallPrompt(event);
-      if (isMobile && !alreadyShown) setPwaModalOpen(true);
+      if (isMobile) setPwaModalOpen(true);
     };
     window.addEventListener('beforeinstallprompt', handler);
     return () => window.removeEventListener('beforeinstallprompt', handler);
@@ -519,6 +513,17 @@ export function App() {
           onPasskeyRegister={store.registerPasskey}
           onLogout={store.logout}
           onClose={() => setLoginModalOpen(false)}
+        />
+        <PwaInstallModal
+          open={pwaModalOpen}
+          canNativeInstall={Boolean(deferredInstallPrompt)}
+          onTriggerNativeInstall={async () => {
+            if (!deferredInstallPrompt) return;
+            deferredInstallPrompt.prompt();
+            await deferredInstallPrompt.userChoice;
+            setDeferredInstallPrompt(null);
+          }}
+          onClose={() => setPwaModalOpen(false)}
         />
       </div>
     );
