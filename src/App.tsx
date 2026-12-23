@@ -10,7 +10,6 @@ import {
   FolderTree,
   History,
   KeyRound,
-  MapPin,
   Printer,
   Search,
   Send,
@@ -84,7 +83,7 @@ export function App() {
   // tap the down arrow to expand when needed. Choice persists (key v2).
   const [headerCollapsed, setHeaderCollapsed] = useState<boolean>(() => {
     try {
-      const saved = localStorage.getItem('gia_pha_header_collapsed_v2');
+      const saved = localStorage.getItem('app_nhac_gio_header_collapsed_v1');
       return saved === null ? true : saved === '1';
     } catch {
       return true;
@@ -469,30 +468,27 @@ export function App() {
   if (store.role === 'guest') {
     return (
       <div className="min-h-[100dvh] w-screen box-border flex flex-col items-center justify-center overflow-x-hidden overflow-y-auto bg-[#f7ead0] text-stone-900 px-4 pt-[calc(env(safe-area-inset-top)+16px)] pb-[calc(env(safe-area-inset-bottom)+16px)]">
-        <div className="relative w-full max-w-xl">
-          <img
-            src="/images/ui-title-banner.png"
-            alt="Gia phả dòng tộc"
-            className="w-full h-auto rounded-xl shadow-lg border-2 border-amber-700/40"
-          />
+        <div className="w-full max-w-xl rounded-2xl bg-gradient-to-r from-red-950 via-red-800 to-red-950 p-6 text-center text-amber-100 shadow-lg">
+          <Calendar className="mx-auto mb-2 h-10 w-10" />
+          <div className="text-2xl font-extrabold tracking-wide">APP NHẮC GIỖ</div>
+          <div className="mt-1 text-sm">Lịch giỗ và nhắc ngày giỗ âm lịch</div>
         </div>
         <div className="mt-6 max-w-md w-full bg-white/85 backdrop-blur border border-amber-900/25 rounded-2xl shadow-xl p-6 text-center">
           <h1 className="font-display font-bold text-xl text-red-900">
-            Gia phả dòng tộc
+            APP NHẮC GIỖ
           </h1>
           <p className="mt-2 text-sm text-stone-600 leading-relaxed">
-            Phả đồ chỉ dành cho người trong họ. Vui lòng nhập mật khẩu Thành viên
-            hoặc Quản trị để xem thông tin gia phả và chỉnh sửa.
+            Vui lòng đăng nhập bằng mật khẩu Thành viên hoặc Quản trị để xem lịch giỗ và quản lý thông tin.
           </p>
           <button
             type="button"
             onClick={() => setLoginModalOpen(true)}
             className="mt-4 w-full py-2.5 rounded-xl bg-red-800 hover:bg-red-900 text-white font-bold text-sm shadow cursor-pointer transition"
           >
-            Nhập mật khẩu để xem gia phả
+            Đăng nhập để xem lịch giỗ
           </button>
           <p className="mt-3 text-[11px] text-stone-500">
-            Mật khẩu do trưởng họ giữ. Đăng xuất sẽ khóa lại phả đồ.
+            Thông tin được quản lý riêng trong ứng dụng. Đăng xuất để khóa phiên làm việc.
           </p>
         </div>
         <LoginModal
@@ -584,30 +580,13 @@ export function App() {
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           {/* Brand Title & Realtime Indicator */}
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="flex flex-col items-center gap-1 shrink-0">
-              <img
-                src="/images/logo-nha-tho-ho-le.png"
-                alt="Nhà thờ họ Lê"
-                className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl object-cover border border-amber-300/70 shadow-inner"
-              />
-              <a
-                href="https://maps.app.goo.gl/gfdBZ8srh4DEGXsA8"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Mở Google Maps đến nơi an nghỉ của dòng tộc"
-                title="Nơi an nghỉ của dòng tộc"
-                className="w-7 h-7 rounded-full bg-amber-400/15 border border-amber-300/60 text-amber-200 flex items-center justify-center hover:bg-amber-400/30 focus:outline-none focus:ring-2 focus:ring-amber-300"
-              >
-                <MapPin className="w-4 h-4" />
-              </a>
+            <div className="flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-xl border border-amber-300/70 bg-amber-400/15 text-amber-200">
+              <Calendar className="h-6 w-6" />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <h1 className="font-extrabold text-sm sm:text-lg tracking-tight text-amber-100 truncate-vn">
-                  {/* Lệnh 025: có "Tên họ" trong Cài đặt thì ghi "… HỌ <TÊN HỌ>" như bản họ dùng. */}
-                  {store.settings.ten_ho?.trim()
-                    ? `GIA PHẢ DÒNG TỘC HỌ ${store.settings.ten_ho.trim().toLocaleUpperCase('vi-VN')}`
-                    : 'GIA PHẢ DÒNG TỘC'}
+                  APP NHẮC GIỖ
                 </h1>
                 {/* Realtime Connection Pill */}
                 <span
