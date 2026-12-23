@@ -94,7 +94,7 @@ export function App() {
     setHeaderCollapsed((prev) => {
       const next = !prev;
       try {
-        localStorage.setItem('gia_pha_header_collapsed_v2', next ? '1' : '0');
+        localStorage.setItem('app_nhac_gio_header_collapsed_v1', next ? '1' : '0');
       } catch {
         /* ignore storage errors */
       }
