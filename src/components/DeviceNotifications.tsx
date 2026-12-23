@@ -118,7 +118,7 @@ export function DeviceNotifications({ members, editorName, onOpenMember }: Props
           ? supabase.from('device_notifications').select('id,device_id,request_id,target_id,status,notification_type,target_name,sender_name,note,created_at,read_at').eq('device_id', deviceIdentity.id).gt('created_at', approvalCursor.current).order('created_at', { ascending: true }).limit(50)
           : supabase.from('device_notifications').select('id,device_id,request_id,target_id,status,notification_type,target_name,sender_name,note,created_at,read_at').eq('device_id', deviceIdentity.id).order('created_at', { ascending: false }).limit(40),
         announcementCursor.current
-          ? supabase.from('family_chat_messages').select('id,sender_name,message,message_type,created_at').eq('message_type', 'announcement').gt('created_at', announcementCursor.current).order('created_at', { ascending: true }).limit(50)
+          ? supabase.from('family_announcements').select('id,sender_name,title,message,created_at').gt('created_at', announcementCursor.current).order('created_at', { ascending: true }).limit(50)
           : supabase.from('family_chat_messages').select('id,sender_name,message,message_type,created_at').eq('message_type', 'announcement').order('created_at', { ascending: false }).limit(20),
         pendingIdentityIds.length
           ? supabase.from('member_editor_identity_change_requests').select('id,requested_editor_name,reason,status,requested_at,reviewed_at,reviewed_by').in('id', pendingIdentityIds)
@@ -155,14 +155,13 @@ export function DeviceNotifications({ members, editorName, onOpenMember }: Props
         }
       }
       if (!announcementResult.error && announcementResult.data?.length) {
-        const rows = announcementResult.data as Array<{id:string;sender_name:string;message:string;created_at:string}>;
+        const rows = announcementResult.data as Array<{id:string;sender_name:string;title:string;message:string;created_at:string}>;
         incoming.push(...rows.map((row) => {
-          const parts = String(row.message ?? '').split(/\n\s*\n/);
           return {
             id: 'announcement:' + row.id, device_id: deviceIdentity.id, request_id: row.id, target_id: '',
             status: 'APPROVED' as const, notification_type: 'ANNOUNCEMENT' as const,
-            target_name: parts[0] || 'Thông báo chung', sender_name: row.sender_name || 'Admin',
-            note: parts.slice(1).join('\n\n') || row.message, created_at: row.created_at,
+            target_name: row.title || 'Thông báo gia đình', sender_name: row.sender_name || 'Admin',
+            note: row.message, created_at: row.created_at,
             read_at: readAnnouncementIds.current.has(row.id) ? row.created_at : null, kind: 'announcement' as const,
           };
         }));
@@ -235,7 +234,7 @@ export function DeviceNotifications({ members, editorName, onOpenMember }: Props
     const channel = supabase!
       .channel('gia-pha-device-notifications')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'device_notifications', filter: `device_id=eq.${deviceIdentity.id}` }, () => { void load(); })
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'family_chat_messages', filter: 'message_type=eq.announcement' }, () => { void load(); })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'family_announcements' }, () => { void load(); })
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'member_editor_identity_change_requests' }, () => { void load(); })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'admin_contact_settings' }, () => { void loadContact(); })
       .subscribe();
@@ -276,23 +275,38 @@ export function DeviceNotifications({ members, editorName, onOpenMember }: Props
   }, [unreadCount]);
 
   // Trạng thái đã xem chỉ lưu trên thiết bị này; không gửi biên nhận lên máy chủ.
-  const markRead = useCallback((item: DeviceNotification) => {
+  const markRead = useCallback(async (item: DeviceNotification) => {
     const readAt = new Date().toISOString();
     if (item.kind === 'announcement') {
       readAnnouncementIds.current.add(item.request_id);
       try { localStorage.setItem(readKey, JSON.stringify([...readAnnouncementIds.current].slice(-500))); } catch { /* ignore */ }
+      if (supabase && editorName.trim()) {
+        const { error } = await supabase.from('announcement_read_receipts').insert({
+          announcement_id: item.request_id, reader_name: editorName.trim().slice(0, 80), device_id: deviceIdentity.id,
+        });
+        if (error && error.code !== '23505') console.warn('Không ghi được biên nhận đã đọc:', error.message);
+      }
     }
     persist(itemsRef.current.map((row) => row.id === item.id ? { ...row, read_at: readAt } : row));
-  }, [persist]);
+  }, [persist, editorName]);
 
-  const markAllRead = useCallback(() => {
+  const markAllRead = useCallback(async () => {
     const readAt = new Date().toISOString();
     for (const item of itemsRef.current) {
       if (item.kind === 'announcement') readAnnouncementIds.current.add(item.request_id);
     }
     try { localStorage.setItem(readKey, JSON.stringify([...readAnnouncementIds.current].slice(-500))); } catch { /* ignore */ }
+    if (supabase && editorName.trim()) {
+      const receipts = itemsRef.current.filter((item) => item.kind === 'announcement').map((item) => ({
+        announcement_id: item.request_id, reader_name: editorName.trim().slice(0, 80), device_id: deviceIdentity.id,
+      }));
+      for (const receipt of receipts) {
+        const { error } = await supabase.from('announcement_read_receipts').insert(receipt);
+        if (error && error.code !== '23505') console.warn('Không ghi được biên nhận đã đọc:', error.message);
+      }
+    }
     persist(itemsRef.current.map((item) => item.read_at ? item : { ...item, read_at: readAt }));
-  }, [persist]);
+  }, [persist, editorName]);
 
   const openMemberFromNotice = async (item: DeviceNotification) => {
     const member = item.target_id ? members.find((candidate) => candidate.id === item.target_id) : undefined;
