@@ -47,12 +47,12 @@ function displayNotificationNote(note?: string): string {
   // Chuẩn hóa các mẫu ghi chú cũ được lưu không dấu. Bao phủ đủ 3 loại
   // đề xuất (thêm / chỉnh sửa / xóa) ở cả trạng thái duyệt và từ chối.
   const knownPrefixes: Array<[RegExp, string]> = [
-    [/^De xuat them ky uc da duoc Admin duyet\\./i, 'Đề xuất thêm ký ức đã được Admin duyệt.'],
-    [/^De xuat them ky uc bi Admin tu choi\\./i, 'Đề xuất thêm ký ức bị Admin từ chối.'],
-    [/^De xuat chinh sua ky uc da duoc Admin duyet\\./i, 'Đề xuất chỉnh sửa ký ức đã được Admin duyệt.'],
-    [/^De xuat chinh sua ky uc bi Admin tu choi\\./i, 'Đề xuất chỉnh sửa ký ức bị Admin từ chối.'],
-    [/^De xuat xoa ky uc da duoc Admin duyet\\./i, 'Đề xuất xóa ký ức đã được Admin duyệt.'],
-    [/^De xuat xoa ky uc bi Admin tu choi\\./i, 'Đề xuất xóa ký ức bị Admin từ chối.'],
+    [/^De xuat them ky uc da duoc Admin duyet\./i, 'Đề xuất thêm ký ức đã được Admin duyệt.'],
+    [/^De xuat them ky uc bi Admin tu choi\./i, 'Đề xuất thêm ký ức bị Admin từ chối.'],
+    [/^De xuat chinh sua ky uc da duoc Admin duyet\./i, 'Đề xuất chỉnh sửa ký ức đã được Admin duyệt.'],
+    [/^De xuat chinh sua ky uc bi Admin tu choi\./i, 'Đề xuất chỉnh sửa ký ức bị Admin từ chối.'],
+    [/^De xuat xoa ky uc da duoc Admin duyet\./i, 'Đề xuất xóa ký ức đã được Admin duyệt.'],
+    [/^De xuat xoa ky uc bi Admin tu choi\./i, 'Đề xuất xóa ký ức bị Admin từ chối.'],
   ];
   let result = note.trim();
   for (const [pattern, localized] of knownPrefixes) {
@@ -62,8 +62,8 @@ function displayNotificationNote(note?: string): string {
     }
   }
   return result
-    .replace(/Admin\\s+xu\\s+ly:/gi, 'Admin xử lý:')
-    .replace(/Ghi\\s+chu:/gi, 'Ghi chú:');
+    .replace(/Admin\s+xu\s+ly:/gi, 'Admin xử lý:')
+    .replace(/Ghi\s+chu:/gi, 'Ghi chú:');
 }
 
 function normalizedText(value?: string): string {
@@ -213,7 +213,7 @@ export function DeviceNotifications({ members, editorName, onOpenMember }: Props
           window.speechSynthesis.cancel();
           announcements.forEach((item) => {
             const sender = item.sender_name || 'Hoa';
-            const adminName = /^admin\\s/i.test(sender) ? sender : `Admin ${sender}`;
+            const adminName = /^admin\s/i.test(sender) ? sender : `Admin ${sender}`;
             const utterance = new SpeechSynthesisUtterance(`Bạn có thông báo mới từ ${adminName}. ${item.target_name}.`);
             utterance.lang = 'vi-VN';
             utterance.rate = 0.95;
