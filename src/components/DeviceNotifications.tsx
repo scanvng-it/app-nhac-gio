@@ -38,6 +38,24 @@ function readJson<T>(key: string, fallback: T): T {
   catch { return fallback; }
 }
 
+function extractReviewer(note?: string): string {
+  return note?.match(/Admin\s+(?:xử\s+lý|xu\s+ly):\s*([^\n.]+)/i)?.[1]?.trim() ?? '';
+}
+
+function displayNotificationNote(note?: string): string {
+  if (!note) return '';
+  return note
+    .replace(/^De xuat xoa ky uc bi Admin tu choi\./i, 'Đề xuất xóa ký ức bị Admin từ chối.')
+    .replace(/^De xuat them ky uc da duoc Admin duyet\./i, 'Đề xuất thêm ký ức đã được Admin duyệt.')
+    .replace(/^De xuat chinh sua ky uc da duoc Admin duyet\./i, 'Đề xuất chỉnh sửa ký ức đã được Admin duyệt.')
+    .replace(/Admin xu ly:/gi, 'Admin xử lý:')
+    .replace(/Ghi chu:/gi, 'Ghi chú:');
+}
+
+function normalizedText(value?: string): string {
+  return (value ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
+}
+
 type Props = { members: Member[]; editorName: string; onOpenMember: (member: Member) => void };
 
 export function DeviceNotifications({ members, editorName, onOpenMember }: Props) {
@@ -252,11 +270,15 @@ export function DeviceNotifications({ members, editorName, onOpenMember }: Props
     };
   }, [load]);
 
+  const adminNameFor = (item: DeviceNotification) => {
+    const reviewer = extractReviewer(item.note) || item.note?.match(/^Admin\s+(.+?)\s+(?:đã|gỡ|từ chối)/i)?.[1]?.trim();
+    return item.kind === 'announcement' ? item.sender_name : (reviewer || item.sender_name);
+  };
+
   const adminContactFor = (item: DeviceNotification) => {
-    const reviewer = item.note?.match(/Admin xử lý:\s*([^\n.]+)/)?.[1]?.trim() ?? item.note?.match(/^Admin\s+(.+?)\s+(?:đã|gỡ|từ chối)/i)?.[1]?.trim();
     // Thông báo đổi danh tính được tổng hợp từ reviewed_by nên tên Admin nằm ở sender_name,
     // không nằm trong note. Dùng sender_name khi không trích được người xử lý từ note.
-    const adminName = item.kind === 'announcement' ? item.sender_name : (reviewer || item.sender_name);
+    const adminName = adminNameFor(item);
     const key = String(adminName ?? '').trim().replace(/^admin\s+/i, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
     // Liên hệ luôn thuộc đúng Admin đã xử lý/gửi thông báo.
     // Không dùng hồ sơ mặc định hoặc thông tin của Admin khác làm phương án thay thế.
@@ -320,7 +342,7 @@ export function DeviceNotifications({ members, editorName, onOpenMember }: Props
     if (item.kind === 'announcement') return item.target_name || 'Thông báo chung từ Admin';
     if (item.notification_type === 'EDITOR_IDENTITY') return item.status === 'APPROVED' ? 'Yêu cầu đổi người sửa đã được Admin duyệt' : 'Yêu cầu đổi người sửa đã bị Admin từ chối';
     if (item.notification_type === 'PHOTO_DELETE') return item.status === 'APPROVED' ? 'Đề xuất xóa ảnh đã được duyệt' : 'Admin đã quyết định giữ ảnh';
-    if (item.notification_type === 'STORY_PROPOSAL') return item.note?.split('. Admin xử lý:')[0]?.trim() || (item.status === 'APPROVED' ? 'Đề xuất ký ức đã được Admin duyệt' : 'Đề xuất ký ức bị Admin từ chối');
+    if (item.notification_type === 'STORY_PROPOSAL') return displayNotificationNote(item.note).split(/\. Admin (?:xử lý|xu ly):/i)[0]?.trim() || (item.status === 'APPROVED' ? 'Đề xuất ký ức đã được Admin duyệt' : 'Đề xuất ký ức bị Admin từ chối');
     if (item.notification_type === 'CONFIRMATION') return item.status === 'APPROVED' ? 'Xác nhận cả họ đã được duyệt' : 'Admin đã gỡ xác nhận cả họ';
     return item.status === 'APPROVED' ? 'Đề xuất của bạn đã được Admin chấp nhận' : 'Đề xuất của bạn chưa được Admin chấp nhận';
   };
@@ -328,17 +350,18 @@ export function DeviceNotifications({ members, editorName, onOpenMember }: Props
     if (item.kind === 'announcement') return item.note;
     if (item.notification_type === 'EDITOR_IDENTITY') return item.status === 'APPROVED' ? `Admin đã duyệt yêu cầu chuyển sang danh tính “${item.target_name}”. Danh tính mới đã được áp dụng.` : `Admin đã từ chối yêu cầu chuyển sang danh tính “${item.target_name}”. Danh tính hiện tại được giữ nguyên.`;
     if (item.notification_type === 'PHOTO_DELETE' && item.status === 'REJECTED') {
-      const reviewer = item.note?.match(/Admin xử lý:\s*([^\n.]+)/)?.[1]?.trim();
+      const reviewer = extractReviewer(item.note);
       return `Admin quyết định giữ lại ảnh, không duyệt xóa. Cần thêm thời gian để xác minh thông tin trước khi xét duyệt.${reviewer ? ` Admin xử lý: ${reviewer}.` : ''} Vui lòng liên hệ Admin.`;
     }
     if (item.notification_type === 'PHOTO_DELETE' && item.status === 'APPROVED') {
-      const reviewer = item.note?.match(/Admin xử lý:\s*([^\n.]+)/)?.[1]?.trim();
+      const reviewer = extractReviewer(item.note);
       return `Admin đã chấp nhận yêu cầu xóa ảnh.${reviewer ? ` Admin xử lý: ${reviewer}.` : ''}`;
     }
     if (item.notification_type === 'STORY_PROPOSAL') {
-      const adminNote = item.note?.match(/Admin xử lý: ([^.]+)/)?.[1];
-      const reviewNote = item.note?.match(/Ghi chú: ([\s\S]*)$/)?.[1]?.trim();
-      const action = item.note?.includes('Đề xuất thêm ký ức') ? 'add' : item.note?.includes('Đề xuất chỉnh sửa ký ức') ? 'update' : item.note?.includes('Đề xuất xóa ký ức') ? 'delete' : '';
+      const adminNote = extractReviewer(item.note);
+      const reviewNote = displayNotificationNote(item.note).match(/Ghi chú: ([\s\S]*)$/)?.[1]?.trim();
+      const normalizedNote = normalizedText(item.note);
+      const action = normalizedNote.includes('de xuat them ky uc') ? 'add' : normalizedNote.includes('de xuat chinh sua ky uc') ? 'update' : normalizedNote.includes('de xuat xoa ky uc') ? 'delete' : '';
       const result = item.status === 'APPROVED' ? action === 'delete' ? 'Bài ký ức đã được xóa khỏi hồ sơ.' : action === 'add' ? 'Bài ký ức mới đã được thêm vào hồ sơ.' : 'Bài ký ức đã được cập nhật theo đề xuất.' : 'Admin không chấp nhận đề xuất này; nội dung ký ức hiện tại được giữ nguyên. Vui lòng liên hệ Admin nếu cần trao đổi hoặc biết thêm lý do.';
       return [result, adminNote ? `Admin xử lý: ${adminNote}.` : '', reviewNote ? `Lý do / ghi chú: ${reviewNote}` : ''].filter(Boolean).join(' ');
     }
@@ -372,10 +395,10 @@ export function DeviceNotifications({ members, editorName, onOpenMember }: Props
                 {item.kind === 'announcement'
                   ? <div className="mt-2 rounded-xl border border-amber-300 bg-white px-3 py-2 text-sm leading-relaxed text-stone-800 whitespace-pre-wrap">{decisionTextFor(item)}</div>
                   : <>
-                    {item.notification_type !== 'PHOTO_DELETE' && item.notification_type !== 'EDITOR_IDENTITY' && <p className="mt-1 text-xs leading-relaxed text-stone-600">Ghi chú của bạn: {item.note?.trim() || 'Không có ghi chú.'}</p>}
+                    {item.notification_type !== 'PHOTO_DELETE' && item.notification_type !== 'EDITOR_IDENTITY' && <p className="mt-1 text-xs leading-relaxed text-stone-600">Ghi chú của bạn: {displayNotificationNote(item.note).trim() || 'Không có ghi chú.'}</p>}
                     <div className={`mt-2 rounded-xl border px-3 py-2 text-xs leading-relaxed ${item.status === 'APPROVED' ? 'border-emerald-100 bg-emerald-50 text-emerald-800' : 'border-rose-100 bg-rose-50 text-rose-800'}`}>{decisionTextFor(item)}</div>
                     <div className="mt-2 rounded-xl border border-stone-200 bg-white p-2.5">
-                      <p className="mb-2 text-[11px] font-bold text-stone-700">Liên hệ Admin{item.notification_type === 'PHOTO_DELETE' ? (item.note?.match(/Admin xử lý:\s*([^\n.]+)/)?.[1]?.trim() ? ` (${item.note.match(/Admin xử lý:\s*([^\n.]+)/)?.[1]?.trim()})` : '') : ''}</p>
+                      <p className="mb-2 text-[11px] font-bold text-stone-700">Liên hệ Admin ({adminNameFor(item) || 'Admin'})</p>
                       <div className="flex flex-wrap gap-2">
                         {safeAdminContactLink(adminContactFor(item)?.facebook_url, ['facebook.com','www.facebook.com','m.me','messenger.com','fb.com','fb.me'])
                           ? <a href={safeAdminContactLink(adminContactFor(item)?.facebook_url, ['facebook.com','www.facebook.com','m.me','messenger.com','fb.com','fb.me'])} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-[11px] font-bold text-blue-800"><Facebook size={14}/> Mở Facebook / Messenger</a>
