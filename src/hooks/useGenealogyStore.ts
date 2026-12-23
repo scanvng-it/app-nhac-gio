@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import rawBundledCsv from '../../data/gia-pha-mau.csv?raw';
 import { deviceIdentity, getDeviceTokenHash, isSupabaseConfigured, isVercelPasskeyHost, supabase } from '../lib/supabase';
 import { loginAttemptsFor, missingLoginEmailVars } from '../lib/loginAccounts';
 import {
@@ -459,7 +458,7 @@ export function useGenealogyStore() {
     prepareNotificationAudio();
   }, []);
 
-  const bundledMembers = useMemo(() => parseMembersCsv(rawBundledCsv), []);
+  const bundledMembers = useMemo(() => [] as Member[], []);
 
   const [members, setMembers] = useState<Member[]>(() => {
     if (!isSupabaseConfigured) {
