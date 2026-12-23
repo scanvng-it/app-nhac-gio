@@ -804,19 +804,35 @@ export const PwaInstallModal: React.FC<PwaInstallModalProps> = ({
         </div>
 
         <div className="p-5 space-y-3.5 text-xs text-stone-700">
-          {canNativeInstall && (
+          <div className="rounded-2xl border-2 border-red-700 bg-amber-50 p-4 text-center space-y-2 shadow-sm">
+            <div className="text-base font-extrabold text-red-900">
+              📲 CÀI APP NHẮC GIỖ LÊN ĐIỆN THOẠI
+            </div>
+            <p className="text-sm font-semibold text-stone-800">
+              Bấm nút lớn bên dưới để cài ứng dụng. Cài một lần, lần sau mở ngay từ màn hình chính.
+            </p>
             <button
               type="button"
               onClick={() => {
-                onTriggerNativeInstall();
-                onClose();
+                if (canNativeInstall) {
+                  onTriggerNativeInstall();
+                  onClose();
+                } else {
+                  document.getElementById('pwa-install-steps')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
               }}
-              className="w-full py-3 rounded-xl bg-red-800 hover:bg-red-900 text-white font-bold text-sm cursor-pointer shadow"
+              className="w-full min-h-14 py-3 px-3 rounded-xl bg-red-800 hover:bg-red-950 active:scale-[0.99] text-white font-extrabold text-base cursor-pointer shadow-lg border-b-4 border-red-950"
             >
-              📲 Cài đặt ngay lên thiết bị này
+              ⬇️ {canNativeInstall ? 'BẤM VÀO ĐÂY ĐỂ CÀI APP NGAY' : 'BẤM VÀO ĐÂY XEM CÁCH CÀI APP'}
             </button>
-          )}
+            <p className="text-[11px] text-stone-600">
+              {canNativeInstall
+                ? 'Sau khi bấm, xác nhận Cài đặt trong thông báo của trình duyệt.'
+                : 'Trình duyệt này chưa bật nút cài tự động; xem đúng hướng dẫn bên dưới và làm theo.'}
+            </p>
+          </div>
 
+          <div id="pwa-install-steps" className="space-y-3.5 scroll-mt-3">
           <div className="bg-white rounded-xl border border-stone-200 p-3.5 space-y-1.5">
             <div className="font-bold text-stone-900">🍎 Điện thoại iPhone / iPad (Safari):</div>
             <p>
@@ -841,6 +857,7 @@ export const PwaInstallModal: React.FC<PwaInstallModalProps> = ({
               Bấm biểu tượng <strong>Cài đặt (🖥️↓)</strong> ở góc phải thanh địa chỉ URL để ghim
               App ra Desktop / Taskbar như phần mềm độc lập.
             </p>
+          </div>
           </div>
         </div>
       </div>
