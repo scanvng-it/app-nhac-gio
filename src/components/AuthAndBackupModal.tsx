@@ -56,7 +56,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
   const [busy, setBusy] = useState(false);
   const [passkeyBusy, setPasskeyBusy] = useState(false);
   const [passkeyErr, setPasskeyErr] = useState('');
-  const showPasskey = typeof window !== 'undefined' && window.location.hostname === 'gia-pha-ho-le-iota.vercel.app';
+  const showPasskey = typeof window !== 'undefined' && window.location.hostname === 'app-nhac-gio.vercel.app';
 
   if (!open) return null;
   // Lệnh 037: một ô mật khẩu, một nút ĐĂNG NHẬP. App tự thử tài khoản
