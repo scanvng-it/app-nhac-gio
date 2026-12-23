@@ -19,7 +19,7 @@ export function FamilyAnnouncements({ role, editorName }: Props) {
 
   useEffect(() => {
     const openComposer = () => { if (role === 'admin') setOpen(true); };
-    window.addEventListener('gia-pha-open-family-chat', openComposer);
+    window.addEventListener('app-nhac-gio-open-announcement-composer', openComposer);
     return () => window.removeEventListener('gia-pha-open-family-chat', openComposer);
   }, [role]);
 
