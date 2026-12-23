@@ -317,8 +317,9 @@ export const OrgChartCanvas: React.FC<OrgChartCanvasProps> = ({
   // On a fresh load, use the exact same centering behavior as the
   // Crosshair control ("Về Cụ Tổ / Gốc nhánh") so the initial view matches
   // the user's known-good manual centering action.
+  // Mỗi lần tải mới hoặc vuốt làm tươi: luôn đưa Cụ Tổ về giữa,
+  // giống hành vi của ứng dụng Gia Phả Họ Lê. Không khôi phục tọa độ kéo cũ.
   const didInitCenterRef = useRef(false);
-  const skipNextViewPersistRef = useRef(false);
   useEffect(() => {
     if (
       !dataLoading &&
@@ -326,51 +327,10 @@ export const OrgChartCanvas: React.FC<OrgChartCanvasProps> = ({
       viewportSize.width > 0 &&
       layout.cards.length > 0
     ) {
-      // Sau khi làm mới trang, khôi phục đúng vị trí/phóng to cây lần trước.
-      // Chỉ căn về Cụ Tổ nếu thiết bị này chưa có vị trí xem được lưu.
-      let savedView: { x: number; y: number; scale: number } | null = null;
-      try {
-        const key = `app_nhac_gio_tree_view_${scaleClass(viewportSize.width)}`;
-        const raw = localStorage.getItem(key);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (
-            Number.isFinite(parsed?.x) &&
-            Number.isFinite(parsed?.y) &&
-            Number.isFinite(parsed?.scale) &&
-            parsed.scale >= 0.16 &&
-            parsed.scale <= 2.2
-          ) {
-            savedView = { x: parsed.x, y: parsed.y, scale: parsed.scale };
-          }
-        }
-      } catch {
-        savedView = null;
-      }
-      skipNextViewPersistRef.current = true;
-      if (savedView) setTransform(savedView);
-      else centerOnRoot(layout);
+      centerOnRoot(layout);
       didInitCenterRef.current = true;
     }
   }, [dataLoading, layout, centerOnRoot, viewportSize.width]);
-
-  // Lưu vị trí và mức zoom sau mỗi lần người dùng kéo/phóng cây để lần tải
-  // lại hoặc vuốt làm mới trên điện thoại vẫn trở về đúng chỗ đang xem.
-  useEffect(() => {
-    if (!didInitCenterRef.current || viewportSize.width <= 0) return;
-    if (skipNextViewPersistRef.current) {
-      skipNextViewPersistRef.current = false;
-      return;
-    }
-    try {
-      localStorage.setItem(
-        `app_nhac_gio_tree_view_${scaleClass(viewportSize.width)}`,
-        JSON.stringify(transform),
-      );
-    } catch {
-      // Bỏ qua nếu trình duyệt chặn localStorage.
-    }
-  }, [transform, viewportSize.width]);
 
   // Do not recenter on the root during the first render: that would override
   // the full-tree centering above immediately after a page refresh.
