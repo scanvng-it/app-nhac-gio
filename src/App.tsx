@@ -580,8 +580,77 @@ export function App() {
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           {/* Brand Title & Realtime Indicator */}
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-xl border border-amber-300/70 bg-amber-400/15 text-amber-200">
-              <Calendar className="h-6 w-6" />
+            <div className="flex flex-col items-center gap-1 shrink-0">
+              <img
+                src="data:image/png;base64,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
+"
+                alt="Nhà thờ họ"
+                className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl object-cover border border-amber-300/70 shadow-inner"
+              />
+              <a
+                href="https://maps.app.goo.gl/gfdBZ8srh4DEGXsA8"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Mở Google Maps đến nơi an nghỉ của dòng tộc"
+                title="Nơi an nghỉ của dòng tộc"
+                className="w-7 h-7 rounded-full bg-amber-400/15 border border-amber-300/60 text-amber-200 flex items-center justify-center hover:bg-amber-400/30 focus:outline-none focus:ring-2 focus:ring-amber-300"
+              >
+                <MapPin className="w-4 h-4" />
+              </a>
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
