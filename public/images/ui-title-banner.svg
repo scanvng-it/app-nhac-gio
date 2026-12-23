@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="300" viewBox="0 0 1600 300" role="img" aria-labelledby="title desc">
+  <title id="title">Gia phả dòng tộc</title>
+  <desc id="desc">Băng tiêu đề gia phả nền đỏ son, viền vàng và đôi rồng vàng đối xứng.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7b1018"/><stop offset=".5" stop-color="#a51d27"/><stop offset="1" stop-color="#650b14"/></linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0ae"/><stop offset=".42" stop-color="#e9bd55"/><stop offset="1" stop-color="#a86a20"/></linearGradient>
+    <filter id="shadow" x="-20%" y="-30%" width="140%" height="160%"><feGaussianBlur in="SourceAlpha" stdDeviation="3"/><feOffset dy="3"/><feComponentTransfer><feFuncA type="linear" slope=".45"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <g id="dragon" stroke="url(#gold)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none">
+      <path d="M18 174 C58 93 132 78 190 126 C224 155 211 204 169 214 C132 222 102 190 119 164 C132 145 158 150 165 167"/>
+      <path d="M32 176 C57 145 74 127 91 113 M49 196 C81 174 92 161 106 143 M69 216 C98 204 113 187 124 174"/>
+      <path d="M178 129 C201 103 229 95 253 107 L275 94 L268 119 L290 132 L260 143 C246 165 223 174 202 165"/>
+      <path d="M242 108 L248 83 L263 101 M265 118 L286 110 M226 164 L213 188 L237 178"/>
+      <path d="M188 134 C164 100 146 74 151 45 M207 147 C232 124 245 97 242 72"/>
+      <path d="M45 157 L18 137 M52 185 L15 190 M91 111 L77 80 M115 96 L109 62"/>
+      <path d="M160 211 C185 233 210 239 238 230"/>
+      <circle cx="251" cy="125" r="4" fill="#fff0ae" stroke="none"/>
+    </g>
+  </defs>
+  <rect x="8" y="8" width="1584" height="284" rx="38" fill="url(#bg)" stroke="url(#gold)" stroke-width="13"/>
+  <rect x="25" y="25" width="1550" height="250" rx="28" fill="none" stroke="#f4d78d" stroke-opacity=".75" stroke-width="3"/>
+  <path d="M320 48 H1280 M320 252 H1280" stroke="url(#gold)" stroke-width="3" opacity=".85"/>
+  <path d="M335 150 H1265" stroke="#f6dda0" stroke-opacity=".22" stroke-width="2"/>
+  <g filter="url(#shadow)">
+    <use href="#dragon" transform="translate(42 5) scale(1.12 .94)"/>
+    <use href="#dragon" transform="translate(1558 5) scale(-1.12 .94)"/>
+  </g>
+  <g fill="url(#gold)" stroke="#7a3d12" stroke-width="2" paint-order="stroke" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-weight="bold">
+    <text x="800" y="143" font-size="74" letter-spacing="5">GIA PHẢ</text>
+    <text x="800" y="211" font-size="48" letter-spacing="8">DÒNG TỘC</text>
+  </g>
+  <g fill="#f7dfa0" opacity=".9"><path d="M800 28 l12 14 -12 14 -12-14z"/><path d="M800 244 l12 14 -12 14 -12-14z"/></g>
+</svg>
