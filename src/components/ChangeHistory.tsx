@@ -11,6 +11,7 @@ import {
   PendingRequest,
   MemberMedia,
   MemberStoryProposal,
+  MemberStory,
 } from '../types/genealogy';
 import {
   CHANGE_LOG_NOT_ACTIVATED_MSG,
@@ -287,8 +288,9 @@ const ChangeRow: React.FC<{
   proposalBy?: string;
   proposalTitle?: string;
   storyProposal?: MemberStoryProposal;
+  stories?: MemberStory[];
   members?: Member[];
-}> = ({ change, memberName, onMemberClick, memberLabel = 'Người có thay đổi:', canRestore, restoring, onRestore, pendingNumber, isPendingProposal = false, proposalBy, proposalTitle, storyProposal, members = [] }) => {
+}> = ({ change, memberName, onMemberClick, memberLabel = 'Người có thay đổi:', canRestore, restoring, onRestore, pendingNumber, isPendingProposal = false, proposalBy, proposalTitle, storyProposal, stories = [], members = [] }) => {
   return (
   <div className={isPendingProposal
     ? 'rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-xs space-y-1'
@@ -640,6 +642,7 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
               change={entry.change}
               members={members}
               storyProposal={storyProposals.find((item) => item.id === entry.change.request_id)}
+              stories={stories}
               memberName={member.ho_ten + ' (' + member.id + ')'}
               pendingNumber={pendingChangeNumbers.get(entry.change.id)}
               isPendingProposal={isStillPendingChange(entry.change)}
@@ -1043,6 +1046,7 @@ export const ChangeHistoryModal: React.FC<ModalProps> = ({
                   change={c}
                   members={members}
                   storyProposal={storyProposals.find((item) => item.id === c.request_id)}
+                  stories={[]}
                   pendingNumber={pendingLogNumbers.get(c.id)}
                   isPendingProposal={pendingLogNumbers.has(c.id)}
                   proposalBy={matchingPhotoProposal?.xoa_de_xuat_boi}
