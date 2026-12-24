@@ -194,7 +194,7 @@ export function PrintModal({ open, onClose, members, settings, avatarUrls, isAdm
     return () => {
       cancelled = true;
     };
-  }, [open, scope, scopeKind, branchRootId, members, avatarUrls, calligraphyLeft, calligraphyRight, printChoice]);
+  }, [open, scope, scopeKind, branchRootId, members, avatarUrls, calligraphyLeft, calligraphyRight, printChoice, settings?.ten_ho, settings?.cau_doi_trai, settings?.cau_doi_phai]);
 
 
   // Anh Hán 16/12/2026: điện thoại và máy tính đều xuất khổ đầy đủ
