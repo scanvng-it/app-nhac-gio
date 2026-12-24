@@ -1,10 +1,9 @@
 /**
- * Bảng tên gọi xưng hô (lối miền Bắc).
+ * Bảng tên gọi xưng hô (chuẩn Đà Nẵng – Quảng Nam).
  *
  * Chỉ chứa CHỮ. Logic tính quan hệ nằm ở kinship.ts.
- * Họ nào gọi khác (ví dụ chị gái bố gọi "Cô" thay vì "Bác") thì sửa ở đây,
- * không phải sửa logic. Nguồn: tài liệu "Bảng xưng hô họ hàng miền Bắc cho app gia phả",
- * cột "Họ mình gọi" do trưởng họ điền ngày 12/12/2026 (lệnh 003).
+ * Quy tắc địa phương được đối chiếu tài liệu phương ngữ Quảng Nam – Đà Nẵng.
+ * Nhà nào có cách gọi riêng có thể điều chỉnh bảng này, không sửa logic.
  */
 export const KINSHIP_NAMES = {
   // Trực hệ, đi lên (theo số đời)
@@ -12,7 +11,7 @@ export const KINSHIP_NAMES = {
   mother: 'Mẹ',
   grandfather: { noi: 'Ông nội', ngoai: 'Ông ngoại' },
   grandmother: { noi: 'Bà nội', ngoai: 'Bà ngoại' },
-  up3: 'Cụ',
+  up3: 'Cố',
   up4: 'Kỵ',
   // Trên 4 đời: gọi Tổ theo số đời trong gia phả (doi). Thiếu số đời thì ghi cách mấy đời.
   upFar: (n: number, doi?: number) => (doi && doi > 0 ? `Tổ đời ${doi}` : `Tổ (trên ${n} đời)`),
@@ -39,7 +38,9 @@ export const KINSHIP_NAMES = {
 
   // Hàng bố mẹ (anh chị em của bố/mẹ, kể cả họ)
   paternal: { elderMale: 'Bác', elderFemale: 'Cô', youngerMale: 'Chú', youngerFemale: 'Cô' },
-  maternal: { elderMale: 'Bác', elderFemale: 'Già', youngerMale: 'Cậu', youngerFemale: 'Dì' },
+  // Quảng Nam – Đà Nẵng: anh và em trai của mẹ đều gọi là Cậu;
+  // chị và em gái của mẹ đều gọi là Dì (không phân biệt thứ bậc bằng Bác).
+  maternal: { elderMale: 'Cậu', elderFemale: 'Dì', youngerMale: 'Cậu', youngerFemale: 'Dì' },
   nephew: 'Cháu',
 
   // Hàng ông bà (anh chị em của ông bà)
