@@ -92,7 +92,7 @@ export const KinshipModal: React.FC<KinshipModalProps> = ({
             <div>
               <h2 className="text-base sm:text-lg font-bold">Tra Cứu Danh Xưng Vai Vế Tự Động</h2>
               <p className="text-xs text-amber-100/85">
-                Tính toán xưng hô 2 chiều theo Đời, Chi trên/Chi dưới (thứ tự con) & Quan hệ Dâu/Gái
+                Tính xưng hô theo nếp Đà Nẵng – Quảng Nam, thứ tự chi và quan hệ nội/ngoại
               </p>
             </div>
           </div>
