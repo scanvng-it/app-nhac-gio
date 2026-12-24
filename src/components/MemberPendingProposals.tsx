@@ -95,13 +95,18 @@ export function MemberPendingProposals({ requests, media, members, editorName, o
             if (entry.kind === 'photo') {
               const member = members.find((candidate) => candidate.id === entry.item.member_id);
               return (
-                <article key={'photo-' + entry.item.id} className="rounded-lg border border-stone-100 bg-stone-50 p-2.5">
-                  <p className="flex items-center gap-1.5 text-xs font-bold text-stone-900">
-                    <FileImage className="h-3.5 w-3.5 text-amber-700" />
-                    Đề xuất xóa {entry.item.kind === 'avatar' ? 'ảnh đại diện' : entry.item.kind === 'mo' ? 'ảnh mộ' : 'ảnh tư liệu'} · {member?.ho_ten || 'Hồ sơ thành viên'}
-                  </p>
-                  {entry.item.caption?.trim() && <p className="mt-1 text-xs text-stone-600">{entry.item.caption}</p>}
-                  <p className="mt-1 text-[10px] text-stone-400">{displayTime(entry.item.xoa_de_xuat_luc)}</p>
+                <article key={'photo-' + entry.item.id} className="rounded-lg border border-rose-200 bg-rose-50/60 p-2.5 space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="flex items-center gap-1.5 text-xs font-bold text-stone-900">
+                      <FileImage className="h-3.5 w-3.5 text-amber-700" />
+                      Đề xuất xóa {entry.item.kind === 'avatar' ? 'ảnh đại diện' : entry.item.kind === 'mo' ? 'ảnh mộ' : 'ảnh tư liệu'}
+                    </p>
+                    <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900">ĐANG CHỜ DUYỆT</span>
+                    <span className="text-[10px] text-stone-500">{displayTime(entry.item.xoa_de_xuat_luc)}</span>
+                  </div>
+                  <div className="rounded-md bg-red-50 px-2 py-1 text-xs text-red-900">Hồ sơ liên quan: <strong>{member?.ho_ten || entry.item.member_id}</strong></div>
+                  {entry.item.caption?.trim() && <p className="text-xs text-stone-600"><strong>Ảnh:</strong> {entry.item.caption}</p>}
+                  <p className="text-[10px] text-stone-500">Người đề xuất: <strong>{entry.item.xoa_de_xuat_boi || 'Chưa rõ'}</strong></p>
                   <div className="mt-2 flex flex-wrap gap-2">
                     {member && <button type="button" onClick={() => onOpenMember(member)} className="inline-flex items-center gap-1 rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-1.5 text-[11px] font-bold text-sky-800"><Eye className="h-3.5 w-3.5" /> Xem hồ sơ</button>}
                     {entry.item.xoa_de_xuat_boi?.trim().toLocaleLowerCase('vi') === editorName.trim().toLocaleLowerCase('vi') && <button type="button" disabled={busyId === 'photo-' + entry.item.id} onClick={() => runCancel('photo-' + entry.item.id, member?.ho_ten || 'Đề xuất xóa ảnh', () => onCancelPhoto(entry.item))} className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-[11px] font-bold text-rose-700 disabled:opacity-50"><XCircle className="h-3.5 w-3.5" /> {busyId === 'photo-' + entry.item.id ? 'Đang hủy…' : 'Hủy đề xuất'}</button>}
@@ -158,24 +163,35 @@ export function MemberPendingProposals({ requests, media, members, editorName, o
                   father ? father.ho_ten + ' (bố)' : '',
                   mother ? mother.ho_ten + ' (mẹ)' : '',
                 ].filter(Boolean).join(' · ');
+            const proposalTitle = isChildProposal ? 'Đề xuất thêm con' : isWifeProposal ? 'Đề xuất thêm vợ' : createsMember ? 'Đề xuất thêm người' : 'Đề xuất bổ sung thông tin';
+            const proposer = String(request.by || 'Chưa rõ');
+            const editor = String(request.changes?._changed_by?.new || '');
             return (
-              <article key={'request-' + request.req_id} className="rounded-lg border border-stone-100 bg-stone-50 p-2.5">
-                <p className="flex items-center gap-1.5 text-xs font-bold text-stone-900">
-                  <FileText className="h-3.5 w-3.5 text-amber-700" />
-                  {isChildProposal ? 'Đề xuất thêm con' : isWifeProposal ? 'Đề xuất thêm vợ' : createsMember ? 'Đề xuất thêm người' : 'Đề xuất cập nhật'} · {member?.ho_ten || (createsMember ? displayValue(request.changes?.ho_ten?.new) : 'Hồ sơ thành viên')}
-                </p>
-                {(isChildProposal || isWifeProposal) && <p className="mt-1 text-[11px] text-stone-600">Quan hệ với: {relationText || 'Chưa xác định được họ tên bố/mẹ'}</p>}
+              <article key={'request-' + request.req_id} className="rounded-lg border border-rose-200 bg-rose-50/60 p-2.5 space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="flex items-center gap-1.5 text-xs font-bold text-stone-900">
+                    <FileText className="h-3.5 w-3.5 text-amber-700" />
+                    {proposalTitle}
+                  </p>
+                  <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900">ĐANG CHỜ DUYỆT</span>
+                  <span className="text-[10px] text-stone-500">{displayTime(request.ts || request.created_at)}</span>
+                </div>
+                <div className="rounded-md bg-red-50 px-2 py-1 text-xs text-red-900">
+                  {createsMember ? 'Người được đề xuất thêm:' : 'Hồ sơ có thay đổi:'} <strong>{createsMember ? displayValue(request.changes?.ho_ten?.new) : member?.ho_ten || request.target_id}</strong>
+                </div>
+                {(isChildProposal || isWifeProposal) && <p className="text-xs text-stone-600"><strong>Quan hệ với:</strong> {relationText || 'Chưa xác định được họ tên bố/mẹ'}</p>}
+                <p className="text-[10px] text-stone-500">Người đề xuất: <strong>{proposer}</strong></p>
+                {editor && <p className="text-[10px] text-stone-500">Người sửa: <strong>{editor}</strong></p>}
                 <div className="mt-1 space-y-1">
-                  {changes.slice(0, 4).map(([key, delta]) => (
+                  {changes.filter(([key]) => !key.startsWith('_')).slice(0, 6).map(([key, delta]) => (
                     <p key={key} className="text-[11px] leading-relaxed text-stone-600">
                       <span className="font-semibold text-stone-700">{FIELD_LABELS[key as CsvColumnKey] || key}:</span>{' '}
-                      {displayValue(delta.old)} → <span className="font-semibold text-stone-800">{displayValue(delta.new)}</span>
+                      {createsMember ? <span className="font-semibold text-stone-800">{displayValue(delta.new)}</span> : <>{displayValue(delta.old)} → <span className="font-semibold text-stone-800">{displayValue(delta.new)}</span></>}
                     </p>
                   ))}
-                  {changes.length > 4 && <p className="text-[10px] text-stone-500">Và {changes.length - 4} thay đổi khác…</p>}
+                  {changes.filter(([key]) => !key.startsWith('_')).length > 6 && <p className="text-[10px] text-stone-500">Còn các thay đổi khác…</p>}
                 </div>
-                {request.note?.trim() && <p className="mt-1 text-[11px] text-stone-600">Ghi chú: {request.note}</p>}
-                <p className="mt-1 text-[10px] text-stone-400">{displayTime(request.ts || request.created_at)}</p>
+                {request.note?.trim() && <p className="text-xs text-stone-600"><strong>Ghi chú:</strong> {request.note}</p>}
                 <div className="mt-2 flex flex-wrap gap-2">
                   {member ? (
                     <button type="button" onClick={() => onOpenMember(member)} className="inline-flex items-center gap-1 rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-1.5 text-[11px] font-bold text-sky-800"><Eye className="h-3.5 w-3.5" /> Xem hồ sơ</button>
