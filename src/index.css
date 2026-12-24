@@ -36,8 +36,10 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  padding-block: 0.35em;
-  margin-block: -0.35em;
+  /* Chừa khoảng an toàn lớn hơn cho dấu tiếng Việt ở chữ in hoa; tránh
+     cắt dấu mũ/dấu sắc khi tên nằm sát mép trên của thẻ trên màn hình nhỏ. */
+  padding-block: 0.5em;
+  margin-block: -0.5em;
 }
 /* Custom slim scrollbars for genealogy drawers and Excel table */
 ::-webkit-scrollbar {
