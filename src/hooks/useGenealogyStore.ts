@@ -1300,10 +1300,11 @@ export function useGenealogyStore() {
         .from('members')
         .update(changeContextColumns(ctx))
         .in('id', ids);
-      if (ctxError && !isMissingChangeContextColumnError(ctxError)) {
-        // Không chặn việc xóa vì lỗi ghi ngữ cảnh; trigger vẫn ghi dòng '*'
-        // với ngữ cảnh cũ/mặc định 'delete'.
-        console.warn('Không ghi được ngữ cảnh trước khi xóa:', ctxError.message);
+      if (ctxError) {
+        // Không xóa hồ sơ nếu chưa ghi được người thực hiện/nguồn vào ngữ cảnh.
+        // Tránh để trigger ghi lịch sử với danh tính cũ hoặc mặc định.
+        showToast(`Không xóa được vì chưa ghi được nhật ký thao tác: ${ctxError.message}`, 'error');
+        throw ctxError;
       }
       const { error } = await supabase.from('members').delete().in('id', ids);
       if (error) {
@@ -3501,23 +3502,12 @@ export function useGenealogyStore() {
       const item = media.find((x) => x.id === mediaId);
       if (!item) throw new Error('Không tìm thấy ảnh cần sửa.');
       const nextCaption = caption.trim();
-      const { error } = await sb
-        .from('member_media')
-        .update({ caption: nextCaption })
-        .eq('id', mediaId);
-      if (error) throw new Error(`Không lưu được chú thích: ${error.message}`);
-      const { error: logError } = await sb.rpc('log_member_media_change', {
-        p_member_id: item.member_id,
-        p_field: 'photo_caption',
-        p_old_value: item.caption || null,
-        p_new_value: nextCaption || null,
-        p_changed_by: ten,
-        p_source: 'photo-caption-admin',
+      const { error } = await sb.rpc('update_member_photo_caption_admin', {
+        p_media_id: mediaId,
+        p_caption: nextCaption,
+        p_ten_admin: ten,
       });
-      if (logError) {
-        await sb.from('member_media').update({ caption: item.caption }).eq('id', mediaId);
-        throw new Error(`Không ghi được lịch sử chú thích ảnh: ${logError.message}`);
-      }
+      if (error) throw new Error(`Không lưu được chú thích hoặc nhật ký ảnh: ${error.message}`);
       setMedia((prev) => prev.map((x) => (x.id === mediaId ? { ...x, caption: nextCaption } : x)));
     },
     [editorName, media, requireMediaTables, role, setEditorName],
@@ -3544,16 +3534,10 @@ export function useGenealogyStore() {
           if (!ten) throw new Error('Cần nhập tên Admin để ghi lịch sử ảnh.');
           setEditorName(ten);
         }
-        const { error: logError } = await sb.rpc('log_member_media_change', {
-          p_member_id: item.member_id,
-          p_field: 'photo_url',
-          p_old_value: item.url,
-          p_new_value: null,
-          p_changed_by: ten,
-          p_source: 'photo-delete-admin',
+        const result = await sb.rpc('delete_member_photo_admin', {
+          p_media_id: item.id,
+          p_ten_admin: ten,
         });
-        if (logError) throw new Error(`Không ghi được lịch sử xóa ảnh: ${logError.message}`);
-        const result = await sb.from('member_media').delete().eq('id', item.id);
         error = result.error;
       } else {
         const result = await sb.from('member_media').delete().eq('id', item.id);
