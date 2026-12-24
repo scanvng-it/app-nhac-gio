@@ -147,7 +147,7 @@ function RequestAuditActors({ change }: { change: MemberChange }) {
     </>
   );
 }
-function RequestAuditSummary({ change }: { change: MemberChange }) {
+function RequestAuditSummary({ change, members }: { change: MemberChange; members: Member[] }) {
   const data = parseRequestAudit(change.new_value);
   if (!data?.changes) return null;
   const changes = data.changes;
@@ -161,17 +161,19 @@ function RequestAuditSummary({ change }: { change: MemberChange }) {
     if (field.startsWith('_') || hidden.has(field) || delta.new == null || String(delta.new).trim() === '') continue;
     const label = fieldLabel(field);
     const raw = String(delta.new);
-    const value = field === 'vai_tro'
-      ? ({ xuat_dinh: 'Con trai', con_gai: 'Con gái', vo_dau: 'Con dâu' } as Record<string, string>)[raw] ?? raw
-      : field === 'gioi_tinh' ? (raw === 'Nam' ? 'Nam' : raw === 'Nu' ? 'Nữ' : raw)
-      : field === 'trang_thai' ? (raw === 'con_song' ? 'Còn sống' : raw === 'da_mat' ? 'Đã mất' : raw)
-      : raw;
+    const value = ['id_bo', 'id_me', 'id_chong', '_related_member_id'].includes(field)
+      ? (members.find((member) => member.id === raw)?.ho_ten ?? raw)
+      : field === 'vai_tro'
+        ? ({ xuat_dinh: 'Con trai', con_gai: 'Con gái', vo_dau: 'Con dâu' } as Record<string, string>)[raw] ?? raw
+        : field === 'gioi_tinh' ? (raw === 'Nam' ? 'Nam' : raw === 'Nu' ? 'Nữ' : raw)
+        : field === 'trang_thai' ? (raw === 'con_song' ? 'Còn sống' : raw === 'da_mat' ? 'Đã mất' : raw)
+        : raw;
     if (!labels.some((item) => item.startsWith(label + ':'))) labels.push(label + ': ' + value);
   }
   return (
     <div className="space-y-1">
       {isAdd && name && <p className="font-semibold text-stone-900">Thêm người: {name} ({relation})</p>}
-      {isAdd && data.related_member_id && <p>Quan hệ với hồ sơ: {data.related_member_id}</p>}
+      {isAdd && data.related_member_id && <p>Quan hệ với hồ sơ: {members.find((member) => member.id === data.related_member_id)?.ho_ten ?? data.related_member_id}</p>}
       {!isAdd && labels.length === 0 && <p>Đề xuất cập nhật hồ sơ thành viên.</p>}
       {labels.length > 0 && <p><strong>Thông tin đề xuất:</strong> {labels.join(' • ')}</p>}
       {data.note?.trim() && <p><strong>Ghi chú:</strong> {data.note}</p>}
@@ -279,7 +281,7 @@ const ChangeRow: React.FC<{
     )}
     <div className="break-words">
       {/^member-request-(submitted|approved|rejected)$/.test(change.source) || change.source === 'huy-de-xuat-member'
-        ? <RequestAuditSummary change={change} />
+        ? <RequestAuditSummary change={change} members={members} />
         : (change.field === 'ky_uc_add' || change.field === 'ky_uc_update' || change.field === 'ky_uc_de_xuat_update' || change.field === 'ky_uc_de_xuat_add') && (parseStorySnapshot(change.old_value) || parseStorySnapshot(change.new_value))
           ? <StoryChangeSummary change={change} />
           : <>
@@ -289,7 +291,7 @@ const ChangeRow: React.FC<{
           </>}
     </div>
     <div className="text-stone-600">
-      {(change.source !== 'story-proposal-submitted' || (change.confirmed_by?.startsWith('Người đề xuất: ') && change.changed_by?.trim())) && <>
+      {!/^(member-request-submitted|member-request-approved|member-request-rejected|huy-de-xuat-member)$/.test(change.source) && (change.source !== 'story-proposal-submitted' || (change.confirmed_by?.startsWith('Người đề xuất: ') && change.changed_by?.trim())) && <>
         Người sửa: <strong>{/^Admin\s*\(/i.test(change.changed_by)
           ? change.changed_by
           : /^(story-proposal-approved|story-proposal-rejected)$/.test(change.source)
