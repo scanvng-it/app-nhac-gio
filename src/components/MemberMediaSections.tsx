@@ -488,6 +488,7 @@ function StorySection({
       {memberProposals.length > 0 && <StoryProposalHistory
         proposals={memberProposals}
         stories={stories}
+        requesterName={requesterName}
         busy={busy}
         onCancel={onCancelStoryProposal ? (id) => run(() => onCancelStoryProposal(id)) : undefined}
       />}
@@ -692,11 +693,13 @@ function StoryForm({
 function StoryProposalHistory({
   proposals,
   stories,
+  requesterName,
   busy,
   onCancel,
 }: {
   proposals: MemberStoryProposal[];
   stories: MemberStory[];
+  requesterName: string;
   busy: boolean;
   onCancel?: (proposalId: string) => void;
 }) {
@@ -722,7 +725,7 @@ function StoryProposalHistory({
             {p.editor_name?.trim() && <p className="text-stone-600">Người sửa: {p.editor_name}</p>}
             {p.reviewed_by && <p className="text-stone-600">Admin xử lý: {p.reviewed_by}{p.reviewed_at ? ' · ' + new Date(p.reviewed_at).toLocaleString('vi-VN') : ''}</p>}
             {p.review_note && <p className="text-stone-600">Ghi chú: {p.review_note}</p>}
-            {p.status === 'PENDING' && onCancel && p.requester_name.trim().toLocaleLowerCase('vi') === (typeof window !== 'undefined' ? (localStorage.getItem('gia_pha_editor_name_v1') || '').trim().toLocaleLowerCase('vi') : '') && <button type="button" disabled={busy} onClick={() => onCancel(p.id)} className="mt-1 rounded border border-rose-200 px-2 py-1 text-rose-700 disabled:opacity-50">Hủy đề xuất của tôi</button>}
+            {p.status === 'PENDING' && onCancel && p.requester_name.trim().toLocaleLowerCase('vi') === requesterName.trim().toLocaleLowerCase('vi') && <button type="button" disabled={busy} onClick={() => onCancel(p.id)} className="mt-1 rounded border border-rose-200 px-2 py-1 text-rose-700 disabled:opacity-50">Hủy đề xuất của tôi</button>}
           </div>
           );
         })}
