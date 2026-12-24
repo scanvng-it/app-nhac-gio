@@ -2491,13 +2491,18 @@ export function useGenealogyStore() {
           : r
       );
       if (isSupabaseConfigured && supabase) {
-        const { error } = await supabase
+        const { data: reviewedRows, error } = await supabase
           .from('pending_requests')
           .update({ status: 'APPROVED', reviewed_by: approveAdminName, reviewed_at: reviewedAt })
-          .eq('req_id', req.req_id);
+          .eq('req_id', req.req_id)
+          .eq('status', 'PENDING')
+          .select('req_id');
         if (error) {
           showToast(`Lỗi cập nhật trạng thái yêu cầu: ${error.message}`, 'error');
           throw error;
+        }
+        if (!reviewedRows?.length) {
+          throw new Error('Đề xuất đã được xử lý trên thiết bị khác. Hãy tải lại hàng chờ trước khi thao tác tiếp.');
         }
         if (req.device_token_hash) {
           const notice = await supabase.from('device_notifications').insert({
@@ -2625,13 +2630,18 @@ export function useGenealogyStore() {
           : r
       );
       if (isSupabaseConfigured && supabase) {
-        const { error } = await supabase
+        const { data: reviewedRows, error } = await supabase
           .from('pending_requests')
           .update({ status: 'REJECTED', reviewed_by: reviewer, reviewed_at: reviewedAt })
-          .eq('req_id', req.req_id);
+          .eq('req_id', req.req_id)
+          .eq('status', 'PENDING')
+          .select('req_id');
         if (error) {
           showToast(`Lỗi từ chối yêu cầu: ${error.message}`, 'error');
           throw error;
+        }
+        if (!reviewedRows?.length) {
+          throw new Error('Đề xuất đã được xử lý trên thiết bị khác. Hãy tải lại hàng chờ trước khi thao tác tiếp.');
         }
         if (req.device_token_hash) {
           const notice = await supabase.from('device_notifications').insert({
