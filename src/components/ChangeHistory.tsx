@@ -662,32 +662,24 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
                   {pendingRequestNumbers.has(entry.request.req_id) && entry.event === 'submitted'
                     ? <span className="mr-1.5 inline-flex items-center rounded bg-sky-200 px-1.5 py-0.5 text-sky-900">#{pendingRequestNumbers.get(entry.request.req_id)}</span>
                     : null}
-                  {entry.event === 'cancelled'
-                    ? 'Thành viên hủy đề xuất'
-                    : entry.event === 'reviewed'
-                      ? (entry.request.status === 'APPROVED' ? 'Admin duyệt đề xuất' : 'Admin từ chối đề xuất')
-                      : entry.request.type === 'THEM_NGUOI'
-                      ? (entry.request.changes?.vai_tro?.new === 'vo_dau' ? 'Đề xuất thêm vợ' : 'Đề xuất thêm con')
-                      : 'Đề xuất cập nhật'}
+                  {entry.event === 'cancelled' ? 'Thành viên hủy đề xuất'
+                    : entry.event === 'reviewed' ? (entry.request.status === 'APPROVED' ? 'Admin duyệt đề xuất' : 'Admin từ chối đề xuất')
+                    : entry.request.type === 'THEM_NGUOI' ? (entry.request.changes?.vai_tro?.new === 'vo_dau' ? 'Đề xuất thêm vợ' : 'Đề xuất thêm con')
+                    : 'Đề xuất bổ sung thông tin'}
                 </strong>
-                <span className={(entry.event === 'cancelled' || (entry.event === 'submitted' && entry.request.status === 'CANCELLED'))
+                <span className={entry.event === 'cancelled' || entry.request.status === 'CANCELLED'
                   ? 'rounded bg-stone-200 px-1.5 py-0.5 font-bold text-stone-700'
-                  : entry.event === 'reviewed'
-                    ? entry.request.status === 'APPROVED' ? 'rounded bg-emerald-100 px-1.5 py-0.5 font-bold text-emerald-800' : 'rounded bg-rose-100 px-1.5 py-0.5 font-bold text-rose-800'
-                    : 'rounded bg-amber-100 px-1.5 py-0.5 font-bold text-amber-900'}>
-                  {entry.event === 'cancelled'
-                    ? 'Đã hủy'
-                    : entry.event === 'submitted' && entry.request.status === 'CANCELLED'
-                      ? 'Đã gửi · sau đó đã hủy'
-                      : entry.event === 'submitted' && entry.request.status === 'APPROVED'
-                        ? 'Đã gửi · sau đó đã duyệt'
-                        : entry.event === 'submitted' && entry.request.status === 'REJECTED'
-                          ? 'Đã gửi · sau đó bị từ chối'
-                          : entry.event === 'reviewed'
-                      ? entry.request.status === 'APPROVED' ? 'Đã duyệt' : 'Đã từ chối'
-                      : 'Đã gửi đề xuất chờ duyệt'}
+                  : entry.request.status === 'APPROVED' ? 'rounded bg-emerald-100 px-1.5 py-0.5 font-bold text-emerald-800'
+                  : entry.request.status === 'REJECTED' ? 'rounded bg-rose-100 px-1.5 py-0.5 font-bold text-rose-800'
+                  : 'rounded bg-amber-100 px-1.5 py-0.5 font-bold text-amber-900'}>
+                  {entry.event === 'cancelled' || entry.request.status === 'CANCELLED' ? 'ĐÃ HỦY'
+                    : entry.request.status === 'APPROVED' ? 'ĐÃ DUYỆT'
+                    : entry.request.status === 'REJECTED' ? 'ĐÃ TỪ CHỐI' : 'ĐANG CHỜ DUYỆT'}
                 </span>
                 <span className="text-stone-500">{formatChangeTime(new Date(entry.timestamp).toISOString())}</span>
+              </div>
+              <div className="rounded-md bg-red-50 px-2 py-1 text-red-900 break-words">
+                Hồ sơ liên quan: <strong>{members.find((m) => m.id === String(entry.request.changes?._related_member_id?.new ?? entry.request.changes?.id_bo?.new ?? entry.request.changes?.id_me?.new ?? ''))?.ho_ten || members.find((m) => m.id === entry.request.target_id)?.ho_ten || entry.request.target_id}</strong>
               </div>
               <p className="text-stone-600">Người đề xuất: <strong>{entry.request.by || 'Chưa rõ'}</strong></p>
               {entry.request.changes?._changed_by?.new && <p className="text-stone-600">Người sửa: <strong>{String(entry.request.changes._changed_by.new)}</strong></p>}
@@ -1086,12 +1078,12 @@ export const ChangeHistoryModal: React.FC<ModalProps> = ({
                     <span className="inline-flex rounded bg-rose-200 px-1.5 py-0.5 font-bold text-rose-950">#{pendingPhotoNumbers.get(item.id)}</span>
                     <strong className="text-stone-900">Đề xuất xóa {item.kind === 'avatar' ? 'ảnh đại diện' : item.kind === 'mo' ? 'ảnh mộ' : 'ảnh tư liệu'}</strong>
                     <span className="rounded bg-amber-100 px-1.5 py-0.5 font-bold text-amber-900">ĐANG CHỜ DUYỆT</span>
+                    {timestamp && <span className="text-stone-500">{formatChangeTime(timestamp)}</span>}
                   </div>
+                  <div className="rounded-md bg-red-50 px-2 py-1 text-red-900 break-words">Hồ sơ liên quan: <strong>{member?.ho_ten || item.member_id}</strong></div>
                   <p className="text-stone-600">Người đề xuất: <strong>{item.xoa_de_xuat_boi || 'Chưa rõ'}</strong></p>
-                  <p className="text-stone-600">Hồ sơ liên quan: <strong>{member?.ho_ten || item.member_id}</strong></p>
-                  {item.caption?.trim() && <p className="text-stone-600">Ảnh: {item.caption}</p>}
+                  {item.caption?.trim() && <p className="text-stone-600"><strong>Ảnh:</strong> {item.caption}</p>}
                   {onOpenMember && member && <button type="button" onClick={() => onOpenMember(member)} className="text-sky-800 font-bold underline">Mở hồ sơ</button>}
-                  {timestamp && <p className="text-stone-500">{new Date(timestamp).toLocaleString('vi-VN')}</p>}
                 </article>;
               }
               const request = entry.request;
@@ -1101,15 +1093,15 @@ export const ChangeHistoryModal: React.FC<ModalProps> = ({
               return <article key={request.req_id} className="rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-xs space-y-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="inline-flex rounded bg-rose-200 px-1.5 py-0.5 font-bold text-rose-950">#{pendingRequestNumbers.get(request.req_id)}</span>
-                  <strong className="text-stone-900">{request.type === 'THEM_NGUOI' ? 'Đề xuất thêm ' + (request.changes?.vai_tro?.new === 'vo_dau' ? 'vợ' : 'con') + (request.changes?.ho_ten?.new ? ': ' + String(request.changes.ho_ten.new) : '') : 'Đề xuất cập nhật hồ sơ'}</strong>
+                  <strong className="text-stone-900">{request.type === 'THEM_NGUOI' ? 'Đề xuất thêm ' + (request.changes?.vai_tro?.new === 'vo_dau' ? 'vợ' : 'con') + (request.changes?.ho_ten?.new ? ': ' + String(request.changes.ho_ten.new) : '') : 'Đề xuất bổ sung thông tin'}</strong>
                   <span className="rounded bg-amber-100 px-1.5 py-0.5 font-bold text-amber-900">ĐANG CHỜ DUYỆT</span>
+                  {entry.timestamp > 0 && <span className="text-stone-500">{formatChangeTime(new Date(entry.timestamp).toISOString())}</span>}
                 </div>
+                <div className="rounded-md bg-red-50 px-2 py-1 text-red-900 break-words">Hồ sơ liên quan: {(related || member) && onOpenMember ? <button type="button" onClick={() => onOpenMember(related || member!)} className="font-bold underline">{(related || member)!.ho_ten}</button> : <strong>{member?.ho_ten || related?.ho_ten || request.target_id}</strong>}</div>
                 <p className="text-stone-600">Người đề xuất: <strong>{request.by || 'Chưa rõ'}</strong></p>
                 {request.changes?._changed_by?.new && <p className="text-stone-600">Người sửa: <strong>{String(request.changes._changed_by.new)}</strong></p>}
-                <p className="text-stone-600">Hồ sơ liên quan: {(related || member) && onOpenMember ? <button type="button" onClick={() => onOpenMember(related || member!)} className="font-bold text-sky-800 underline">{(related || member)!.ho_ten}</button> : <strong>{member?.ho_ten || related?.ho_ten || request.target_id}</strong>}</p>
                 <RequestFieldSummary request={request} members={members} />
-                {request.note?.trim() && <p className="text-stone-600">Ghi chú: {request.note}</p>}
-                {entry.timestamp > 0 && <p className="text-stone-500">{new Date(entry.timestamp).toLocaleString('vi-VN')}</p>}
+                {request.note?.trim() && <p className="text-stone-600"><strong>Ghi chú:</strong> {request.note}</p>}
               </article>;
             });
           })()}
