@@ -718,7 +718,7 @@ function StoryProposalHistory({
           const tone = p.status === 'PENDING' ? (p.action === 'delete' ? 'border-rose-300 bg-rose-50' : p.action === 'update' ? 'border-sky-300 bg-sky-50' : 'border-amber-300 bg-amber-50') : 'border-stone-200 bg-white';
           return (
           <div key={p.id} className={`mt-2 min-h-[5.5rem] rounded-lg border p-2 text-xs ${tone}`}>
-            <p className="font-semibold"><span className="mr-1 text-stone-500">#{sorted.length - index}</span>{p.action === 'add' ? 'Thêm bài' : p.action === 'update' ? 'Sửa bài' : 'Xóa bài'} · {p.status === 'PENDING' ? 'Đang chờ duyệt' : p.status === 'APPROVED' ? 'Đã duyệt' : p.status === 'REJECTED' ? 'Bị từ chối' : 'Đã hủy'}</p>
+            <p className="font-semibold"><span className="mr-1 text-stone-500">#{index + 1}</span>{p.action === 'add' ? 'Thêm bài' : p.action === 'update' ? 'Sửa bài' : 'Xóa bài'} · {p.status === 'PENDING' ? 'Đang chờ duyệt' : p.status === 'APPROVED' ? 'Đã duyệt' : p.status === 'REJECTED' ? 'Bị từ chối' : 'Đã hủy'}</p>
             {title && <p className="mt-1 font-semibold">{title}</p>}
             {content && <p className="mt-1 whitespace-pre-wrap break-words text-stone-700">{content}</p>}
             <p className="text-stone-600">{new Date(p.created_at).toLocaleString('vi-VN')} · Người đề xuất: {p.requester_name}</p>
