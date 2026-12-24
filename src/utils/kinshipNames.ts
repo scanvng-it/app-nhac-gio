@@ -73,6 +73,7 @@ export const KINSHIP_NAMES = {
   // khoá = cách gọi người chồng, giá trị = cách gọi người vợ.
   wifeOf: {
     'Ông nội': 'Bà nội',
+    'Kỵ': 'Tổ', // Cách gọi riêng của gia đình: Hậu gọi Nguyễn Thị Đó là Tổ.
     'Ông ngoại': 'Bà ngoại',
     'Bác': 'Bác',
     'Chú': 'Thím',
