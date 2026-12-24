@@ -696,7 +696,7 @@ export function useGenealogyStore() {
     saveEditorName(fullName);
     setPendingEditorNameRequestId(null);
     setToast({ message: 'Đã cập nhật Tên người sửa cho đúng danh tính của bạn.', tone: 'success' });
-  }, [editorIdentityId, pendingEditorNameRequestId]);
+  }, [editorIdentityId, pendingEditorNameRequestId, setEditorName]);
 
 
   // Toast nhắc chạy migration nhật ký chỉ hiện một lần mỗi phiên.
@@ -2557,7 +2557,7 @@ export function useGenealogyStore() {
         droppedIdMe ? 'info' : 'success'
       );
     },
-    [buildContext, editorName, fetchFreshMembers, members, persistLocal, pushUndo, reevaluateConfirmation, requests, showToast, upsertMembersBatch, withSpouseNoteSync]
+    [buildContext, editorName, fetchFreshMembers, persistLocal, pushUndo, reevaluateConfirmation, requests, showToast, upsertMembersBatch, withSpouseNoteSync]
   );
 
   // Thành viên: hủy riêng đề xuất đang chờ từ đúng thiết bị đã gửi.
@@ -3296,7 +3296,7 @@ export function useGenealogyStore() {
       ]);
       showToast('Đã cập nhật ảnh đại diện và ghi lịch sử.', 'success');
     },
-    [editorName, media, requireMediaTables, role, setEditorName, showToast],
+    [editorName, media, requireMediaTables, setEditorName, showToast],
   );
 
   /** Admin: gỡ ảnh đại diện. */
