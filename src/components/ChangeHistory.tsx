@@ -327,7 +327,7 @@ const ChangeRow: React.FC<{
           </>}
     </div>
     <div className="text-stone-600">
-      {!/^(member-request-submitted|member-request-approved|member-request-rejected|huy-de-xuat-member|story-proposal-cancelled)$/.test(change.source) && (change.source !== 'story-proposal-submitted' || (change.confirmed_by?.startsWith('Người đề xuất: ') && change.changed_by?.trim())) && <>
+      {!/^(member-request-submitted|member-request-approved|member-request-rejected|huy-de-xuat-member|story-proposal-cancelled)$/.test(change.source) && <>
         Người sửa: <strong>{/^Admin\s*\(/i.test(change.changed_by)
           ? change.changed_by
           : /^(story-proposal-approved|story-proposal-rejected)$/.test(change.source)
@@ -336,7 +336,7 @@ const ChangeRow: React.FC<{
               ? (change.changed_by || '(chưa ghi tên)')
               : /avatar-admin|mo-admin|admin.*(avatar|anh_mo)|xoa-anh-admin/i.test(change.field + ' ' + change.source) && change.changed_by
                 ? 'Admin (' + change.changed_by + ')'
-                : (change.changed_by || '(chưa ghi tên)')}</strong>
+                : (change.changed_by || storyProposal?.editor_name || '(chưa ghi tên)')}</strong>
       </>}
       {/^(story-proposal-approved|story-proposal-rejected)$/.test(change.source) && (
         <>
