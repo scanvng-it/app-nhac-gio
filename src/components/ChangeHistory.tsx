@@ -208,10 +208,12 @@ function compactTextDiff(oldText: string, newText: string) {
   }
   return { removed: oldText.slice(start, oldEnd), added: newText.slice(start, newEnd) };
 }
-function StoryProposalSummary({ change, proposal, memberName }: { change: MemberChange; proposal?: MemberStoryProposal; memberName?: string }) {
+function StoryProposalSummary({ change, proposal, stories, memberName }: { change: MemberChange; proposal?: MemberStoryProposal; stories: MemberStory[]; memberName?: string }) {
   const snapshot = parseStorySnapshot(change.new_value);
-  const title = proposal?.title ?? snapshot?.title ?? '';
-  const content = proposal?.content ?? snapshot?.content ?? '';
+  const original = proposal?.story_id ? stories.find((story) => story.id === proposal.story_id) : undefined;
+  const title = proposal?.title?.trim() || snapshot?.title || original?.title || '';
+  const content = proposal?.content?.trim() || snapshot?.content || original?.content || '';
+  const action = proposal?.action || (change.field.endsWith('_delete') ? 'delete' : change.field.endsWith('_update') ? 'update' : 'add');
   const requester = proposal?.requester_name || change.confirmed_by?.replace(/^(Nguoi de xuat|Người đề xuất):\\s*/, '') || change.changed_by || 'Chưa rõ';
   const editor = proposal?.editor_name || '';
   const status = proposal?.status;
@@ -220,7 +222,7 @@ function StoryProposalSummary({ change, proposal, memberName }: { change: Member
     {memberName && <p><strong>Hồ sơ ký ức:</strong> {memberName}</p>}
     <p><strong>Tiêu đề:</strong> {title.trim() || '(không có tiêu đề)'}</p>
     <p className="whitespace-pre-wrap break-words"><strong>Nội dung:</strong> {content.trim() || '(không có nội dung)'}</p>
-    <p><strong>Loại đề xuất:</strong> {proposal?.action === 'update' ? 'Sửa ký ức' : proposal?.action === 'delete' ? 'Xóa ký ức' : 'Thêm ký ức'}</p>
+    <p><strong>Loại đề xuất:</strong> {action === 'update' ? 'Sửa ký ức' : action === 'delete' ? 'Xóa ký ức' : 'Thêm ký ức'}</p>
     <p><strong>Người đề xuất:</strong> {requester}</p>
     {editor && editor !== requester && <p><strong>Người sửa:</strong> {editor}</p>}
     <p><strong>Trạng thái:</strong> {statusLabel}</p>
@@ -313,7 +315,7 @@ const ChangeRow: React.FC<{
       {/^member-request-(submitted|approved|rejected)$/.test(change.source) || change.source === 'huy-de-xuat-member'
         ? <RequestAuditSummary change={change} members={members} />
         : /^story-proposal-(submitted|cancelled|approved|rejected)$/.test(change.source)
-          ? <StoryProposalSummary change={change} proposal={storyProposal} memberName={memberName} />
+          ? <StoryProposalSummary change={change} proposal={storyProposal} stories={stories} memberName={memberName} />
           : (change.field === 'ky_uc_add' || change.field === 'ky_uc_update' || change.field === 'ky_uc_de_xuat_update' || change.field === 'ky_uc_de_xuat_add') && (parseStorySnapshot(change.old_value) || parseStorySnapshot(change.new_value))
             ? <StoryChangeSummary change={change} />
           : <>
@@ -383,6 +385,7 @@ interface SectionProps {
   fetchMemberChanges: (memberId: string) => Promise<MemberChangesResult>;
   pendingRequests: PendingRequest[];
   storyProposals: MemberStoryProposal[];
+  stories: MemberStory[];
   media: MemberMedia[];
   /** Admin khôi phục old_value của một dòng (ghi mới, không xóa dòng cũ). */
   onRestoreChange?: (member: Member, change: MemberChange) => Promise<void>;
@@ -396,6 +399,7 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
   fetchMemberChanges,
   pendingRequests,
   storyProposals,
+  stories,
   media,
   onRestoreChange,
 }) => {
