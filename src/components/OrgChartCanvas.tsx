@@ -1535,7 +1535,7 @@ const OrgMemberCard: React.FC<OrgMemberCardProps> = React.memo(
                 <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-1">
                   <div
-                    className="ten-vn font-display font-bold leading-[1.45] pt-px text-stone-900 flex-1"
+                    className="font-display font-bold leading-[1.55] py-0.5 text-stone-900 flex-1 min-w-0 whitespace-nowrap overflow-visible"
                     style={{
                       fontSize: fitNameFontSize(
                         wife.ho_ten,
