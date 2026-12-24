@@ -47,7 +47,7 @@ export const KinshipModal: React.FC<KinshipModalProps> = ({
   const normalizeSearchText = (value: string | number | null | undefined) =>
     String(value ?? '')
       .normalize('NFD')
-      .replace(/[\\u0300-\\u036f]/g, '')
+      .replace(/[\u0300-\u036f]/g, '')
       .replace(/[đĐ]/g, 'd')
       .toLocaleLowerCase('vi-VN')
       .trim();
