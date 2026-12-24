@@ -256,7 +256,8 @@ const ChangeRow: React.FC<{
   isPendingProposal?: boolean;
   proposalBy?: string;
   proposalTitle?: string;
-}> = ({ change, memberName, onMemberClick, memberLabel = 'Người có thay đổi:', canRestore, restoring, onRestore, pendingNumber, isPendingProposal = false, proposalBy, proposalTitle }) => {
+  members?: Member[];
+}> = ({ change, memberName, onMemberClick, memberLabel = 'Người có thay đổi:', canRestore, restoring, onRestore, pendingNumber, isPendingProposal = false, proposalBy, proposalTitle, members = [] }) => {
   return (
   <div className={isPendingProposal
     ? 'rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-xs space-y-1'
@@ -597,6 +598,7 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
             <ChangeRow
               key={`change-${entry.change.id}`}
               change={entry.change}
+              members={[member]}
               pendingNumber={pendingChangeNumbers.get(entry.change.id)}
               isPendingProposal={isStillPendingChange(entry.change)}
               canRestore={role === 'admin' && Boolean(onRestoreChange)}
@@ -991,6 +993,7 @@ export const ChangeHistoryModal: React.FC<ModalProps> = ({
                 return <ChangeRow
                   key={'change-' + c.id}
                   change={c}
+                  members={members}
                   pendingNumber={pendingLogNumbers.get(c.id)}
                   isPendingProposal={pendingLogNumbers.has(c.id)}
                   proposalBy={matchingPhotoProposal?.xoa_de_xuat_boi}
