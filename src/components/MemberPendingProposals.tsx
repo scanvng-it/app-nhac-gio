@@ -54,16 +54,6 @@ export function MemberPendingProposals({ requests, media, members, editorName, o
   }, [requests, media, storyProposals]);
 
   // Tất cả thành viên/Admin cùng xem một hàng chờ chung; quyền hủy vẫn giới hạn người gửi.
-  const currentName = editorName.trim().toLocaleLowerCase('vi');
-  const ownPending = pending.filter((entry) => {
-    const sender = entry.kind === 'request'
-      // by là người đề xuất; _changed_by chỉ là người sửa/thao tác hộ.
-      ? (entry.request.by?.trim() || entry.request.changes?._changed_by?.new)
-      : entry.kind === 'photo'
-        ? entry.item.xoa_de_xuat_boi
-        : entry.proposal.requester_name;
-    return Boolean(currentName && String(sender ?? '').trim().toLocaleLowerCase('vi') === currentName);
-  });
   if (pending.length === 0) return null;
 
   return (
