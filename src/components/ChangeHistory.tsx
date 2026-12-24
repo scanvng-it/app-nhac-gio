@@ -256,8 +256,9 @@ const ChangeRow: React.FC<{
   isPendingProposal?: boolean;
   proposalBy?: string;
   proposalTitle?: string;
+  storyProposal?: MemberStoryProposal;
   members?: Member[];
-}> = ({ change, memberName, onMemberClick, memberLabel = 'Người có thay đổi:', canRestore, restoring, onRestore, pendingNumber, isPendingProposal = false, proposalBy, proposalTitle, members = [] }) => {
+}> = ({ change, memberName, onMemberClick, memberLabel = 'Người có thay đổi:', canRestore, restoring, onRestore, pendingNumber, isPendingProposal = false, proposalBy, proposalTitle, storyProposal, members = [] }) => {
   return (
   <div className={isPendingProposal
     ? 'rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-xs space-y-1'
@@ -283,8 +284,10 @@ const ChangeRow: React.FC<{
     <div className="break-words">
       {/^member-request-(submitted|approved|rejected)$/.test(change.source) || change.source === 'huy-de-xuat-member'
         ? <RequestAuditSummary change={change} members={members} />
-        : (change.field === 'ky_uc_add' || change.field === 'ky_uc_update' || change.field === 'ky_uc_de_xuat_update' || change.field === 'ky_uc_de_xuat_add') && (parseStorySnapshot(change.old_value) || parseStorySnapshot(change.new_value))
-          ? <StoryChangeSummary change={change} />
+        : (change.source === 'story-proposal-cancelled' || change.source === 'story-proposal-rejected') && storyProposal
+          ? <div className="space-y-0.5"><p><strong>Tiêu đề:</strong> {storyProposal.title || '(không có tiêu đề)'}</p><p><strong>Nội dung:</strong> {storyProposal.content || '(không có nội dung)'}</p><p><strong>Loại đề xuất:</strong> {storyProposal.action === 'add' ? 'Thêm ký ức' : storyProposal.action === 'update' ? 'Sửa ký ức' : 'Xóa ký ức'}</p></div>
+          : (change.field === 'ky_uc_add' || change.field === 'ky_uc_update' || change.field === 'ky_uc_de_xuat_update' || change.field === 'ky_uc_de_xuat_add') && (parseStorySnapshot(change.old_value) || parseStorySnapshot(change.new_value))
+            ? <StoryChangeSummary change={change} />
           : <>
             <span className="text-stone-500 line-through decoration-stone-400">{formatChangeValue(change.field, change.old_value)}</span>
             <span className="mx-1.5 text-stone-400">→</span>
@@ -292,7 +295,7 @@ const ChangeRow: React.FC<{
           </>}
     </div>
     <div className="text-stone-600">
-      {!/^(member-request-submitted|member-request-approved|member-request-rejected|huy-de-xuat-member)$/.test(change.source) && (change.source !== 'story-proposal-submitted' || (change.confirmed_by?.startsWith('Người đề xuất: ') && change.changed_by?.trim())) && <>
+      {!/^(member-request-submitted|member-request-approved|member-request-rejected|huy-de-xuat-member|story-proposal-cancelled)$/.test(change.source) && (change.source !== 'story-proposal-submitted' || (change.confirmed_by?.startsWith('Người đề xuất: ') && change.changed_by?.trim())) && <>
         Người sửa: <strong>{/^Admin\s*\(/i.test(change.changed_by)
           ? change.changed_by
           : /^(story-proposal-approved|story-proposal-rejected)$/.test(change.source)
@@ -309,6 +312,9 @@ const ChangeRow: React.FC<{
           {' '}• Người đề xuất: <strong>{change.confirmed_by?.match(/của (.*?)(?::|$)/)?.[1] || '(chưa ghi tên)'}</strong>
         </>
       )}
+      {change.source === 'story-proposal-cancelled' && (
+        <> {' '}• Người hủy đề xuất: <strong>{change.changed_by || storyProposal?.requester_name || '(chưa ghi tên)'}</strong>{storyProposal?.requester_name ? <> • Người đề xuất: <strong>{storyProposal.requester_name}</strong></> : null}</>
+      )}
       {change.source === 'story-proposal-submitted' && change.confirmed_by?.startsWith('Người đề xuất: ') && (
         <>
           {' '}• Người đề xuất: <strong>{change.confirmed_by.slice('Người đề xuất: '.length)}</strong>
@@ -322,7 +328,7 @@ const ChangeRow: React.FC<{
       {/^(member-request-submitted|member-request-approved|member-request-rejected|huy-de-xuat-member)$/.test(change.source) && (
         <> {' '}<RequestAuditActors change={change} /></>
       )}
-      {change.confirmed_by && !/^(story-proposal-submitted|member-request-submitted|member-request-approved|member-request-rejected|huy-de-xuat-member)$/.test(change.source) && !/^(story-proposal-approved|story-proposal-rejected)$/.test(change.source) && (
+      {change.confirmed_by && !/^(story-proposal-submitted|story-proposal-cancelled|member-request-submitted|member-request-approved|member-request-rejected|huy-de-xuat-member)$/.test(change.source) && !/^(story-proposal-approved|story-proposal-rejected)$/.test(change.source) && (
         <> {' '}• Người xác nhận / nguồn: <strong>{change.confirmed_by}</strong></>
       )}
       
@@ -599,6 +605,7 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
               key={`change-${entry.change.id}`}
               change={entry.change}
               members={[member]}
+              storyProposal={storyProposals.find((item) => item.id === entry.change.request_id)}
               pendingNumber={pendingChangeNumbers.get(entry.change.id)}
               isPendingProposal={isStillPendingChange(entry.change)}
               canRestore={role === 'admin' && Boolean(onRestoreChange)}
@@ -994,6 +1001,7 @@ export const ChangeHistoryModal: React.FC<ModalProps> = ({
                   key={'change-' + c.id}
                   change={c}
                   members={members}
+                  storyProposal={storyProposals.find((item) => item.id === c.request_id)}
                   pendingNumber={pendingLogNumbers.get(c.id)}
                   isPendingProposal={pendingLogNumbers.has(c.id)}
                   proposalBy={matchingPhotoProposal?.xoa_de_xuat_boi}
