@@ -125,7 +125,7 @@ export function MemberEditorIdentityRequest({ currentEditorId, editorName, showT
         window.setTimeout(() => window.location.reload(), 1200);
       }
     }
-  }, [currentEditorId, showToast]);
+  }, [currentEditorId, editorName, showToast, watchOnly]);
 
   useEffect(() => {
     if (!supabase || (!currentEditorId && !watchOnly)) return;
@@ -163,7 +163,7 @@ export function MemberEditorIdentityRequest({ currentEditorId, editorName, showT
       window.removeEventListener('focus', onVisible);
       if (channel) void supabase!.removeChannel(channel);
     };
-  }, [currentEditorId, load, watchResults]);
+  }, [currentEditorId, load, watchOnly, watchResults]);
 
   const send = async () => {
     if (!supabase || !authUserId.current || pending) return;
