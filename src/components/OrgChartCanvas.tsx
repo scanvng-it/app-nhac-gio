@@ -1543,7 +1543,8 @@ const OrgMemberCard: React.FC<OrgMemberCardProps> = React.memo(
                           28 -
                           (avatarUrls?.get(wife.id) ? AVATAR_WIFE_PX + 6 : 0) -
                           (editableMode && wife.id_chong && onCutMemberLink ? 18 : 0) -
-                          (editableMode && onStartConnect ? 34 : 0),
+                          (editableMode && onStartConnect ? 34 : 0) -
+                          (wife.trang_thai === 'da_mat' && wife.ngay_gio_am ? 48 : 0),
                         12,
                       ),
                     }}
@@ -1551,6 +1552,14 @@ const OrgMemberCard: React.FC<OrgMemberCardProps> = React.memo(
                   >
                     {wife.ho_ten}
                   </div>
+                  {wife.trang_thai === 'da_mat' && wife.ngay_gio_am && (
+                    <span
+                      className="px-1 rounded bg-black/20 text-[9px] text-stone-700 shrink-0 whitespace-nowrap"
+                      title={`Đã mất • Giỗ ÂL: ${wife.ngay_gio_am}`}
+                    >
+                      Giỗ {wife.ngay_gio_am}
+                    </span>
+                  )}
                   {/* Tên vợ được ưu tiên hiện đủ: không còn nhãn "Vợ N" (anh dặn
                       11/12 13:45: bỏ Vợ 1/2/3). Badge giỗ vẫn ở dòng tên khi có
                       ngày giỗ. Huy hiệu ký hiệu (hoa/M/?) xuống dòng dưới — để
@@ -1613,12 +1622,6 @@ const OrgMemberCard: React.FC<OrgMemberCardProps> = React.memo(
                     <span className="flex items-center gap-1 min-w-0">
                       {(wife.nam_sinh || wife.ngay_mat) && (
                         <span className="truncate-vn">{lifeTextYearsOnly(wife, true)}</span>
-                      )}
-                      {wife.trang_thai === 'da_mat' && wife.ngay_gio_am && (
-                        <span className="px-1 rounded bg-black/20 text-[9px] text-stone-700 shrink-0"
-                          title={`Đã mất • Giỗ ÂL: ${wife.ngay_gio_am}`}>
-                          Giỗ {wife.ngay_gio_am}
-                        </span>
                       )}
                     </span>
                     <span className="flex items-center gap-1 shrink-0 ml-auto">
