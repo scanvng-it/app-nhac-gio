@@ -1296,20 +1296,20 @@ export function useGenealogyStore() {
   const deleteMembersWithContext = useCallback(
     async (ids: string[], ctx: ChangeContext) => {
       if (!supabase || ids.length === 0) return;
-      const { error: ctxError } = await supabase
-        .from('members')
-        .update(changeContextColumns(ctx))
-        .in('id', ids);
-      if (ctxError) {
-        // Không xóa hồ sơ nếu chưa ghi được người thực hiện/nguồn vào ngữ cảnh.
-        // Tránh để trigger ghi lịch sử với danh tính cũ hoặc mặc định.
-        showToast(`Không xóa được vì chưa ghi được nhật ký thao tác: ${ctxError.message}`, 'error');
-        throw ctxError;
-      }
-      const { error } = await supabase.from('members').delete().in('id', ids);
+      const { data, error } = await supabase.rpc('delete_members_with_context', {
+        p_ids: ids,
+        p_changed_by: ctx.changedBy,
+        p_source: ctx.source,
+        p_confirmed_by: ctx.confirmedBy,
+        p_batch_id: ctx.batchId,
+        p_request_id: ctx.requestId ?? null,
+      });
       if (error) {
-        showToast(`Lỗi xóa trên Supabase: ${error.message}`, 'error');
+        showToast(`Không xóa được hồ sơ hoặc không ghi được nhật ký: ${error.message}`, 'error');
         throw error;
+      }
+      if (Number(data) === 0) {
+        throw new Error('Không tìm thấy hồ sơ cần xóa; dữ liệu không thay đổi.');
       }
     },
     [showToast],
