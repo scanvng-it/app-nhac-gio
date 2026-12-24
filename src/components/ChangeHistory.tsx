@@ -208,6 +208,25 @@ function compactTextDiff(oldText: string, newText: string) {
   }
   return { removed: oldText.slice(start, oldEnd), added: newText.slice(start, newEnd) };
 }
+function StoryProposalSummary({ change, proposal, memberName }: { change: MemberChange; proposal?: MemberStoryProposal; memberName?: string }) {
+  const snapshot = parseStorySnapshot(change.new_value);
+  const title = proposal?.title ?? snapshot?.title ?? '';
+  const content = proposal?.content ?? snapshot?.content ?? '';
+  const requester = proposal?.requester_name || change.confirmed_by?.replace(/^(Nguoi de xuat|Người đề xuất):\\s*/, '') || change.changed_by || 'Chưa rõ';
+  const editor = proposal?.editor_name || '';
+  const status = proposal?.status;
+  const statusLabel = status === 'PENDING' ? 'ĐANG CHỜ DUYỆT' : status === 'APPROVED' ? 'ĐÃ DUYỆT' : status === 'REJECTED' ? 'ĐÃ TỪ CHỐI' : status === 'CANCELLED' ? 'ĐÃ HỦY' : 'CHƯA RÕ TRẠNG THÁI';
+  return <div className="space-y-1">
+    {memberName && <p><strong>Hồ sơ ký ức:</strong> {memberName}</p>}
+    <p><strong>Tiêu đề:</strong> {title.trim() || '(không có tiêu đề)'}</p>
+    <p className="whitespace-pre-wrap break-words"><strong>Nội dung:</strong> {content.trim() || '(không có nội dung)'}</p>
+    <p><strong>Loại đề xuất:</strong> {proposal?.action === 'update' ? 'Sửa ký ức' : proposal?.action === 'delete' ? 'Xóa ký ức' : 'Thêm ký ức'}</p>
+    <p><strong>Người đề xuất:</strong> {requester}</p>
+    {editor && editor !== requester && <p><strong>Người sửa:</strong> {editor}</p>}
+    <p><strong>Trạng thái:</strong> {statusLabel}</p>
+  </div>;
+}
+
 function StoryChangeSummary({ change }: { change: MemberChange }) {
   const oldStory = parseStorySnapshot(change.old_value);
   const newStory = parseStorySnapshot(change.new_value);
@@ -293,8 +312,8 @@ const ChangeRow: React.FC<{
     <div className="break-words">
       {/^member-request-(submitted|approved|rejected)$/.test(change.source) || change.source === 'huy-de-xuat-member'
         ? <RequestAuditSummary change={change} members={members} />
-        : (change.source === 'story-proposal-cancelled' || change.source === 'story-proposal-rejected') && storyProposal
-          ? <div className="space-y-0.5"><p><strong>Tiêu đề:</strong> {storyProposal.title || '(không có tiêu đề)'}</p><p><strong>Nội dung:</strong> {storyProposal.content || '(không có nội dung)'}</p><p><strong>Loại đề xuất:</strong> {storyProposal.action === 'add' ? 'Thêm ký ức' : storyProposal.action === 'update' ? 'Sửa ký ức' : 'Xóa ký ức'}</p></div>
+        : /^story-proposal-(submitted|cancelled|rejected)$/.test(change.source)
+          ? <StoryProposalSummary change={change} proposal={storyProposal} memberName={memberName} />
           : (change.field === 'ky_uc_add' || change.field === 'ky_uc_update' || change.field === 'ky_uc_de_xuat_update' || change.field === 'ky_uc_de_xuat_add') && (parseStorySnapshot(change.old_value) || parseStorySnapshot(change.new_value))
             ? <StoryChangeSummary change={change} />
           : <>
@@ -617,6 +636,7 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
               change={entry.change}
               members={members}
               storyProposal={storyProposals.find((item) => item.id === entry.change.request_id)}
+              memberName={member.ho_ten + ' (' + member.id + ')'}
               pendingNumber={pendingChangeNumbers.get(entry.change.id)}
               isPendingProposal={isStillPendingChange(entry.change)}
               canRestore={role === 'admin' && Boolean(onRestoreChange)}
