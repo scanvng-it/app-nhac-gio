@@ -98,6 +98,15 @@ function RequestFieldSummary({ request, members }: { request: PendingRequest; me
 type StorySnapshot = { id?: string; member_id?: string; title?: string; content?: string; audio_url?: string };
 // Chỉ khôi phục các trường chữ thuộc hồ sơ thành viên. Nhật ký ký ức,
 // đề xuất, ảnh/ghi âm và sự kiện hệ thống phải đi qua luồng chuyên biệt.
+function requestAuditFieldValue(field: string, value: unknown, members: Member[]): string {
+  const raw = value == null ? '' : String(value);
+  if (['id_bo', 'id_me', 'id_chong', '_related_member_id'].includes(field)) return members.find((item) => item.id === raw)?.ho_ten ?? raw;
+  if (field === 'vai_tro') return ({ xuat_dinh: 'Con trai', con_gai: 'Con gái', vo_dau: 'Con dâu' } as Record<string, string>)[raw] ?? raw;
+  if (field === 'gioi_tinh') return raw === 'Nu' ? 'Nữ' : raw;
+  if (field === 'trang_thai') return ({ con_song: 'Còn sống', da_mat: 'Đã mất' } as Record<string, string>)[raw] ?? raw;
+  return raw;
+}
+
 const RESTORABLE_TEXT_FIELDS = new Set([
   'ho_ten', 'vai_tro', 'gioi_tinh', 'trang_thai', 'nam_sinh', 'ngay_mat',
   'ngay_gio_am', 'thong_tin_chong', 'nghe_nghiep', 'noi_cong_tac', 'hoc_vi',
@@ -350,6 +359,7 @@ const ChangeRow: React.FC<{
 
 interface SectionProps {
   member: Member;
+  members: Member[];
   role: UserRole;
   fetchMemberChanges: (memberId: string) => Promise<MemberChangesResult>;
   pendingRequests: PendingRequest[];
@@ -362,6 +372,7 @@ interface SectionProps {
 /** Mục "Lịch sử thay đổi" trong thẻ chi tiết một người. */
 export const MemberHistorySection: React.FC<SectionProps> = ({
   member,
+  members,
   role,
   fetchMemberChanges,
   pendingRequests,
@@ -604,7 +615,7 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
             <ChangeRow
               key={`change-${entry.change.id}`}
               change={entry.change}
-              members={[member]}
+              members={members}
               storyProposal={storyProposals.find((item) => item.id === entry.change.request_id)}
               pendingNumber={pendingChangeNumbers.get(entry.change.id)}
               isPendingProposal={isStillPendingChange(entry.change)}
@@ -632,14 +643,20 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
                       ? (entry.request.changes?.vai_tro?.new === 'vo_dau' ? 'Đề xuất thêm vợ' : 'Đề xuất thêm con')
                       : 'Đề xuất cập nhật'}
                 </strong>
-                <span className={entry.event === 'cancelled'
+                <span className={(entry.event === 'cancelled' || (entry.event === 'submitted' && entry.request.status === 'CANCELLED'))
                   ? 'rounded bg-stone-200 px-1.5 py-0.5 font-bold text-stone-700'
                   : entry.event === 'reviewed'
                     ? entry.request.status === 'APPROVED' ? 'rounded bg-emerald-100 px-1.5 py-0.5 font-bold text-emerald-800' : 'rounded bg-rose-100 px-1.5 py-0.5 font-bold text-rose-800'
                     : 'rounded bg-amber-100 px-1.5 py-0.5 font-bold text-amber-900'}>
                   {entry.event === 'cancelled'
                     ? 'Đã hủy'
-                    : entry.event === 'reviewed'
+                    : entry.event === 'submitted' && entry.request.status === 'CANCELLED'
+                      ? 'Đã gửi · sau đó đã hủy'
+                      : entry.event === 'submitted' && entry.request.status === 'APPROVED'
+                        ? 'Đã gửi · sau đó đã duyệt'
+                        : entry.event === 'submitted' && entry.request.status === 'REJECTED'
+                          ? 'Đã gửi · sau đó bị từ chối'
+                          : entry.event === 'reviewed'
                       ? entry.request.status === 'APPROVED' ? 'Đã duyệt' : 'Đã từ chối'
                       : 'Đã gửi đề xuất chờ duyệt'}
                 </span>
@@ -651,7 +668,7 @@ export const MemberHistorySection: React.FC<SectionProps> = ({
                 <p className="text-stone-600">Người xử lý: <strong>Admin ({entry.request.reviewed_by})</strong></p>
               )}
               {Object.entries(entry.request.changes || {}).filter(([field]) => !field.startsWith('_')).map(([field, delta]) => (
-                <p key={field} className="break-words text-stone-600"><strong>{fieldLabel(field)}</strong>: {entry.request.type === 'THEM_NGUOI' ? <strong>{String(delta.new ?? '(trống)')}</strong> : <>{String(delta.old ?? '(trống)')} → <strong>{String(delta.new ?? '(trống)')}</strong></>}</p>
+                <p key={field} className="break-words text-stone-600"><strong>{fieldLabel(field)}</strong>: {entry.request.type === 'THEM_NGUOI' ? <strong>{requestAuditFieldValue(field, delta.new ?? '(trống)', members)}</strong> : <>{requestAuditFieldValue(field, delta.old ?? '(trống)', members)} → <strong>{requestAuditFieldValue(field, delta.new ?? '(trống)', members)}</strong></>}</p>
               ))}
               {entry.request.note?.trim() && <p className="text-stone-600">Ghi chú: {entry.request.note}</p>}
             </article>
