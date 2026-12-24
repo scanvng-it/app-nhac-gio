@@ -113,6 +113,52 @@ function canRestoreDeletedStory(change: MemberChange): boolean {
   return Boolean(story?.id && story.title !== undefined && story.content !== undefined);
 }
 
+type RequestAuditPayload = {
+  req_id?: string;
+  type?: string;
+  target_id?: string;
+  related_member_id?: string | null;
+  proposer?: string;
+  changes?: Record<string, { old?: unknown; new?: unknown }>;
+  note?: string | null;
+  status?: string;
+  reviewed_by?: string | null;
+};
+function parseRequestAudit(value: unknown): RequestAuditPayload | null {
+  if (typeof value !== 'string') return null;
+  try {
+    const parsed = JSON.parse(value);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+    return parsed as RequestAuditPayload;
+  } catch { return null; }
+}
+function RequestAuditSummary({ change }: { change: MemberChange }) {
+  const data = parseRequestAudit(change.new_value);
+  if (!data?.changes) return null;
+  const changes = data.changes;
+  const name = String(changes.ho_ten?.new ?? '').trim();
+  const role = String(changes.vai_tro?.new ?? '');
+  const isAdd = data.type === 'THEM_NGUOI' || changes._action?.new === 'CREATE_MEMBER';
+  const relation = role === 'vo_dau' ? 'vợ' : role === 'con_gai' ? 'con gái' : 'con';
+  const labels: string[] = [];
+  const hidden = new Set(['id', 'doi', 'thu_tu', '_action', '_changed_by', '_related_member_id']);
+  for (const [field, delta] of Object.entries(changes)) {
+    if (field.startsWith('_') || hidden.has(field) || delta.new == null || String(delta.new).trim() === '') continue;
+    const label = fieldLabel(field);
+    const value = String(delta.new);
+    if (!labels.some((item) => item.startsWith(label + ':'))) labels.push(label + ': ' + value);
+  }
+  return (
+    <div className="space-y-1">
+      {isAdd && name && <p className="font-semibold text-stone-900">Thêm người: {name} ({relation})</p>}
+      {isAdd && data.related_member_id && <p>Quan hệ với hồ sơ: {data.related_member_id}</p>}
+      {!isAdd && labels.length === 0 && <p>Đề xuất cập nhật hồ sơ thành viên.</p>}
+      {labels.length > 0 && <p><strong>Thông tin đề xuất:</strong> {labels.join(' • ')}</p>}
+      {data.note?.trim() && <p><strong>Ghi chú:</strong> {data.note}</p>}
+      {data.status && <p><strong>Trạng thái:</strong> {data.status === 'CANCELLED' ? 'Thành viên đã thu hồi' : data.status === 'APPROVED' ? 'Admin đã duyệt' : data.status === 'REJECTED' ? 'Admin đã từ chối' : data.status}</p>}
+    </div>
+  );
+}
 function parseStorySnapshot(value: unknown): StorySnapshot | null {
   if (typeof value !== 'string') return null;
   try {
@@ -212,13 +258,15 @@ const ChangeRow: React.FC<{
       </div>
     )}
     <div className="break-words">
-      {(change.field === 'ky_uc_add' || change.field === 'ky_uc_update' || change.field === 'ky_uc_de_xuat_update' || change.field === 'ky_uc_de_xuat_add') && (parseStorySnapshot(change.old_value) || parseStorySnapshot(change.new_value))
-        ? <StoryChangeSummary change={change} />
-        : <>
-          <span className="text-stone-500 line-through decoration-stone-400">{formatChangeValue(change.field, change.old_value)}</span>
-          <span className="mx-1.5 text-stone-400">→</span>
-          <span className="font-semibold text-stone-900">{formatChangeValue(change.field, change.new_value)}</span>
-        </>}
+      {/^member-request-(submitted|approved|rejected)$/.test(change.source) || change.source === 'huy-de-xuat-member'
+        ? <RequestAuditSummary change={change} />
+        : (change.field === 'ky_uc_add' || change.field === 'ky_uc_update' || change.field === 'ky_uc_de_xuat_update' || change.field === 'ky_uc_de_xuat_add') && (parseStorySnapshot(change.old_value) || parseStorySnapshot(change.new_value))
+          ? <StoryChangeSummary change={change} />
+          : <>
+            <span className="text-stone-500 line-through decoration-stone-400">{formatChangeValue(change.field, change.old_value)}</span>
+            <span className="mx-1.5 text-stone-400">→</span>
+            <span className="font-semibold text-stone-900">{formatChangeValue(change.field, change.new_value)}</span>
+          </>}
     </div>
     <div className="text-stone-600">
       {(change.source !== 'story-proposal-submitted' || (change.confirmed_by?.startsWith('Người đề xuất: ') && change.changed_by?.trim())) && <>
@@ -248,10 +296,17 @@ const ChangeRow: React.FC<{
           {' '}• Người đề xuất: <strong>{proposalBy}</strong>
         </>
       )}
-      {change.confirmed_by && change.source !== 'story-proposal-submitted' && !/^(story-proposal-approved|story-proposal-rejected)$/.test(change.source) && (
-        <>
-          {' '}• Người xác nhận / nguồn: <strong>{change.confirmed_by}</strong>
-        </>
+      {change.source === 'member-request-submitted' && change.confirmed_by?.startsWith('Người đề xuất: ') && (
+        <> {' '}• Người đề xuất: <strong>{change.confirmed_by.slice('Người đề xuất: '.length)}</strong></>
+      )}
+      {change.source === 'huy-de-xuat-member' && change.confirmed_by?.startsWith('Người đề xuất: ') && (
+        <> {' '}• Người thu hồi: <strong>{change.changed_by || 'Chưa rõ'}</strong> • Người đề xuất: <strong>{change.confirmed_by.slice('Người đề xuất: '.length)}</strong></>
+      )}
+      {/^(member-request-approved|member-request-rejected)$/.test(change.source) && (
+        <> {' '}• Người xử lý: <strong>Admin ({change.changed_by || 'chưa ghi tên'})</strong></>
+      )}
+      {change.confirmed_by && !/^(story-proposal-submitted|member-request-submitted|member-request-approved|member-request-rejected|huy-de-xuat-member)$/.test(change.source) && !/^(story-proposal-approved|story-proposal-rejected)$/.test(change.source) && (
+        <> {' '}• Người xác nhận / nguồn: <strong>{change.confirmed_by}</strong></>
       )}
       
     </div>
