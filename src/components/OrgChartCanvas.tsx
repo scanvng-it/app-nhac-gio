@@ -70,6 +70,14 @@ interface OrgChartCanvasProps {
   onQuickFixDoi?: (member: Member) => void;
 }
 
+const scaleClass = (vw: number) => (vw < 640 ? 'phone' : vw < 1024 ? 'tablet' : 'pc');
+const savedScale = (vw: number): number | null => {
+  try {
+    const v = Number(localStorage.getItem(`gia_pha_tree_scale_${scaleClass(vw)}`));
+    return v >= 0.16 && v <= 2.2 ? v : null;
+  } catch { return null; }
+};
+
 export const OrgChartCanvas: React.FC<OrgChartCanvasProps> = ({
   members,
   dataLoading = false,
@@ -135,14 +143,19 @@ export const OrgChartCanvas: React.FC<OrgChartCanvasProps> = ({
   // collapse state is already derived above; running this on mount would
   // trigger pendingCenter and override the full-tree centering below.
   const previousCollapseRootRef = useRef(focusedRootId);
+  const focusMembersRef = useRef(members);
+  focusMembersRef.current = members;
+  const focusRootMemberRef = useRef(focusedRootMember);
+  focusRootMemberRef.current = focusedRootMember;
   useEffect(() => {
     if (previousCollapseRootRef.current === focusedRootId) return;
     previousCollapseRootRef.current = focusedRootId;
-    const baseDoi = focusedRootMember ? focusedRootMember.doi : 1;
+    const currentRootMember = focusRootMemberRef.current;
+    const baseDoi = currentRootMember ? currentRootMember.doi : 1;
     setDisplayMode('default');
     setSingleDoi(null);
     pendingCenterRef.current = true;
-    setCollapsedIds(getDefaultCollapsedIds(members, baseDoi));
+    setCollapsedIds(getDefaultCollapsedIds(focusMembersRef.current, baseDoi));
   }, [focusedRootId]); // intentionally only when focusedRootId changes
 
   const avatarIds = useMemo(
@@ -204,13 +217,6 @@ export const OrgChartCanvas: React.FC<OrgChartCanvasProps> = ({
       fonts?.removeEventListener?.('loadingdone', onDone);
     };
   }, []);
-  const scaleClass = (vw: number) => (vw < 640 ? 'phone' : vw < 1024 ? 'tablet' : 'pc');
-  const savedScale = (vw: number): number | null => {
-    try {
-      const v = Number(localStorage.getItem(`gia_pha_tree_scale_${scaleClass(vw)}`));
-      return v >= 0.16 && v <= 2.2 ? v : null;
-    } catch { return null; }
-  };
   const [viewportSize, setViewportSize] = useState({ width: 0, height: 0 });
   const [showUnlinkedTray, setShowUnlinkedTray] = useState(false);
 
@@ -401,7 +407,7 @@ export const OrgChartCanvas: React.FC<OrgChartCanvasProps> = ({
       y: vh / 2 - cy * targetScale,
       scale: targetScale,
     });
-  }, [layout, focusRequest, viewportSize.height, viewportSize.width]);
+  }, [layout, focusRequest, transform.scale, viewportSize.height, viewportSize.width]);
 
   useEffect(() => {
     if (!didInitCenterRef.current) return;
