@@ -57,16 +57,13 @@ export function MemberPendingProposals({ requests, media, members, editorName, o
   // do chính tài khoản hiện tại gửi; không trộn đề xuất của thành viên khác.
   const currentName = editorName.trim().toLocaleLowerCase('vi');
   const ownPending = pending.filter((entry) => {
-    const senders = entry.kind === 'request'
-      ? [entry.request.changes?._changed_by?.new, entry.request.by]
+    const sender = entry.kind === 'request'
+      // by là người đề xuất; _changed_by chỉ là người sửa/thao tác hộ.
+      ? (entry.request.by?.trim() || entry.request.changes?._changed_by?.new)
       : entry.kind === 'photo'
-        ? [entry.item.xoa_de_xuat_boi]
-        : [entry.proposal.requester_name];
-    // CREATE_MEMBER và một số đề xuất cập nhật lưu tên người thao tác ở
-    // _changed_by, trong khi các bản ghi cũ lưu ở by. So cả hai để không
-    // làm mất đề xuất của chính người đang đăng nhập.
-    return Boolean(currentName && senders.some((value) =>
-      String(value ?? '').trim().toLocaleLowerCase('vi') === currentName));
+        ? entry.item.xoa_de_xuat_boi
+        : entry.proposal.requester_name;
+    return Boolean(currentName && String(sender ?? '').trim().toLocaleLowerCase('vi') === currentName);
   });
   if (ownPending.length === 0) return null;
 
@@ -184,9 +181,9 @@ export function MemberPendingProposals({ requests, media, members, editorName, o
                   {member ? (
                     <button type="button" onClick={() => onOpenMember(member)} className="inline-flex items-center gap-1 rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-1.5 text-[11px] font-bold text-sky-800"><Eye className="h-3.5 w-3.5" /> Xem hồ sơ</button>
                   ) : createsMember && relatedMember ? (
-                    <button type="button" onClick={() => onOpenMember(relatedMember)} className="inline-flex items-center gap-1 rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-1.5 text-[11px] font-bold text-sky-800"><Eye className="h-3.5 w-3.5" /> Xem hồ sơ cha/mẹ liên quan</button>
+                    <button type="button" onClick={() => onOpenMember(relatedMember)} className="inline-flex items-center gap-1 rounded-lg border border-sky-200 bg-sky-50 px-2.5 py-1.5 text-[11px] font-bold text-sky-800"><Eye className="h-3.5 w-3.5" /> Xem hồ sơ</button>
                   ) : null}
-                  {String(request.changes?._changed_by?.new ?? '').trim().toLocaleLowerCase('vi') === editorName.trim().toLocaleLowerCase('vi') && <button type="button" disabled={busyId === 'request-' + request.req_id} onClick={() => runCancel('request-' + request.req_id, member?.ho_ten || displayValue(request.changes?.ho_ten?.new), () => onCancelRequest(request))} className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-[11px] font-bold text-rose-700 disabled:opacity-50"><XCircle className="h-3.5 w-3.5" /> {busyId === 'request-' + request.req_id ? 'Đang hủy…' : 'Hủy đề xuất'}</button>}
+                  {String(request.by || request.changes?._changed_by?.new || '').trim().toLocaleLowerCase('vi') === editorName.trim().toLocaleLowerCase('vi') && <button type="button" disabled={busyId === 'request-' + request.req_id} onClick={() => runCancel('request-' + request.req_id, member?.ho_ten || displayValue(request.changes?.ho_ten?.new), () => onCancelRequest(request))} className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-[11px] font-bold text-rose-700 disabled:opacity-50"><XCircle className="h-3.5 w-3.5" /> {busyId === 'request-' + request.req_id ? 'Đang hủy…' : 'Hủy đề xuất'}</button>}
                 </div>
               </article>
             );
