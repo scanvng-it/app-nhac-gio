@@ -45,18 +45,20 @@ export async function GET(req: Request): Promise<Response> {
     }
   }
 
+  const resendKey = process.env.RESEND_API_KEY || '';
+  // Chưa bật email thì Cron chủ động bỏ qua; không cần service-role key.
+  if (!resendKey) {
+    return json({ skipped: 'chua-cau-hinh-resend' });
+  }
+
   const supabaseUrl = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
   const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
-  const resendKey = process.env.RESEND_API_KEY || '';
   if (!supabaseUrl || !supabaseKey) {
     console.error('remind-gio: thiếu biến server SUPABASE_URL hoặc SUPABASE_SERVICE_ROLE_KEY trên Vercel');
     return json(
       { error: 'Thiếu biến server SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY (chỉ đặt trên Vercel, không tiền tố VITE_)' },
       500,
     );
-  }
-  if (!resendKey) {
-    return json({ skipped: 'chua-cau-hinh-resend' });
   }
 
   const headers = {
