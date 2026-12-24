@@ -33,6 +33,14 @@ export function formatChangeTime(iso: string): string {
 
 function fieldLabel(field: string): string {
   if (field === '*') return 'Thêm / xóa người';
+  const requestLabels: Record<string, string> = {
+    de_xuat_them_nguoi: 'Đề xuất thêm thành viên',
+    de_xuat_cap_nhat: 'Đề xuất cập nhật hồ sơ',
+    huy_de_xuat: 'Thành viên hủy đề xuất',
+    ket_qua_de_xuat_duyet: 'Admin duyệt đề xuất',
+    ket_qua_de_xuat_tu_choi: 'Admin từ chối đề xuất',
+  };
+  if (requestLabels[field]) return requestLabels[field];
   const storyLabels: Record<string, string> = {
     ky_uc_de_xuat_add: 'Đề xuất thêm ký ức', ky_uc_de_xuat_update: 'Đề xuất sửa ký ức',
     ky_uc_de_xuat_delete: 'Đề xuất xóa ký ức', ky_uc_de_xuat_huy: 'Thành viên hủy đề xuất ký ức',
