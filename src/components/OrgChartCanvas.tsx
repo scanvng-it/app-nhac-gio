@@ -1516,7 +1516,7 @@ const OrgMemberCard: React.FC<OrgMemberCardProps> = React.memo(
                 style={{
                   height: wifeRowHeight(wife, compactWife, Boolean(avatarUrls?.get(wife.id))),
                 }}
-                className={`border-t border-stone-300/70 rounded px-1 py-0.5 cursor-pointer flex items-center gap-1.5 overflow-hidden ${
+                className={`border-t border-stone-300/70 rounded px-1 py-0.5 cursor-pointer flex items-center gap-1.5 ${
                   wifeSelected ? 'bg-amber-100/80' : ''
                 } ${wifeHighlighted ? 'bg-amber-200/70' : ''}`}
               >
