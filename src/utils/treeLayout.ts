@@ -85,9 +85,27 @@ export function fitNameFontSize(
  * Chiều cao 1 dòng vợ trong ô gia đình. Tên vợ luôn 1 dòng (chữ tự thu nhỏ),
  * kể cả khi có ảnh đại diện.
  */
-export function wifeRowHeight(wife: Member, compact: boolean, hasAvatar: boolean): number {
+export function wifeRowHeight(
+  wife: Member,
+  compact: boolean,
+  hasAvatar: boolean,
+  editableMode = false,
+): number {
   if (compact) return hasAvatar ? AVATAR_WIFE_PX + 4 : WIFE_ROW_COMPACT_H;
-  return Math.max(WIFE_ROW_H, hasAvatar ? AVATAR_WIFE_PX + 8 : 0);
+
+  // Reserve room for the avatar, lunar-date chip and edit controls. If even
+  // the minimum readable font cannot fit, reserve a second name line instead
+  // of shrinking indefinitely or clipping Vietnamese accents.
+  const hasGiỗ = wife.trang_thai === 'da_mat' && Boolean(wife.ngay_gio_am);
+  const availableNamePx =
+    CARD_WIDTH - 28 -
+    (hasAvatar ? AVATAR_WIFE_PX + 6 : 0) -
+    (hasGiỗ ? 48 : 0) -
+    (editableMode ? 58 : 0);
+  const needsSecondNameLine = nameWidthEm(wife.ho_ten) * 8.5 > availableNamePx;
+  const wrappedNameHeight = needsSecondNameLine ? NAME_LINE_H * 2 : NAME_LINE_H;
+  const contentHeight = wrappedNameHeight + LIFE_LINE_H + ROW_PAD_H;
+  return Math.max(WIFE_ROW_H, contentHeight, hasAvatar ? AVATAR_WIFE_PX + 8 : 0);
 }
 
 /**
@@ -114,7 +132,7 @@ export function familyCardHeight(
       CARD_HEADER_H +
       NAME_LINE_H +
       ROW_PAD_H +
-      wifeRowHeight(primary, false, Boolean(avatarIds?.has(primary.id))) +
+      wifeRowHeight(primary, false, Boolean(avatarIds?.has(primary.id)), editableMode) +
       (editableMode ? EDIT_ROW_H : 0) +
       CARD_BOTTOM_PAD_H
     );
@@ -135,7 +153,7 @@ export function familyCardHeight(
   const husbandBlock =
     Math.max(husbandTextH, hasAvatar ? AVATAR_PRIMARY_PX : 0, rightColH) + ROW_PAD_H;
   const wivesBlock = wives.reduce(
-    (sum, w) => sum + wifeRowHeight(w, compact, Boolean(avatarIds?.has(w.id))),
+    (sum, w) => sum + wifeRowHeight(w, compact, Boolean(avatarIds?.has(w.id)), editableMode),
     0,
   );
   return (
