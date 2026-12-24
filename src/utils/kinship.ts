@@ -1,5 +1,5 @@
 /**
- * Tính xưng hô giữa hai người trong gia phả (lối miền Bắc).
+ * Tính xưng hô giữa hai người trong gia phả (chuẩn mặc định Đà Nẵng – Quảng Nam).
  *
  * Cách làm:
  *  1. Quy vợ (vo_dau) về chồng: vợ gọi và được gọi theo vai của chồng.
