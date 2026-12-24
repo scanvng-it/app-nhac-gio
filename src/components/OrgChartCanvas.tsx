@@ -1540,11 +1540,11 @@ const OrgMemberCard: React.FC<OrgMemberCardProps> = React.memo(
                       fontSize: fitNameFontSize(
                         wife.ho_ten,
                         CARD_WIDTH -
-                          24 -
+                          28 -
                           (avatarUrls?.get(wife.id) ? AVATAR_WIFE_PX + 6 : 0) -
-                          (wife.trang_thai === 'da_mat' && wife.ngay_gio_am ? 58 : 0) -
-                          (wife.xac_nhan === 'da_xac_nhan' ? XAC_NHAN_BADGE_PX : 0),
-                        11,
+                          (editableMode && wife.id_chong && onCutMemberLink ? 18 : 0) -
+                          (editableMode && onStartConnect ? 34 : 0),
+                        12,
                       ),
                     }}
                     title={wife.ho_ten}
@@ -1559,29 +1559,6 @@ const OrgMemberCard: React.FC<OrgMemberCardProps> = React.memo(
                     <SymbolBadges
                       symbols={getPersonSymbols(wife, eldestSonIds, directGrandsonIds)}
                     />
-                  )}
-                  {wife.trang_thai === 'da_mat' && wife.ngay_gio_am && (
-                    <span
-                      className="px-1 rounded bg-black/20 text-[9px] text-stone-700 shrink-0"
-                      title={`Đã mất • Giỗ ÂL: ${wife.ngay_gio_am}`}
-                    >
-                      Giỗ {wife.ngay_gio_am}
-                    </span>
-                  )}
-                  <XacNhanBadge member={wife} />
-                  {wifePending && (
-                    <span
-                      className="w-2 h-2 rounded-full bg-amber-400 inline-block shrink-0"
-                      title="Đang có đề xuất chờ duyệt"
-                    />
-                  )}
-                  {wifeWarning && (
-                    <span
-                      className="text-amber-500 font-bold text-[10px] shrink-0"
-                      title="Cần kiểm tra (OCR / Lệch đời / Đứt nhánh)"
-                    >
-                      ⚠
-                    </span>
                   )}
                   {editableMode && (
                     <>
@@ -1633,13 +1610,22 @@ const OrgMemberCard: React.FC<OrgMemberCardProps> = React.memo(
                     dưới để dòng tên vợ hiện đủ, không bị cắt "..." (chuẩn 09:43). */}
                 {!compactWife && (
                   <div className="flex items-center justify-between gap-1 text-[10px] leading-[14px] text-stone-600">
-                    {(wife.nam_sinh || wife.ngay_mat) && (
-                      <span className="truncate-vn">{lifeTextYearsOnly(wife, true)}</span>
-                    )}
+                    <span className="flex items-center gap-1 min-w-0">
+                      {(wife.nam_sinh || wife.ngay_mat) && (
+                        <span className="truncate-vn">{lifeTextYearsOnly(wife, true)}</span>
+                      )}
+                      {wife.trang_thai === 'da_mat' && wife.ngay_gio_am && (
+                        <span className="px-1 rounded bg-black/20 text-[9px] text-stone-700 shrink-0"
+                          title={`Đã mất • Giỗ ÂL: ${wife.ngay_gio_am}`}>
+                          Giỗ {wife.ngay_gio_am}
+                        </span>
+                      )}
+                    </span>
                     <span className="flex items-center gap-1 shrink-0 ml-auto">
-                      <SymbolBadges
-                        symbols={getPersonSymbols(wife, eldestSonIds, directGrandsonIds)}
-                      />
+                      <XacNhanBadge member={wife} />
+                      {wifePending && <span className="w-2 h-2 rounded-full bg-amber-400 inline-block" title="Đang có đề xuất chờ duyệt" />}
+                      {wifeWarning && <span className="text-amber-500 font-bold text-[10px]" title="Cần kiểm tra (OCR / Lệch đời / Đứt nhánh)">⚠</span>}
+                      <SymbolBadges symbols={getPersonSymbols(wife, eldestSonIds, directGrandsonIds)} />
                     </span>
                   </div>
                 )}
