@@ -42,25 +42,35 @@ export const KinshipModal: React.FC<KinshipModalProps> = ({
     [members]
   );
 
+  // Chuẩn hoá từ khoá tìm kiếm: không phân biệt dấu, kiểu đặt dấu tiếng Việt
+  // (Hoà/Hòa), chữ hoa/thường; quy đổi Đ/đ thành d. Không sửa tên gốc trong dữ liệu.
+  const normalizeSearchText = (value: string | number | null | undefined) =>
+    String(value ?? '')
+      .normalize('NFD')
+      .replace(/[\\u0300-\\u036f]/g, '')
+      .replace(/[đĐ]/g, 'd')
+      .toLocaleLowerCase('vi-VN')
+      .trim();
+
   const optionsA = useMemo(() => {
-    const q = filterA.trim().toLocaleLowerCase('vi-VN');
+    const q = normalizeSearchText(filterA);
     if (!q) return sortedMembers;
     return sortedMembers.filter(
       (m) =>
-        m.ho_ten.toLocaleLowerCase('vi-VN').includes(q) ||
-        m.id.toLocaleLowerCase('vi-VN').includes(q) ||
-        m.nam_sinh.includes(q)
+        normalizeSearchText(m.ho_ten).includes(q) ||
+        normalizeSearchText(m.id).includes(q) ||
+        normalizeSearchText(m.nam_sinh).includes(q)
     );
   }, [filterA, sortedMembers]);
 
   const optionsB = useMemo(() => {
-    const q = filterB.trim().toLocaleLowerCase('vi-VN');
+    const q = normalizeSearchText(filterB);
     if (!q) return sortedMembers;
     return sortedMembers.filter(
       (m) =>
-        m.ho_ten.toLocaleLowerCase('vi-VN').includes(q) ||
-        m.id.toLocaleLowerCase('vi-VN').includes(q) ||
-        m.nam_sinh.includes(q)
+        normalizeSearchText(m.ho_ten).includes(q) ||
+        normalizeSearchText(m.id).includes(q) ||
+        normalizeSearchText(m.nam_sinh).includes(q)
     );
   }, [filterB, sortedMembers]);
 
