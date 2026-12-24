@@ -184,10 +184,10 @@ export function MemberDetailDrawer({
     memberPendingRequests.length + memberPendingPhotos.length + memberPendingStories.length;
   // Chỉ hiển thị người sửa được ghi nhận rõ trong dữ liệu; không lấy người gửi đề xuất
   // (by / xoa_de_xuat_boi / requester_name) làm người sửa thay thế.
-  const memberPendingEditors = [
-    ...memberPendingRequests.map((request) => String(request.changes?._changed_by?.new ?? '').trim()),
-    ...memberPendingPhotos.map((item) => String((item as typeof item & { xoa_de_sua_boi?: string }).xoa_de_sua_boi ?? '').trim()),
-    ...memberPendingStories.map((proposal) => String((proposal as typeof proposal & { changed_by?: string; editor_name?: string }).changed_by ?? (proposal as typeof proposal & { editor_name?: string }).editor_name ?? '').trim()),
+  const memberPendingSenders = [
+    ...memberPendingRequests.map((request) => String(request.by ?? '').trim()),
+    ...memberPendingPhotos.map((item) => String(item.xoa_de_xuat_boi ?? '').trim()),
+    ...memberPendingStories.map((proposal) => String(proposal.requester_name ?? '').trim()),
   ].filter(Boolean);
 
   // Ký hiệu gia phả của người này (M / hoa / sao / ?).
@@ -331,7 +331,7 @@ export function MemberDetailDrawer({
               </div>
               <p className="mt-1 text-amber-900/80">
                 Đang có {memberPendingCount} đề xuất chờ Admin phê duyệt cho thành viên này
-                {memberPendingEditors.length > 0 ? ` (người sửa: ${[...new Set(memberPendingEditors)].join(', ')}).` : '.'}
+                {memberPendingSenders.length > 0 ? ` (người đề xuất: ${[...new Set(memberPendingSenders)].join(', ')}).` : '.'}
               </p>
               <p className="mt-1 text-xs text-amber-800">
                 Gồm {[
