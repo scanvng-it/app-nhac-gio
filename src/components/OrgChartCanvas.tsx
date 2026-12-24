@@ -118,6 +118,14 @@ export const OrgChartCanvas: React.FC<OrgChartCanvasProps> = ({
   const [collapsedIds, setCollapsedIds] = useState<Set<string>>(() =>
     getDefaultCollapsedIds(members, focusedRootMember?.doi ?? 1)
   );
+  // Dữ liệu thành viên được tải bất đồng bộ; áp dụng mặc định đúng một lần
+  // sau khi tải xong, không ghi đè các thao tác mở/thu do người dùng thực hiện.
+  const didApplyInitialCollapseRef = useRef(false);
+  useEffect(() => {
+    if (didApplyInitialCollapseRef.current || dataLoading || members.length === 0) return;
+    didApplyInitialCollapseRef.current = true;
+    setCollapsedIds(getDefaultCollapsedIds(members, focusedRootMember?.doi ?? 1));
+  }, [dataLoading, members, focusedRootMember]);
   // Thao tác mở/thu vừa bấm (highlight nút) + cờ căn lại khung nhìn sau khi
   // layout mới tính xong (tránh căn theo layout cũ trong closure).
   const [displayMode, setDisplayMode] = useState<TreeDisplayMode>('default');
