@@ -304,7 +304,12 @@ export type ChangeSource =
   | 'delete'
   | 'xac_nhan'
   | 'member_confirm'
-  | 'member_cancel';
+  | 'member_cancel'
+  | 'member-request-submitted'
+  | 'member-request-approved'
+  | 'member-request-rejected'
+  | 'huy-de-xuat-member'
+  | 'huy-de-xoa-anh-member';
 
 export const CHANGE_SOURCE_LABELS: Record<ChangeSource, string> = {
   admin_direct: 'Admin sửa trực tiếp',
@@ -316,6 +321,11 @@ export const CHANGE_SOURCE_LABELS: Record<ChangeSource, string> = {
   xac_nhan: 'Xác nhận cả họ',
   member_confirm: 'Thành viên xác nhận',
   member_cancel: 'Thành viên hủy đề xuất',
+  'member-request-submitted': 'Thành viên gửi đề xuất hồ sơ',
+  'member-request-approved': 'Admin duyệt đề xuất hồ sơ',
+  'member-request-rejected': 'Admin từ chối đề xuất hồ sơ',
+  'huy-de-xuat-member': 'Thành viên hủy đề xuất hồ sơ',
+  'huy-de-xoa-anh-member': 'Thành viên hủy đề xuất xóa ảnh',
 };
 
 /**
