@@ -91,8 +91,6 @@ export function wifeRowHeight(
   hasAvatar: boolean,
   editableMode = false,
 ): number {
-  if (compact) return hasAvatar ? AVATAR_WIFE_PX + 4 : WIFE_ROW_COMPACT_H;
-
   // Reserve room for the avatar, lunar-date chip and edit controls. If even
   // the minimum readable font cannot fit, reserve a second name line instead
   // of shrinking indefinitely or clipping Vietnamese accents.
@@ -104,8 +102,9 @@ export function wifeRowHeight(
     (editableMode ? 58 : 0);
   const needsSecondNameLine = nameWidthEm(wife.ho_ten) * 8.5 > availableNamePx;
   const wrappedNameHeight = needsSecondNameLine ? NAME_LINE_H * 2 : NAME_LINE_H;
-  const contentHeight = wrappedNameHeight + LIFE_LINE_H + ROW_PAD_H;
-  return Math.max(WIFE_ROW_H, contentHeight, hasAvatar ? AVATAR_WIFE_PX + 8 : 0);
+  const contentHeight = wrappedNameHeight + (compact ? 0 : LIFE_LINE_H) + ROW_PAD_H;
+  const baseHeight = compact ? WIFE_ROW_COMPACT_H : WIFE_ROW_H;
+  return Math.max(baseHeight, contentHeight, hasAvatar ? AVATAR_WIFE_PX + 8 : 0);
 }
 
 /**
