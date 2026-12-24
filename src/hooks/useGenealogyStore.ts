@@ -2311,7 +2311,6 @@ export function useGenealogyStore() {
       };
 
       const nextReqs = [...requests, req].sort((a, b) => a.ts - b.ts);
-      setRequests(nextReqs);
 
       if (isSupabaseConfigured && supabase) {
         const { error } = await supabase.from('pending_requests').insert({
@@ -2335,6 +2334,8 @@ export function useGenealogyStore() {
         persistLocal(undefined, nextReqs);
       }
 
+      // Chỉ đưa vào giao diện sau khi máy chủ đã nhận đề xuất thành công.
+      setRequests(nextReqs);
       requestsRef.current = nextReqs;
       // Mục 4: đề xuất mới có thể tạo tranh chấp (2 giá trị khác nhau cùng
       // một ô) — tính lại trạng thái xác nhận của người đó ngay.
@@ -2489,13 +2490,6 @@ export function useGenealogyStore() {
           ? { ...r, status: 'APPROVED' as const, reviewed_by: approveAdminName, reviewed_at: reviewedAt }
           : r
       );
-      // Cập nhật theo state mới nhất để không làm mất đề xuất khác vừa tới.
-      setRequests((current) =>
-        current.map((r) => r.req_id === req.req_id
-          ? { ...r, status: 'APPROVED' as const, reviewed_by: approveAdminName, reviewed_at: reviewedAt }
-          : r),
-      );
-
       if (isSupabaseConfigured && supabase) {
         const { error } = await supabase
           .from('pending_requests')
@@ -2529,6 +2523,12 @@ export function useGenealogyStore() {
       // Mục 4: duyệt xong tính lại trạng thái xác nhận (hết tranh chấp /
       // đủ điều kiện chờ duyệt) với danh sách đề xuất mới nhất.
       requestsRef.current = nextReqs;
+      // Cập nhật trạng thái hàng chờ sau khi máy chủ xác nhận đã duyệt.
+      setRequests((current) =>
+        current.map((r) => r.req_id === req.req_id
+          ? { ...r, status: 'APPROVED' as const, reviewed_by: approveAdminName, reviewed_at: reviewedAt }
+          : r),
+      );
       // Giữ 3 cột xac_nhan vừa ghi (lệnh 016: sửa sau xác nhận đã bỏ tích).
       membersRef.current = membersRef.current.map((m) => {
         const r = approveRows.find((x) => x.id === m.id);
@@ -2624,13 +2624,6 @@ export function useGenealogyStore() {
           ? { ...r, status: 'REJECTED' as const, reviewed_by: reviewer, reviewed_at: reviewedAt }
           : r
       );
-      // Cập nhật theo state mới nhất để không làm mất đề xuất khác vừa tới.
-      setRequests((current) =>
-        current.map((r) => r.req_id === req.req_id
-          ? { ...r, status: 'REJECTED' as const, reviewed_by: reviewer, reviewed_at: reviewedAt }
-          : r),
-      );
-
       if (isSupabaseConfigured && supabase) {
         const { error } = await supabase
           .from('pending_requests')
@@ -2661,6 +2654,12 @@ export function useGenealogyStore() {
         persistLocal(undefined, nextReqs);
       }
 
+      // Chỉ cập nhật giao diện sau khi máy chủ xác nhận trạng thái REJECTED.
+      setRequests((current) =>
+        current.map((r) => r.req_id === req.req_id
+          ? { ...r, status: 'REJECTED' as const, reviewed_by: reviewer, reviewed_at: reviewedAt }
+          : r),
+      );
       requestsRef.current = nextReqs;
       await reevaluateConfirmation(req.target_id, {
         changedBy: String(req.changes?._changed_by?.new ?? req.by).trim() || req.by.trim(),
