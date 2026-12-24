@@ -132,6 +132,21 @@ function parseRequestAudit(value: unknown): RequestAuditPayload | null {
     return parsed as RequestAuditPayload;
   } catch { return null; }
 }
+function RequestAuditActors({ change }: { change: MemberChange }) {
+  const data = parseRequestAudit(change.new_value);
+  const editor = String(data?.changes?._changed_by?.new ?? '').trim();
+  const proposer = String(data?.proposer ?? change.confirmed_by?.replace(/^Người đề xuất:\s*/, '') ?? '').trim();
+  const isSubmitted = change.source === 'member-request-submitted';
+  const isCancelled = change.source === 'huy-de-xuat-member';
+  return (
+    <>
+      {editor && <span>Người sửa: <strong>{editor}</strong> · </span>}
+      {proposer && <span>Người đề xuất: <strong>{proposer}</strong></span>}
+      {!isSubmitted && !isCancelled && <span>{proposer ? ' · ' : ''}Người xử lý: <strong>Admin ({change.changed_by || data?.reviewed_by || 'chưa ghi tên'})</strong></span>}
+      {isCancelled && <span>{editor || proposer ? ' · ' : ''}Người thu hồi: <strong>{change.changed_by || 'Chưa rõ'}</strong></span>}
+    </>
+  );
+}
 function RequestAuditSummary({ change }: { change: MemberChange }) {
   const data = parseRequestAudit(change.new_value);
   if (!data?.changes) return null;
@@ -145,7 +160,12 @@ function RequestAuditSummary({ change }: { change: MemberChange }) {
   for (const [field, delta] of Object.entries(changes)) {
     if (field.startsWith('_') || hidden.has(field) || delta.new == null || String(delta.new).trim() === '') continue;
     const label = fieldLabel(field);
-    const value = String(delta.new);
+    const raw = String(delta.new);
+    const value = field === 'vai_tro'
+      ? ({ xuat_dinh: 'Con trai', con_gai: 'Con gái', vo_dau: 'Con dâu' } as Record<string, string>)[raw] ?? raw
+      : field === 'gioi_tinh' ? (raw === 'Nam' ? 'Nam' : raw === 'Nu' ? 'Nữ' : raw)
+      : field === 'trang_thai' ? (raw === 'con_song' ? 'Còn sống' : raw === 'da_mat' ? 'Đã mất' : raw)
+      : raw;
     if (!labels.some((item) => item.startsWith(label + ':'))) labels.push(label + ': ' + value);
   }
   return (
@@ -296,14 +316,8 @@ const ChangeRow: React.FC<{
           {' '}• Người đề xuất: <strong>{proposalBy}</strong>
         </>
       )}
-      {change.source === 'member-request-submitted' && change.confirmed_by?.startsWith('Người đề xuất: ') && (
-        <> {' '}• Người đề xuất: <strong>{change.confirmed_by.slice('Người đề xuất: '.length)}</strong></>
-      )}
-      {change.source === 'huy-de-xuat-member' && change.confirmed_by?.startsWith('Người đề xuất: ') && (
-        <> {' '}• Người thu hồi: <strong>{change.changed_by || 'Chưa rõ'}</strong> • Người đề xuất: <strong>{change.confirmed_by.slice('Người đề xuất: '.length)}</strong></>
-      )}
-      {/^(member-request-approved|member-request-rejected)$/.test(change.source) && (
-        <> {' '}• Người xử lý: <strong>Admin ({change.changed_by || 'chưa ghi tên'})</strong></>
+      {/^(member-request-submitted|member-request-approved|member-request-rejected|huy-de-xuat-member)$/.test(change.source) && (
+        <> {' '}<RequestAuditActors change={change} /></>
       )}
       {change.confirmed_by && !/^(story-proposal-submitted|member-request-submitted|member-request-approved|member-request-rejected|huy-de-xuat-member)$/.test(change.source) && !/^(story-proposal-approved|story-proposal-rejected)$/.test(change.source) && (
         <> {' '}• Người xác nhận / nguồn: <strong>{change.confirmed_by}</strong></>
