@@ -53,8 +53,7 @@ export function MemberPendingProposals({ requests, media, members, editorName, o
     });
   }, [requests, media, storyProposals]);
 
-  // Thanh ngoài trang chính và danh sách bên trong chỉ hiển thị đề xuất
-  // do chính tài khoản hiện tại gửi; không trộn đề xuất của thành viên khác.
+  // Tất cả thành viên/Admin cùng xem một hàng chờ chung; quyền hủy vẫn giới hạn người gửi.
   const currentName = editorName.trim().toLocaleLowerCase('vi');
   const ownPending = pending.filter((entry) => {
     const sender = entry.kind === 'request'
@@ -65,7 +64,7 @@ export function MemberPendingProposals({ requests, media, members, editorName, o
         : entry.proposal.requester_name;
     return Boolean(currentName && String(sender ?? '').trim().toLocaleLowerCase('vi') === currentName);
   });
-  if (ownPending.length === 0) return null;
+  if (pending.length === 0) return null;
 
   return (
     <section className="shrink-0 border-b border-amber-200 bg-amber-50/95 px-3 py-2 sm:px-5">
@@ -79,7 +78,7 @@ export function MemberPendingProposals({ requests, media, members, editorName, o
           <Clock3 className="h-4 w-4 shrink-0 text-amber-800" />
           <span className="font-bold">Đề xuất đang chờ duyệt</span>
           <span className="shrink-0 rounded-full bg-amber-200 px-2 py-0.5 text-[11px] font-extrabold text-amber-950">
-            {ownPending.length}
+            {pending.length}
           </span>
         </span>
         <span className="flex shrink-0 items-center gap-1 font-semibold text-amber-800">
@@ -90,9 +89,9 @@ export function MemberPendingProposals({ requests, media, members, editorName, o
 
       {expanded && (
         <div className="mt-2 max-h-64 space-y-2 overflow-y-auto rounded-xl border border-amber-200 bg-white p-2">
-          {ownPending.length === 0 ? (
+          {pending.length === 0 ? (
             <p className="px-2 py-3 text-center text-xs text-stone-500">Không có đề xuất nào đang chờ.</p>
-          ) : ownPending.map((entry) => {
+          ) : pending.map((entry) => {
             if (entry.kind === 'photo') {
               const member = members.find((candidate) => candidate.id === entry.item.member_id);
               return (
