@@ -372,13 +372,14 @@ export function buildOrgTreeLayout(
   const roots: Member[] = [];
 
   for (const m of primaryCandidates) {
-    const father = m.id_bo ? byId.get(m.id_bo) : undefined;
-    // Parent is usually an xuat_dinh father; a con_gai mother is also allowed
-    // (documented exception: con nối theo mẹ).
-    if (father && father.vai_tro !== 'vo_dau' && father.id !== m.id) {
-      const list = childrenByFather.get(father.id) ?? [];
+    // Ưu tiên nối theo bố nếu có; khi id_bo trống thì nối theo mẹ (id_me).
+    // Đây là trường hợp con được thêm trực tiếp từ hồ sơ một người Con gái.
+    const parentId = m.id_bo || m.id_me;
+    const parent = parentId ? byId.get(parentId) : undefined;
+    if (parent && parent.vai_tro !== 'vo_dau' && parent.id !== m.id) {
+      const list = childrenByFather.get(parent.id) ?? [];
       list.push(m);
-      childrenByFather.set(father.id, list);
+      childrenByFather.set(parent.id, list);
     } else {
       if (m.doi === 1) {
         roots.push(m);
@@ -590,9 +591,9 @@ export function buildOrgTreeLayout(
         const trees: InternalTreeNode[] = [];
         let i = 0;
         while (i < activeRoots.length) {
-          const fatherId = activeRoots[i].id_bo;
+          const parentId = activeRoots[i].id_bo || activeRoots[i].id_me;
           const family: Member[] = [];
-          while (i < activeRoots.length && activeRoots[i].id_bo === fatherId) {
+          while (i < activeRoots.length && (activeRoots[i].id_bo || activeRoots[i].id_me) === parentId) {
             family.push(activeRoots[i]);
             i++;
           }
@@ -829,10 +830,11 @@ export function expandAncestorsOf(
   }
 
   const visited = new Set<string>();
-  while (curr && curr.id_bo && !visited.has(curr.id)) {
+  while (curr && (curr.id_bo || curr.id_me) && !visited.has(curr.id)) {
     visited.add(curr.id);
-    next.delete(curr.id_bo);
-    curr = byId.get(curr.id_bo);
+    const parentId = curr.id_bo || curr.id_me;
+    next.delete(parentId);
+    curr = byId.get(parentId);
   }
   return next;
 }
