@@ -312,7 +312,7 @@ const ChangeRow: React.FC<{
     <div className="break-words">
       {/^member-request-(submitted|approved|rejected)$/.test(change.source) || change.source === 'huy-de-xuat-member'
         ? <RequestAuditSummary change={change} members={members} />
-        : /^story-proposal-(submitted|cancelled|rejected)$/.test(change.source)
+        : /^story-proposal-(submitted|cancelled|approved|rejected)$/.test(change.source)
           ? <StoryProposalSummary change={change} proposal={storyProposal} memberName={memberName} />
           : (change.field === 'ky_uc_add' || change.field === 'ky_uc_update' || change.field === 'ky_uc_de_xuat_update' || change.field === 'ky_uc_de_xuat_add') && (parseStorySnapshot(change.old_value) || parseStorySnapshot(change.new_value))
             ? <StoryChangeSummary change={change} />
