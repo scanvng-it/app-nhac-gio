@@ -178,8 +178,11 @@ export const ProposalModal: React.FC<ProposalModalProps> = ({
     childRole?: Member['vai_tro'] | null
   ): Record<string, string | number> => {
     if (forMode === 'add_child') {
+      // Con của nam nối qua id_bo; con của con_gai nối qua id_me.
+      // Chỉ đếm anh chị em cùng một quan hệ cha/mẹ để tính thứ tự chính xác.
+      const parentField = member.vai_tro === 'con_gai' ? 'id_me' : 'id_bo';
       const existingKids = allMembers.filter(
-        (m) => m.id_bo === member.id && (m.vai_tro !== 'vo_dau' || !m.id_chong)
+        (m) => m[parentField] === member.id && (m.vai_tro !== 'vo_dau' || !m.id_chong)
       );
       const nextOrder =
         existingKids.length > 0 ? Math.max(...existingKids.map((k) => k.thu_tu)) + 1 : 1;
@@ -191,7 +194,7 @@ export const ProposalModal: React.FC<ProposalModalProps> = ({
         vai_tro: vaiTro,
         gioi_tinh: vaiTro === 'xuat_dinh' ? 'Nam' : 'Nu',
         doi: newDoi,
-        id_bo: member.id,
+        id_bo: parentField === 'id_bo' ? member.id : '',
         id_chong: '',
         thu_tu: nextOrder,
         trang_thai: 'con_song',
@@ -207,7 +210,7 @@ export const ProposalModal: React.FC<ProposalModalProps> = ({
         so_dien_thoai: '',
         dia_chi: '',
         ghi_chu: '',
-        id_me: '',
+        id_me: parentField === 'id_me' ? member.id : '',
         biet_danh: '',
         noi_an_tang: '',
         link_ban_do: '',
@@ -318,7 +321,10 @@ export const ProposalModal: React.FC<ProposalModalProps> = ({
       // sau này mở đúng nhánh gốc, không trỏ vào mã người mới chưa được duyệt.
       changes._related_member_id = { old: '', new: activeMember.id };
       for (const col of CSV_COLUMNS) {
-        if (col === 'chua_xac_minh' || col === 'id_me') continue;
+        if (col === 'chua_xac_minh') continue;
+        // id_me là quan hệ bắt buộc khi thêm con từ một người Con gái.
+        // Các chế độ khác không được tự gửi trường mẹ vốn chỉ Admin quản lý. 
+        if (col === 'id_me' && (mode !== 'add_child' || !String(draft.id_me ?? '').trim())) continue;
         if (isContactField(col) && !showsContactInfo(draft as { trang_thai?: string })) continue;
         if (isDeceasedOnlyField(col) && draft.trang_thai !== 'da_mat') continue;
         const val = draft[col];
