@@ -795,18 +795,25 @@ export function buildOrgTreeLayout(
 }
 
 /**
- * Compute default collapsed IDs:
- * Open Đời 1 -> Đời 4 (cards at Đời 1..4 are visible),
- * collapse from Đời 5 downwards (so cards at Đời >= 4 have their children collapsed by default).
+ * Mặc định hiển thị toàn bộ dòng nội tộc (bên nội).
+ * Các nhánh nối theo một người Con gái được thu gọn tại thẻ người mẹ;
+ * người xem bấm +N để mở nhánh ngoại khi cần. Chỉ thay đổi hiển thị,
+ * tuyệt đối không thay đổi dữ liệu hay quan hệ thành viên.
  */
-export function getDefaultCollapsedIds(members: Member[], rootDoi = 1): Set<string> {
-  const maxOpenDoi = rootDoi + 3; // e.g., rootDoi=1 -> cards up to Đời 4 are shown; children of Đời 4 (which are Đời 5) are collapsed
+export function getDefaultCollapsedIds(members: Member[], _rootDoi = 1): Set<string> {
+  const byId = new Map(members.map((member) => [member.id, member]));
   const collapsed = new Set<string>();
-  for (const m of members) {
-    if (m.vai_tro === 'xuat_dinh' && m.doi >= maxOpenDoi) {
-      collapsed.add(m.id);
+
+  for (const child of members) {
+    // id_bo là khóa nối nhánh; dữ liệu cũ có thể chỉ có id_me.
+    const parentId = child.id_bo || child.id_me;
+    if (!parentId || parentId === child.id) continue;
+    const parent = byId.get(parentId);
+    if (parent?.vai_tro === 'con_gai') {
+      collapsed.add(parent.id);
     }
   }
+
   return collapsed;
 }
 
