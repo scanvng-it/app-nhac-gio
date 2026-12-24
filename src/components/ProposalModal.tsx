@@ -194,7 +194,8 @@ export const ProposalModal: React.FC<ProposalModalProps> = ({
         vai_tro: vaiTro,
         gioi_tinh: vaiTro === 'xuat_dinh' ? 'Nam' : 'Nu',
         doi: newDoi,
-        id_bo: parentField === 'id_bo' ? member.id : '',
+        // id_bo lưu nhánh huyết thống; khi người mẹ là con_gai, id_bo và id_me cùng trỏ về mẹ.
+        id_bo: member.id,
         id_chong: '',
         thu_tu: nextOrder,
         trang_thai: 'con_song',
