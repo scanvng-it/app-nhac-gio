@@ -412,7 +412,7 @@ function StorySection({
     try { await fn(); } catch (err: any) { showToast(err?.message || 'Có lỗi xảy ra, vui lòng thử lại.', 'error'); }
     finally { setBusy(false); }
   };
-  const ownProposals = storyProposals.filter((p) => p.member_id === member.id && p.requester_name.trim().toLocaleLowerCase('vi') === requesterName.trim().toLocaleLowerCase('vi'));
+  const memberProposals = storyProposals.filter((p) => p.member_id === member.id);
   // Khóa đúng bài ký ức đã có đề xuất, không khóa các bài khác cùng hồ sơ.
   const hasPendingStoryProposalForStory = (storyId: string) => storyProposals.some(
     (p) => p.member_id === member.id && p.story_id === storyId && p.status === 'PENDING',
@@ -432,7 +432,10 @@ function StorySection({
       <h3 className="flex items-center gap-1.5 font-bold text-stone-900 mb-2"><BookOpen className="w-4 h-4" /> Ký ức &amp; lời kể</h3>
       {stories.length === 0 && editingId !== 'new' && <p className="text-stone-500 text-xs">Chưa có bài kể nào.{isAdmin ? ' Ghi lại chuyện kể, lời dặn dò của người này để con cháu sau này còn nghe được.' : ''}</p>}
       <div className="space-y-3">
-        {stories.map((story) => editingId === story.id ? (
+        {stories.map((story, storyIndex) => {
+          const pendingForStory = memberProposals.find((p) => p.story_id === story.id && p.status === 'PENDING');
+          const storyTone = pendingForStory?.action === 'delete' ? 'border-rose-300 bg-rose-50' : pendingForStory?.action === 'update' ? 'border-sky-300 bg-sky-50' : 'border-stone-200 bg-stone-50';
+          return editingId === story.id ? (
           <StoryForm key={story.id} initial={story} preventUnchanged={!isAdmin} busy={busy} onCancel={() => setEditingId(null)}
             onSave={(title, content, audioBlob, removeAudio) => run(async () => {
               if (isAdmin) await onSaveStory({ id: story.id, memberId: member.id, title, content, audioBlob, removeAudio });
@@ -440,7 +443,8 @@ function StorySection({
               setEditingId(null);
             })} showToast={showToast} />
         ) : (
-          <article key={story.id} className="rounded-xl border border-stone-200 bg-stone-50 p-3">
+          <article key={story.id} className={`rounded-xl border p-3 ${storyTone}`}>
+            <div className="mb-1 flex flex-wrap items-center justify-between gap-2"><span className="text-[11px] font-extrabold text-stone-500">#{storyIndex + 1}</span>{pendingForStory && <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${pendingForStory.action === 'delete' ? 'bg-rose-200 text-rose-900' : pendingForStory.action === 'update' ? 'bg-sky-200 text-sky-900' : 'bg-amber-200 text-amber-900'}`}>{pendingForStory.action === 'delete' ? 'Đang đề xuất xóa' : pendingForStory.action === 'update' ? 'Đang đề xuất sửa' : 'Đang có đề xuất thêm'}</span>}</div>
             <div className="max-h-60 overflow-y-auto touch-pan-y">
               {story.title && <h4 className="font-bold text-stone-900">{story.title}</h4>}
               {story.content && <p className="mt-1 text-stone-700 whitespace-pre-wrap break-words">{story.content}</p>}
@@ -471,7 +475,8 @@ function StorySection({
               </>}
             </div>
           </article>
-        ))}
+          );
+        })}
       </div>
       {(isAdmin || onSubmitStoryProposal) && (editingId === 'new' ? (
         <div className="mt-3"><StoryForm busy={busy} onCancel={() => setEditingId(null)} onSave={(title, content, audioBlob) => run(async () => {
@@ -480,8 +485,9 @@ function StorySection({
           setEditingId(null);
         })} showToast={showToast} /></div>
 ) : <button type="button" onClick={() => setEditingId('new')} className="mt-3 px-3 py-1.5 rounded-lg bg-red-800 hover:bg-red-900 text-white text-xs font-bold flex items-center gap-1 cursor-pointer"><BookOpen className="w-3.5 h-3.5" /> {isAdmin ? 'Thêm bài ký ức & lời kể' : 'Đề xuất thêm ký ức & lời kể'}</button>)}
-      {!isAdmin && ownProposals.length > 0 && <StoryProposalHistory
-        proposals={ownProposals}
+      {memberProposals.length > 0 && <StoryProposalHistory
+        proposals={memberProposals}
+        stories={stories}
         busy={busy}
         onCancel={onCancelStoryProposal ? (id) => run(() => onCancelStoryProposal(id)) : undefined}
       />}
@@ -685,10 +691,12 @@ function StoryForm({
 
 function StoryProposalHistory({
   proposals,
+  stories,
   busy,
   onCancel,
 }: {
   proposals: MemberStoryProposal[];
+  stories: MemberStory[];
   busy: boolean;
   onCancel?: (proposalId: string) => void;
 }) {
@@ -700,16 +708,24 @@ function StoryProposalHistory({
     <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-2">
       <p className="text-xs font-bold text-amber-900">Lịch sử đề xuất ký ức ({sorted.length})</p>
       <div className="mt-1 max-h-[12rem] space-y-0 overflow-y-auto overscroll-contain pr-1" aria-label="Danh sách đề xuất ký ức, cuộn để xem thêm">
-        {sorted.map((p) => (
-          <div key={p.id} className="mt-2 min-h-[5.5rem] border-t border-amber-200 pt-2 text-xs">
-            <p className="font-semibold">{p.action === 'add' ? 'Thêm bài' : p.action === 'update' ? 'Sửa bài' : 'Xóa bài'} · {p.status === 'PENDING' ? 'Đang chờ duyệt' : p.status === 'APPROVED' ? 'Đã duyệt' : p.status === 'REJECTED' ? 'Bị từ chối' : 'Đã hủy'}</p>
+        {sorted.map((p, index) => {
+          const original = p.story_id ? stories.find((story) => story.id === p.story_id) : undefined;
+          const title = p.title?.trim() || original?.title?.trim();
+          const content = p.content?.trim() || original?.content?.trim();
+          const tone = p.status === 'PENDING' ? (p.action === 'delete' ? 'border-rose-300 bg-rose-50' : p.action === 'update' ? 'border-sky-300 bg-sky-50' : 'border-amber-300 bg-amber-50') : 'border-stone-200 bg-white';
+          return (
+          <div key={p.id} className={`mt-2 min-h-[5.5rem] rounded-lg border p-2 text-xs ${tone}`}>
+            <p className="font-semibold"><span className="mr-1 text-stone-500">#{sorted.length - index}</span>{p.action === 'add' ? 'Thêm bài' : p.action === 'update' ? 'Sửa bài' : 'Xóa bài'} · {p.status === 'PENDING' ? 'Đang chờ duyệt' : p.status === 'APPROVED' ? 'Đã duyệt' : p.status === 'REJECTED' ? 'Bị từ chối' : 'Đã hủy'}</p>
+            {title && <p className="mt-1 font-semibold">{title}</p>}
+            {content && <p className="mt-1 whitespace-pre-wrap break-words text-stone-700">{content}</p>}
             <p className="text-stone-600">{new Date(p.created_at).toLocaleString('vi-VN')} · Người đề xuất: {p.requester_name}</p>
             {p.editor_name?.trim() && <p className="text-stone-600">Người sửa: {p.editor_name}</p>}
             {p.reviewed_by && <p className="text-stone-600">Admin xử lý: {p.reviewed_by}{p.reviewed_at ? ' · ' + new Date(p.reviewed_at).toLocaleString('vi-VN') : ''}</p>}
             {p.review_note && <p className="text-stone-600">Ghi chú: {p.review_note}</p>}
-            {p.status === 'PENDING' && onCancel && <button type="button" disabled={busy} onClick={() => onCancel(p.id)} className="mt-1 rounded border border-rose-200 px-2 py-1 text-rose-700 disabled:opacity-50">Hủy đề xuất</button>}
+            {p.status === 'PENDING' && onCancel && p.requester_name.trim().toLocaleLowerCase('vi') === (typeof window !== 'undefined' ? (localStorage.getItem('gia_pha_editor_name_v1') || '').trim().toLocaleLowerCase('vi') : '') && <button type="button" disabled={busy} onClick={() => onCancel(p.id)} className="mt-1 rounded border border-rose-200 px-2 py-1 text-rose-700 disabled:opacity-50">Hủy đề xuất của tôi</button>}
           </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );
