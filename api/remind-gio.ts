@@ -63,7 +63,6 @@ export async function GET(req: Request): Promise<Response> {
 
   const headers = {
     apikey: supabaseKey,
-    Authorization: `Bearer ${supabaseKey}`,
   };
 
   // Cài đặt nhắc giỗ (cột có thể chưa tồn tại nếu chưa chạy migration → bỏ qua êm).
