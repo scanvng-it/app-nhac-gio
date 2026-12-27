@@ -48,7 +48,9 @@ export async function GET(req: Request): Promise<Response> {
       headers: { apikey: supabaseKey },
     });
     if (!res.ok) {
-      console.error(`keep-alive: Supabase trả mã ${res.status}`);
+      const errorBody = (await res.text()).slice(0, 500);
+      // Chỉ ghi nội dung lỗi Supabase; tuyệt đối không ghi API key hoặc header xác thực.
+      console.error(`keep-alive: Supabase trả mã ${res.status}; nội dung: ${errorBody}`);
       return json({ ok: false, status: res.status, at: startedAt }, 502);
     }
     await res.text();
