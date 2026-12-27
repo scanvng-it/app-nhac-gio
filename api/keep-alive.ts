@@ -10,6 +10,21 @@ function json(body: unknown, status = 200): Response {
   });
 }
 
+function inspectKey(key: string): { format: string; jwtRole: string } {
+  if (key.startsWith('sb_secret_')) return { format: 'sb_secret', jwtRole: 'not_applicable' };
+  const parts = key.split('.');
+  if (parts.length !== 3 || !parts[0].startsWith('eyJ')) {
+    return { format: 'other', jwtRole: 'unknown' };
+  }
+  try {
+    const payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'));
+    const role = typeof payload.role === 'string' ? payload.role : 'missing';
+    return { format: 'legacy_jwt', jwtRole: role };
+  } catch {
+    return { format: 'legacy_jwt', jwtRole: 'unreadable' };
+  }
+}
+
 export async function GET(req: Request): Promise<Response> {
   const cronSecret = process.env.CRON_SECRET;
   if (cronSecret) {
@@ -26,9 +41,10 @@ export async function GET(req: Request): Promise<Response> {
   const anonKey = anonRaw.trim();
   const keySource = serviceRoleKey ? 'SUPABASE_SERVICE_ROLE_KEY' : anonKey ? 'VITE_SUPABASE_ANON_KEY' : 'missing';
   const supabaseKey = serviceRoleKey || anonKey;
+  const keyInfo = inspectKey(supabaseKey);
 
-  // Chỉ ghi nguồn khóa và độ dài; không bao giờ ghi giá trị khóa.
-  console.info(`keep-alive: key_source=${keySource}; service_key_present=${Boolean(serviceRoleKey)}; service_key_length=${serviceRoleKey.length}`);
+  // Chỉ ghi loại khóa và role đã giải mã; tuyệt đối không ghi giá trị khóa.
+  console.info(`keep-alive: key_source=${keySource}; service_key_present=${Boolean(serviceRoleKey)}; service_key_length=${serviceRoleKey.length}; key_format=${keyInfo.format}; jwt_role=${keyInfo.jwtRole}`);
 
   if (!supabaseUrl || !supabaseKey) {
     console.error('keep-alive: thiếu biến môi trường Supabase');
@@ -37,9 +53,13 @@ export async function GET(req: Request): Promise<Response> {
 
   const startedAt = new Date().toISOString();
   try {
-    const res = await fetch(`${supabaseUrl}/rest/v1/app_settings?select=id&limit=1`, {
-      headers: { apikey: supabaseKey },
-    });
+    const headers: Record<string, string> = { apikey: supabaseKey };
+    // Khóa JWT legacy cần Authorization để PostgREST nhận đúng role.
+    // Khóa sb_secret_ không phải JWT; chỉ gửi apikey theo hướng dẫn Supabase.
+    if (keyInfo.format === 'legacy_jwt') {
+      headers.Authorization = `Bearer ${supabaseKey}`;
+    }
+    const res = await fetch(`${supabaseUrl}/rest/v1/app_settings?select=id&limit=1`, { headers });
     if (!res.ok) {
       const errorBody = (await res.text()).slice(0, 500);
       console.error(`keep-alive: Supabase trả mã ${res.status}; nội dung: ${errorBody}`);
