@@ -45,7 +45,7 @@ export async function GET(req: Request): Promise<Response> {
   const startedAt = new Date().toISOString();
   try {
     const res = await fetch(`${supabaseUrl}/rest/v1/app_settings?select=id&limit=1`, {
-      headers: { apikey: supabaseKey, Authorization: `Bearer ${supabaseKey}` },
+      headers: { apikey: supabaseKey },
     });
     if (!res.ok) {
       console.error(`keep-alive: Supabase trả mã ${res.status}`);
