@@ -85,6 +85,10 @@ export interface Member {
   lien_he_facebook?: string;
   /** Mặc định true; false chỉ ẩn khỏi cây và bản in, không xóa hồ sơ. */
   hien_thi_in?: boolean;
+  /** Trường chỉ có trên bản sao cây khi mẹ bị ẩn; không lưu vào DB. */
+  hang_me?: number;
+  /** Đánh dấu nhánh tạm làm gốc khi tổ tiên bị ẩn; chỉ dùng trên bản sao cây. */
+  hien_thi_goc?: boolean;
   /** Mục 4: xác nhận cả họ. Khác chua_xac_minh (dấu "?" trên cây/in). */
   xac_nhan: XacNhanStatus;
   /** Admin đã duyệt da_xac_nhan (trống nếu chưa). */
