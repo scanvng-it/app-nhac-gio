@@ -735,9 +735,16 @@ export function MemberDetailDrawer({
                 {branchLinkCopied ? 'Đã copy link chi!' : 'Copy link xác nhận chi này'}
               </button>
               {role === 'admin' && onTogglePrintVisibility && (
-                <button type="button" onClick={() => void onTogglePrintVisibility(member, member.hien_thi_in === false)} className="px-3 py-1.5 rounded-lg border border-amber-400 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-bold inline-flex items-center gap-1.5">
-                  {member.hien_thi_in === false ? <><Eye className="w-4 h-4"/>Hiện lại trên cây</> : <><EyeOff className="w-4 h-4"/>Ẩn khỏi cây</>}
-                </button>
+                <>
+                  <button
+                    type="button"
+                    onClick={() => void onTogglePrintVisibility(member, member.hien_thi_in === false)}
+                    className="min-h-[32px] px-2.5 py-1 rounded-lg border border-stone-300 bg-stone-100 hover:bg-stone-200 text-stone-800 text-[11px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer"
+                  >
+                    {member.hien_thi_in === false ? <><Eye className="w-3.5 h-3.5" />Hiện lại</> : <><EyeOff className="w-3.5 h-3.5" />Ẩn người này</>}
+                  </button>
+                  <HelpButton topic="an_nguoi" className="min-w-[28px] min-h-[28px]" />
+                </>
               )}
 
             </div>
