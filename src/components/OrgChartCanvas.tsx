@@ -40,6 +40,8 @@ import {
   wifeRowHeight,
 } from '../utils/treeLayout';
 import { duongToIds, duongToLines, DuongToLine } from '../utils/duongTo';
+import { duongNoiChoCay } from '../features/xem-cay/duongNoi';
+import { useMoNhanhChoDuongNoi } from '../features/xem-cay/useDuongNoiTrenCay';
 
 interface OrgChartCanvasProps {
   members: Member[];
@@ -54,6 +56,8 @@ interface OrgChartCanvasProps {
   pendingTargetIds: Set<string>;
   warningMemberIds: Set<string>;
   focusRequest: { memberId: string; nonce: number } | null;
+  /** Hai thành viên đang được tra cứu xưng hô; tô sáng đường nối giữa họ. */
+  relationshipPathIds?: string[] | null;
   /** Bản Nâng cấp: member_id → URL ảnh đại diện (thiếu thì ô như cũ). */
   avatarUrls?: Map<string, string>;
   /** Ẩn thanh chú giải nổi trên cây (App đưa thanh này lên header / nút xổ xuống). */
@@ -94,6 +98,7 @@ export const OrgChartCanvas: React.FC<OrgChartCanvasProps> = ({
   pendingTargetIds,
   warningMemberIds,
   focusRequest,
+  relationshipPathIds = null,
   avatarUrls,
   hideLegendBar = false,
   onRegisterTreeControls,
@@ -171,6 +176,13 @@ export const OrgChartCanvas: React.FC<OrgChartCanvasProps> = ({
     pendingCenterRef.current = true;
     setCollapsedIds(getDefaultCollapsedIds(focusMembersRef.current, baseDoi));
   }, [focusedRootId]); // intentionally only when focusedRootId changes
+
+  useMoNhanhChoDuongNoi(
+    relationshipPathIds?.length === 2 ? { a: relationshipPathIds[0], b: relationshipPathIds[1] } : null,
+    members,
+    setCollapsedIds,
+    setSingleDoi,
+  );
 
   const avatarIds = useMemo(
     () => (avatarUrls && avatarUrls.size > 0 ? new Set(avatarUrls.keys()) : undefined),
@@ -754,10 +766,17 @@ export const OrgChartCanvas: React.FC<OrgChartCanvasProps> = ({
     return map;
   }, [layout.connectors]);
   const duongTo = useMemo(() => {
+    const pathPair = relationshipPathIds?.length === 2
+      ? { a: relationshipPathIds[0], b: relationshipPathIds[1] }
+      : null;
+    const noi = editableMode || connectingSource
+      ? null
+      : duongNoiChoCay(layout.cardById, connectorById, pathPair);
+    if (noi) return { ...noi };
     const target = editableMode || connectingSource ? null : (hoverPathId ?? stickyPathId);
     const ids = duongToIds(layout.cardById, target);
     return { ids: new Set(ids), lines: duongToLines(ids, connectorById) };
-  }, [layout.cardById, connectorById, hoverPathId, stickyPathId, editableMode, connectingSource]);
+  }, [layout.cardById, connectorById, hoverPathId, stickyPathId, relationshipPathIds, editableMode, connectingSource]);
   const clearPathOnEmptyClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if ((e.target as HTMLElement).closest('.org-card')) return;
     if (dragStateRef.current.moved) return;
