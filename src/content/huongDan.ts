@@ -59,6 +59,22 @@ export const TRO_GIUP = {
       'Gõ tên vào ô tìm để tìm nhanh, gõ không dấu cũng được.',
     ],
   },
+  an_nguoi: {
+    tieuDe: 'Ẩn người này khỏi phả đồ',
+    noiDung: [
+      'Chỉ ẩn tên người này khỏi sơ đồ gia phả và bản in; không xóa hồ sơ.',
+      'Ảnh, ký ức, ngày giỗ và các quan hệ gia đình vẫn được giữ nguyên.',
+      'Muốn hiện lại, bấm nút “Hiện lại” ngay cạnh nút này.',
+    ],
+  },
+  link_xac_nhan_chi: {
+    tieuDe: 'Link xác nhận theo chi',
+    noiDung: [
+      'Bấm “Copy link xác nhận chi này” để sao chép đường dẫn riêng của người đang xem.',
+      'Gửi đường dẫn cho người trong chi để họ mở trang xác nhận thông tin của chi đó.',
+      'Link chỉ dùng để mở trang xác nhận; không tự sửa hoặc xóa thông tin gia phả.',
+    ],
+  },
   chi_tiet: {
     tieuDe: 'Thông tin một người',
     noiDung: [
