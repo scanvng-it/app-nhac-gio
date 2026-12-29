@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { X, Users, Calendar, MapPin, Phone, ShieldCheck, Cake, Heart, Info, AlertTriangle, Clock, GitBranch, Pencil, UserPlus, HeartHandshake, Facebook } from 'lucide-react';
 import type { Member, MemberChange, MemberMedia, MemberStory, MemberStoryProposal, PendingRequest, UserRole } from '../types/genealogy';
 import { MemberMediaSections } from './MemberMediaSections';
