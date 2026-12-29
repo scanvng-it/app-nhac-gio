@@ -60,6 +60,10 @@ interface OrgChartCanvasProps {
   hideLegendBar?: boolean;
   /** Đăng ký 3 thao tác Đời 1–4/Mở hết/Thu gọn để App gọi từ header. */
   onRegisterTreeControls?: (actions: TreeControlActions | null) => void;
+  /** Thu gọn phần đầu khi bắt đầu thao tác zoom cây bằng hai ngón tay. */
+  onPinchZoomStart?: () => void;
+  /** Thoát chế độ xem riêng sau bốn lần chạm nhanh lên cây. */
+  onFourTap?: () => void;
   // Interactive Admin Edit Mode props (used in Tab Sửa thông tin & Nối nhánh)
   editableMode?: boolean;
   connectingSource?: Member | null;
@@ -93,6 +97,8 @@ export const OrgChartCanvas: React.FC<OrgChartCanvasProps> = ({
   avatarUrls,
   hideLegendBar = false,
   onRegisterTreeControls,
+  onPinchZoomStart,
+  onFourTap,
   editableMode = false,
   connectingSource = null,
   onStartConnect,
@@ -253,13 +259,17 @@ export const OrgChartCanvas: React.FC<OrgChartCanvasProps> = ({
     initialScale: number;
     midWorldX: number;
     midWorldY: number;
+    focusTriggered: boolean;
   }>({
     active: false,
     initialDist: 0,
     initialScale: 1,
     midWorldX: 0,
     midWorldY: 0,
+    focusTriggered: false,
   });
+  // Không để thao tác hai ngón bị tính thành các lần chạm đơn khi nhấc từng ngón.
+  const multiTouchGestureRef = useRef(false);
 
   // Track drag-and-drop connect on PC
   const [dragHoverTargetId, setDragHoverTargetId] = useState<string | null>(null);
@@ -503,6 +513,7 @@ export const OrgChartCanvas: React.FC<OrgChartCanvasProps> = ({
     if (!el) return;
 
     if (e.touches.length === 2) {
+      multiTouchGestureRef.current = true;
       dragStateRef.current.isDragging = false;
       const t1 = e.touches[0];
       const t2 = e.touches[1];
@@ -516,6 +527,7 @@ export const OrgChartCanvas: React.FC<OrgChartCanvasProps> = ({
         initialScale: transform.scale,
         midWorldX: (midX - transform.x) / transform.scale,
         midWorldY: (midY - transform.y) / transform.scale,
+        focusTriggered: false,
       };
     } else if (e.touches.length === 1) {
       // Allow panning to start on person cards. A stationary touch still
@@ -546,6 +558,10 @@ export const OrgChartCanvas: React.FC<OrgChartCanvasProps> = ({
       const midX = (t1.clientX + t2.clientX) / 2 - rect.left;
       const midY = (t1.clientY + t2.clientY) / 2 - rect.top;
       const ratio = dist / pinchStateRef.current.initialDist;
+      if (dist > pinchStateRef.current.initialDist + 8 && !pinchStateRef.current.focusTriggered) {
+        pinchStateRef.current.focusTriggered = true;
+        onPinchZoomStart?.();
+      }
       const nextScale = Math.min(2.2, Math.max(0.16, pinchStateRef.current.initialScale * ratio));
       scheduleTransform({
         scale: nextScale,
@@ -572,12 +588,22 @@ export const OrgChartCanvas: React.FC<OrgChartCanvasProps> = ({
   const lastTapRef = useRef<{ t: number; x: number; y: number } | null>(null);
   const suppressClickUntilRef = useRef(0);
   const pendingSelectRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const fourTapRef = useRef<{ count: number; lastAt: number } | null>(null);
   const handleTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (multiTouchGestureRef.current) {
+      dragStateRef.current.isDragging = false;
+      pinchStateRef.current.active = false;
+      lastTapRef.current = null;
+      fourTapRef.current = null;
+      if (e.touches.length === 0) multiTouchGestureRef.current = false;
+      return;
+    }
     const wasDrag = dragStateRef.current.moved;
     dragStateRef.current.isDragging = false;
     pinchStateRef.current.active = false;
     if (wasDrag || e.changedTouches.length !== 1) {
-      // Vuốt/chụm xong không được để lại click chọn người hay mốc chạm đúp.
+      // Vuốt hoặc cử chỉ nhiều ngón làm ngắt chuỗi chạm liên tiếp.
+      fourTapRef.current = null;
       if (wasDrag) {
         suppressClickUntilRef.current = Date.now() + 400;
         lastTapRef.current = null;
@@ -586,6 +612,26 @@ export const OrgChartCanvas: React.FC<OrgChartCanvasProps> = ({
     }
     const t = e.changedTouches[0];
     const now = Date.now();
+    if (onFourTap) {
+      const sequence = fourTapRef.current;
+      const next = sequence && now - sequence.lastAt <= 600
+        ? { count: sequence.count + 1, lastAt: now }
+        : { count: 1, lastAt: now };
+      if (next.count >= 4) {
+        fourTapRef.current = null;
+        lastTapRef.current = null;
+        suppressClickUntilRef.current = now + 500;
+        if (pendingSelectRef.current) {
+          clearTimeout(pendingSelectRef.current);
+          pendingSelectRef.current = null;
+        }
+        onFourTap();
+        return;
+      }
+      fourTapRef.current = next;
+    } else {
+      fourTapRef.current = null;
+    }
     const last = lastTapRef.current;
     if (last && now - last.t < 300 && Math.hypot(t.clientX - last.x, t.clientY - last.y) < 24) {
       lastTapRef.current = null;
