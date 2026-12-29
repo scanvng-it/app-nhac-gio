@@ -8,6 +8,8 @@ interface KinshipModalProps {
   members: Member[];
   initialMemberA?: Member | null;
   onClose: () => void;
+  /** Hiện đường nối hai người vừa tra cứu trên sơ đồ gia phả. */
+  onShowRelationshipPath?: (memberAId: string, memberBId: string) => void;
 }
 
 export const KinshipModal: React.FC<KinshipModalProps> = ({
@@ -15,6 +17,7 @@ export const KinshipModal: React.FC<KinshipModalProps> = ({
   members,
   initialMemberA,
   onClose,
+  onShowRelationshipPath,
 }) => {
   const [idA, setIdA] = useState<string>('');
   const [idB, setIdB] = useState<string>('');
@@ -210,6 +213,15 @@ export const KinshipModal: React.FC<KinshipModalProps> = ({
               <div className="text-xs text-stone-700 bg-white/80 rounded-lg p-2.5 border border-amber-200/70">
                 <strong>Căn cứ phả hệ:</strong> {result.explanation}
               </div>
+              {onShowRelationshipPath && memberA.id !== memberB.id && (
+                <button
+                  type="button"
+                  onClick={() => onShowRelationshipPath(memberA.id, memberB.id)}
+                  className="w-full px-3 py-2 rounded-lg bg-amber-900 text-white text-xs font-bold hover:bg-amber-800 transition"
+                >
+                  Hiện đường nối hai người trên cây gia phả
+                </button>
+              )}
             </div>
           )}
         </div>
