@@ -153,6 +153,8 @@ export function App() {
   const [printModalOpen, setPrintModalOpen] = useState(false);
   const [kinshipModalOpen, setKinshipModalOpen] = useState(false);
   const [kinshipInitialMember, setKinshipInitialMember] = useState<Member | null>(null);
+  // Hai người đang tra cứu xưng hô; chỉ điều khiển phần tô sáng trên cây, không ghi dữ liệu.
+  const [relationshipPathIds, setRelationshipPathIds] = useState<string[] | null>(null);
   const [approvalModalOpen, setApprovalModalOpen] = useState(false);
   const [approvalInitialTab, setApprovalInitialTab] = useState<'PENDING' | 'PASSWORDS'>('PENDING');
   // Lệnh 016: danh sách "Xác nhận: X / tổng" cho mọi người đã đăng nhập.
@@ -1435,6 +1437,7 @@ t32+/gXo9xNNWtRV2438vyBx7LNb+WfQPz1t4Z/OHHbsAAAAAElFTkSuQmCC
           pendingTargetIds={pendingTargetIds}
           warningMemberIds={warningMemberIds}
           focusRequest={focusRequest}
+          relationshipPathIds={relationshipPathIds}
           avatarUrls={store.avatarUrls}
           hideLegendBar
           onRegisterTreeControls={registerTreeControls}
@@ -1699,6 +1702,12 @@ t32+/gXo9xNNWtRV2438vyBx7LNb+WfQPz1t4Z/OHHbsAAAAAElFTkSuQmCC
         open={kinshipModalOpen}
         members={store.members}
         initialMemberA={kinshipInitialMember}
+        onShowRelationshipPath={(a, b) => {
+          setRelationshipPathIds([a, b]);
+          setKinshipModalOpen(false);
+          setFocusedRootId(null);
+          setActiveTab('ORG_CHART');
+        }}
         onClose={() => setKinshipModalOpen(false)}
       />
 
