@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
-import { X, Users, Calendar, MapPin, Phone, ShieldCheck, Cake, Heart, Info, AlertTriangle, Clock, GitBranch, Pencil, UserPlus, HeartHandshake, Facebook } from 'lucide-react';
+import { X, Users, Calendar, MapPin, Phone, ShieldCheck, Cake, Heart, Info, AlertTriangle, Clock, GitBranch, Pencil, UserPlus, HeartHandshake, Facebook, Link2 } from 'lucide-react';
 import type { Member, MemberChange, MemberMedia, MemberStory, MemberStoryProposal, PendingRequest, UserRole } from '../types/genealogy';
 import { MemberMediaSections } from './MemberMediaSections';
 import { MoPhanSection } from './MoPhanSection';
@@ -730,10 +730,11 @@ export function MemberDetailDrawer({
                     window.prompt('Copy link xác nhận theo chi của người này:', url);
                   }
                 }}
-                className="px-3 py-1.5 rounded-lg border border-amber-400 bg-amber-50 hover:bg-amber-100 text-amber-900 text-base font-bold cursor-pointer"
+                className="min-h-[32px] px-2.5 py-1 rounded-lg border border-sky-300 bg-sky-50 hover:bg-sky-100 text-sky-900 text-[10px] font-bold inline-flex items-center justify-center gap-1 cursor-pointer"
               >
-                {branchLinkCopied ? 'Đã copy link chi!' : 'Copy link xác nhận chi này'}
+                <><Link2 className="w-4 h-4" />{branchLinkCopied ? 'Đã copy link xác nhận chi này!' : 'Copy link xác nhận chi này'}</>
               </button>
+              <HelpButton topic="link_xac_nhan_chi" className="min-w-[28px] min-h-[28px]" />
               {role === 'admin' && onTogglePrintVisibility && (
                 <>
                   <button
@@ -743,7 +744,7 @@ export function MemberDetailDrawer({
                   >
                     {member.hien_thi_in === false ? <><Eye className="w-3.5 h-3.5" />Hiện lại</> : <><EyeOff className="w-3.5 h-3.5" />Ẩn người này</>}
                   </button>
-
+                  <HelpButton topic="an_nguoi" className="min-w-[28px] min-h-[28px]" />
                 </>
               )}
 
