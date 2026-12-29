@@ -27,11 +27,11 @@ export const CSV_COLUMNS = [
   'noi_an_tang',
   'link_ban_do',
   'lien_he_facebook',
-  'hien_thi_in',
+
 ] as const;
 
 /** Lệnh 013: các cột mới, file cũ thiếu vẫn nhập được (để trống). */
-export const OPTIONAL_CSV_COLUMNS = ['id_me', 'biet_danh', 'noi_an_tang', 'link_ban_do', 'lien_he_facebook', 'hien_thi_in'] as const;
+export const OPTIONAL_CSV_COLUMNS = ['id_me', 'biet_danh', 'noi_an_tang', 'link_ban_do', 'lien_he_facebook'] as const;
 
 export type CsvColumnKey = (typeof CSV_COLUMNS)[number];
 
