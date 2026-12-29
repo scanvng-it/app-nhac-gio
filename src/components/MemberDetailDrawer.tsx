@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Eye, EyeOff } from 'lucide-react';
 import { X, Users, Calendar, MapPin, Phone, ShieldCheck, Cake, Heart, Info, AlertTriangle, Clock, GitBranch, Pencil, UserPlus, HeartHandshake, Facebook } from 'lucide-react';
 import type { Member, MemberChange, MemberMedia, MemberStory, MemberStoryProposal, PendingRequest, UserRole } from '../types/genealogy';
 import { MemberMediaSections } from './MemberMediaSections';
@@ -57,6 +58,7 @@ interface Props {
   onFocusSubtree: (id: string) => void;
   onOpenProposalModal: (member: Member, mode?: 'edit' | 'add_child' | 'add_spouse') => void;
   onOpenDirectAdminEdit: (member: Member) => void;
+  onTogglePrintVisibility?: (member: Member, visible: boolean) => Promise<void>;
   onOpenKinshipFromMember: (member: Member) => void;
   /** Nhật ký sửa: đọc lịch sử của người này + Admin khôi phục giá trị cũ. */
   fetchMemberChanges?: (memberId: string) => Promise<MemberChangesResult>;
@@ -103,6 +105,7 @@ export function MemberDetailDrawer({
   onOpenProposalModal,
   onOpenDirectAdminEdit,
   onOpenKinshipFromMember,
+  onTogglePrintVisibility,
   fetchMemberChanges,
   onRestoreChange,
   confirmationAvailable = false,
@@ -731,6 +734,12 @@ export function MemberDetailDrawer({
               >
                 {branchLinkCopied ? 'Đã copy link chi!' : 'Copy link xác nhận chi này'}
               </button>
+              {role === 'admin' && onTogglePrintVisibility && (
+                <button type="button" onClick={() => void onTogglePrintVisibility(member, member.hien_thi_in === false)} className="px-3 py-1.5 rounded-lg border border-amber-400 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-bold inline-flex items-center gap-1.5">
+                  {member.hien_thi_in === false ? <><Eye className="w-4 h-4"/>Hiện lại trên cây</> : <><EyeOff className="w-4 h-4"/>Ẩn khỏi cây</>}
+                </button>
+              )}
+
             </div>
           </div>
 
