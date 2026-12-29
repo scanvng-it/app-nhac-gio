@@ -743,7 +743,7 @@ export function MemberDetailDrawer({
                   >
                     {member.hien_thi_in === false ? <><Eye className="w-3.5 h-3.5" />Hiện lại</> : <><EyeOff className="w-3.5 h-3.5" />Ẩn người này</>}
                   </button>
-                  <HelpButton topic="an_nguoi" className="min-w-[28px] min-h-[28px]" />
+
                 </>
               )}
 
