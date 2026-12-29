@@ -1109,6 +1109,9 @@ t32+/gXo9xNNWtRV2438vyBx7LNb+WfQPz1t4Z/OHHbsAAAAAElFTkSuQmCC
                 </span>
               )}
             </button>
+            <button type="button" onClick={() => setHiddenMembersOpen(true)} className="px-3 py-1 rounded-lg bg-amber-300 text-red-950 font-bold text-xs cursor-pointer">
+              Người đang ẩn ({store.members.filter((m) => m.hien_thi_in === false).length})
+            </button>
           </div>
         )}
       </header>
@@ -1630,7 +1633,6 @@ t32+/gXo9xNNWtRV2438vyBx7LNb+WfQPz1t4Z/OHHbsAAAAAElFTkSuQmCC
 
       {store.role === 'admin' && (
         <>
-          <button type="button" onClick={() => setHiddenMembersOpen(true)} className="fixed bottom-20 right-3 z-40 rounded-lg bg-amber-300 px-3 py-2 text-xs font-bold text-red-950 shadow-lg">Người đang ẩn ({store.members.filter((m) => m.hien_thi_in === false).length})</button>
           <AdminHiddenMembersModal open={hiddenMembersOpen} members={store.members} onClose={() => setHiddenMembersOpen(false)} onToggle={(member, visible) => store.adminSetPrintVisibility(member.id, visible, store.editorName.trim())} />
         </>
       )}
