@@ -90,6 +90,22 @@ export function App() {
       return false;
     }
   });
+  const [treeFocusMode, setTreeFocusMode] = useState(false);
+  const [headerBeforeTreeFocus, setHeaderBeforeTreeFocus] = useState(headerCollapsed);
+  const enterTreeFocusMode = () => {
+    if (treeFocusMode) return;
+    setHeaderBeforeTreeFocus(headerCollapsed);
+    setHeaderCollapsed(true);
+    try { localStorage.setItem('app_nhac_gio_header_collapsed_v2', '1'); } catch { /* ignore */ }
+    setTreeFocusMode(true);
+  };
+  const exitTreeFocusMode = () => {
+    setTreeFocusMode(false);
+    setHeaderCollapsed(headerBeforeTreeFocus);
+    try {
+      localStorage.setItem('app_nhac_gio_header_collapsed_v2', headerBeforeTreeFocus ? '1' : '0');
+    } catch { /* ignore */ }
+  };
   const toggleHeaderCollapsed = () => {
     setHeaderCollapsed((prev) => {
       const next = !prev;
@@ -1404,6 +1420,9 @@ t32+/gXo9xNNWtRV2438vyBx7LNb+WfQPz1t4Z/OHHbsAAAAAElFTkSuQmCC
       {/* Main workspace: error boundary so a crash in one tab never blanks the whole app */}
       <ErrorBoundary resetKeys={[activeTab]} onReset={() => setActiveTab('ORG_CHART')}>
       {activeTab === 'ORG_CHART' ? (
+        <div className={treeFocusMode
+          ? 'fixed inset-0 z-[90] bg-[#fdf8ef] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]'
+          : 'relative flex-1 min-h-0'}>
         <OrgChartCanvas
           members={store.members}
           dataLoading={store.loading}
@@ -1419,7 +1438,22 @@ t32+/gXo9xNNWtRV2438vyBx7LNb+WfQPz1t4Z/OHHbsAAAAAElFTkSuQmCC
           avatarUrls={store.avatarUrls}
           hideLegendBar
           onRegisterTreeControls={registerTreeControls}
+          onPinchZoomStart={enterTreeFocusMode}
+          onFourTap={treeFocusMode ? exitTreeFocusMode : undefined}
         />
+        {treeFocusMode && (
+          <button
+            type="button"
+            onClick={exitTreeFocusMode}
+            aria-label="Thoát chế độ xem riêng cây gia phả"
+            title="Trở lại giao diện bình thường"
+            className="absolute top-[calc(env(safe-area-inset-top)+10px)] right-3 z-[100] rounded-full border border-amber-300 bg-red-950/95 px-3 py-2 text-amber-50 shadow-xl flex items-center gap-1.5 text-xs font-bold"
+          >
+            <ChevronDown className="w-4 h-4" />
+            Hiện giao diện
+          </button>
+        )}
+        </div>
       ) : (
         <AdminBranchEditorTab
           members={store.members}
