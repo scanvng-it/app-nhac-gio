@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { Eye, EyeOff } from 'lucide-react';
 import { X, Users, Calendar, MapPin, Phone, ShieldCheck, Cake, Heart, Info, AlertTriangle, Clock, GitBranch, Pencil, UserPlus, HeartHandshake, Facebook } from 'lucide-react';
 import type { Member, MemberChange, MemberMedia, MemberStory, MemberStoryProposal, PendingRequest, UserRole } from '../types/genealogy';
 import { MemberMediaSections } from './MemberMediaSections';
@@ -57,6 +58,7 @@ interface Props {
   onFocusSubtree: (id: string) => void;
   onOpenProposalModal: (member: Member, mode?: 'edit' | 'add_child' | 'add_spouse') => void;
   onOpenDirectAdminEdit: (member: Member) => void;
+  onTogglePrintVisibility?: (member: Member, visible: boolean) => Promise<void>;
   onOpenKinshipFromMember: (member: Member) => void;
   /** Nhật ký sửa: đọc lịch sử của người này + Admin khôi phục giá trị cũ. */
   fetchMemberChanges?: (memberId: string) => Promise<MemberChangesResult>;
@@ -103,6 +105,7 @@ export function MemberDetailDrawer({
   onOpenProposalModal,
   onOpenDirectAdminEdit,
   onOpenKinshipFromMember,
+  onTogglePrintVisibility,
   fetchMemberChanges,
   onRestoreChange,
   confirmationAvailable = false,
@@ -113,6 +116,21 @@ export function MemberDetailDrawer({
   onToggleGioSelected,
 }: Props) {
   const [avatarZoom, setAvatarZoom] = useState(false);
+  // Đồng bộ cách Họ Lê: tạm thu chân hồ sơ khi cuộn phần nội dung,
+  // tự hiện lại sau 1 giây để không che vùng đọc trên màn hình điện thoại.
+  const [bottomActionsHidden, setBottomActionsHidden] = useState(false);
+  const bottomActionsTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (bottomActionsTimer.current) clearTimeout(bottomActionsTimer.current);
+  }, []);
+  const handleProfileScroll = () => {
+    setBottomActionsHidden(true);
+    if (bottomActionsTimer.current) clearTimeout(bottomActionsTimer.current);
+    bottomActionsTimer.current = setTimeout(() => {
+      setBottomActionsHidden(false);
+      bottomActionsTimer.current = null;
+    }, 1000);
+  };
   const [assigningChildId, setAssigningChildId] = useState<string | null>(null);
   const [assignMotherError, setAssignMotherError] = useState('');
   const [motherDraft, setMotherDraft] = useState<Record<string, boolean>>({});
@@ -264,7 +282,7 @@ export function MemberDetailDrawer({
         : '#0369a1';
 
   return (
-    <div className="fixed inset-0 z-[60]" onClick={onClose}>
+    <div className="fixed inset-0 z-[200]" onClick={onClose}>
       <div className="absolute inset-0 bg-black/40" />
       <div
         className="absolute right-0 top-0 h-dvh w-full max-w-md bg-white shadow-2xl flex flex-col overflow-hidden"
@@ -322,7 +340,7 @@ export function MemberDetailDrawer({
           </div>
         </div>
 
-        <div data-vung="giua" className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
+        <div data-vung="giua" className="flex-1 min-h-0 overflow-y-auto overscroll-contain" onScroll={handleProfileScroll}>
         <div className="p-5 space-y-5 text-sm">
           {memberPendingCount > 0 && (
             <div className="rounded-xl border border-amber-300 bg-amber-50 p-3">
@@ -716,6 +734,12 @@ export function MemberDetailDrawer({
               >
                 {branchLinkCopied ? 'Đã copy link chi!' : 'Copy link xác nhận chi này'}
               </button>
+              {role === 'admin' && onTogglePrintVisibility && (
+                <button type="button" onClick={() => void onTogglePrintVisibility(member, member.hien_thi_in === false)} className="px-3 py-1.5 rounded-lg border border-amber-400 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-bold inline-flex items-center gap-1.5">
+                  {member.hien_thi_in === false ? <><Eye className="w-4 h-4"/>Hiện lại trên cây</> : <><EyeOff className="w-4 h-4"/>Ẩn khỏi cây</>}
+                </button>
+              )}
+
             </div>
           </div>
 
@@ -766,19 +790,10 @@ export function MemberDetailDrawer({
         </div>
         <div
           data-vung="chan"
-          className="shrink-0 border-t border-stone-200 bg-white px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] space-y-2 max-h-[45dvh] overflow-y-auto overscroll-contain shadow-[0_-4px_10px_rgba(0,0,0,0.06)]"
+          aria-hidden={bottomActionsHidden}
+          className="relative z-[210] shrink-0 border-t border-stone-200 bg-white px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] space-y-2 max-h-[45dvh] overflow-y-auto overscroll-contain shadow-[0_-4px_10px_rgba(0,0,0,0.06)] transition-[max-height,opacity,padding] duration-200"
+          style={bottomActionsHidden ? { maxHeight: 0, opacity: 0, padding: 0, borderTopWidth: 0, pointerEvents: 'none' } : { maxHeight: '45dvh', opacity: 1 }}
         >
-          {role === 'admin' && (
-            <div className="flex justify-end">
-              <button
-                type="button"
-                className="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-sm"
-                onClick={() => onOpenDirectAdminEdit(member)}
-              >
-                <Pencil className="w-4 h-4" /> Sửa trực tiếp (Admin)
-              </button>
-            </div>
-          )}
           {onConfirmMember && (
             <div
               id="xac-nhan-cuoi-ho-so"
@@ -797,7 +812,7 @@ export function MemberDetailDrawer({
                 </div>
               ) : (
                 <>
-                  <p className="text-sm leading-snug text-stone-700">
+                  <p className="text-xs leading-tight text-stone-700">
                     Đúng thì bấm "Xác nhận" và gõ tên bạn. Sai thì bấm "Đề xuất sửa".
                   </p>
                   {untickReason && (
@@ -805,18 +820,29 @@ export function MemberDetailDrawer({
                       {untickReason}{confirmTime ? ` — ${confirmTime}` : ''}
                     </p>
                   )}
-                  {askName !== 'confirm' && (
-                    <button
-                      type="button"
-                      disabled={!confirmationAvailable}
-                      onClick={() => {
-                        setConfirmError('');
-                        setAskName('confirm');
-                      }}
-                      className="mt-1.5 px-5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 disabled:opacity-45 text-amber-950 text-base font-extrabold inline-flex items-center gap-2 shadow-sm cursor-pointer"
-                    >
-                      <ShieldCheck className="w-5 h-5" /> Xác nhận
-                    </button>
+                  {!askName && (
+                    <div className="mt-1.5 grid grid-cols-3 gap-1">
+                      <button
+                        type="button"
+                        disabled={!confirmationAvailable}
+                        onClick={() => {
+                          setConfirmError('');
+                          setAskName('confirm');
+                        }}
+                        className="min-h-[36px] w-full px-1 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 disabled:opacity-45 text-amber-950 text-xs font-extrabold inline-flex items-center justify-center gap-1 shadow-sm cursor-pointer"
+                      >
+                        <ShieldCheck className="w-4 h-4" /> Xác nhận
+                      </button>
+                      {role === 'admin' && (
+                        <button
+                          type="button"
+                          className="min-h-[36px] w-full px-1 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold inline-flex items-center justify-center gap-1 cursor-pointer shadow-sm"
+                          onClick={() => onOpenDirectAdminEdit(member)}
+                        >
+                          <Pencil className="w-3 h-3 shrink-0" /> Sửa trực tiếp
+                        </button>
+                      )}
+                    </div>
                   )}
                 </>
               )}

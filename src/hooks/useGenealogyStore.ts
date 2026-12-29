@@ -297,6 +297,7 @@ function stripToDbMember(m: Member, ctx?: ChangeContext) {
     noi_an_tang: m.noi_an_tang ?? '',
     link_ban_do: m.link_ban_do ?? '',
     lien_he_facebook: m.lien_he_facebook ?? '',
+    hien_thi_in: m.hien_thi_in !== false,
     // Mục 4: trạng thái xác nhận cả họ (chưa chạy migration thì đường ghi
     // tự bỏ 3 cột này như id_me — xem upsertMemberRowsToSupabase).
     xac_nhan: m.xac_nhan ?? 'chua',
@@ -429,6 +430,7 @@ function normalizeMemberRow(row: any): Member {
     noi_an_tang: String(row.noi_an_tang ?? '').trim(),
     link_ban_do: String(row.link_ban_do ?? '').trim(),
     lien_he_facebook: String(row.lien_he_facebook ?? '').trim(),
+    hien_thi_in: row.hien_thi_in !== false && row.hien_thi_in !== 0 && row.hien_thi_in !== '0',
     xac_nhan: (['chua', 'cho_duyet', 'da_xac_nhan', 'tranh_chap'].includes(row.xac_nhan)
       ? row.xac_nhan
       : 'chua') as XacNhanStatus,
@@ -2681,6 +2683,26 @@ export function useGenealogyStore() {
     [editorName, members, persistLocal, reevaluateConfirmation, requests, showToast]
   );
 
+  // Admin: ẩn/hiện riêng trên cây gia phả và bản in; không xóa hồ sơ hoặc quan hệ.
+  const adminSetPrintVisibility = useCallback(async (memberId: string, visible: boolean, changedBy: string) => {
+    if (role !== 'admin') throw new Error('Chỉ Admin mới được ẩn/hiện thành viên.');
+    if (!changedBy.trim()) throw new Error('Cần tên Admin để ghi nhật ký.');
+    if (supabase) {
+      const { data, error } = await supabase.rpc('set_member_print_visibility', { p_member_id: memberId, p_visible: visible, p_changed_by: changedBy.trim() });
+      if (error) throw new Error(`Không lưu được trạng thái ẩn/hiện: ${error.message}`);
+      const fresh = normalizeMemberRow(data);
+      setMembers((prev) => prev.map((m) => m.id === memberId ? fresh : m));
+      membersRef.current = membersRef.current.map((m) => m.id === memberId ? fresh : m);
+    } else {
+      const target = membersRef.current.find((m) => m.id === memberId);
+      if (!target) throw new Error('Không tìm thấy thành viên.');
+      const fresh = { ...target, hien_thi_in: visible, version: (target.version || 1) + 1 };
+      const next = membersRef.current.map((m) => m.id === memberId ? fresh : m);
+      membersRef.current = next; setMembers(next); persistLocal(next);
+    }
+    showToast(visible ? 'Đã hiện lại thành viên trên cây gia phả.' : 'Đã ẩn thành viên khỏi cây gia phả. Hồ sơ và quan hệ vẫn được giữ.', 'success');
+  }, [role, persistLocal, showToast]);
+
   // Admin: Direct update 1 or many members (with Undo tracking).
   // ctxPartial: caller khai báo nguồn/người xác nhận; mặc định sửa trực tiếp
   // (người chưa có trong dữ liệu thì source='create', cùng một batch_id).
@@ -4029,6 +4051,7 @@ export function useGenealogyStore() {
     cancelOwnPendingRequest,
     cancelOwnPhotoDeleteProposal,
     adminUpdateMembers,
+    adminSetPrintVisibility,
     adminDeleteMember,
     undoLastAction,
     seedBundledCsvToSupabase,

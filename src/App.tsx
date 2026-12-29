@@ -38,6 +38,8 @@ import {
 import { KinshipModal } from './components/KinshipModal';
 import { LunarCalendarModal } from './components/LunarCalendarModal';
 import { MemberDetailDrawer } from './components/MemberDetailDrawer';
+import { AdminHiddenMembersModal } from './components/AdminHiddenMembersModal';
+import { membersForTree } from './utils/printVisibility';
 import { ChangeHistoryModal, formatChangeTime } from './components/ChangeHistory';
 // Lệnh 032: giữ bảng "Tiến độ xác nhận" của bản họ Nguyễn Ô Cách (anh Hán chọn giữ).
 import { ConfirmationProgressModal } from './components/ConfirmationProgressModal';
@@ -90,6 +92,22 @@ export function App() {
       return false;
     }
   });
+  const [treeFocusMode, setTreeFocusMode] = useState(false);
+  const [headerBeforeTreeFocus, setHeaderBeforeTreeFocus] = useState(headerCollapsed);
+  const enterTreeFocusMode = () => {
+    if (treeFocusMode) return;
+    setHeaderBeforeTreeFocus(headerCollapsed);
+    setHeaderCollapsed(true);
+    try { localStorage.setItem('app_nhac_gio_header_collapsed_v2', '1'); } catch { /* ignore */ }
+    setTreeFocusMode(true);
+  };
+  const exitTreeFocusMode = () => {
+    setTreeFocusMode(false);
+    setHeaderCollapsed(headerBeforeTreeFocus);
+    try {
+      localStorage.setItem('app_nhac_gio_header_collapsed_v2', headerBeforeTreeFocus ? '1' : '0');
+    } catch { /* ignore */ }
+  };
   const toggleHeaderCollapsed = () => {
     setHeaderCollapsed((prev) => {
       const next = !prev;
@@ -137,6 +155,8 @@ export function App() {
   const [printModalOpen, setPrintModalOpen] = useState(false);
   const [kinshipModalOpen, setKinshipModalOpen] = useState(false);
   const [kinshipInitialMember, setKinshipInitialMember] = useState<Member | null>(null);
+  // Hai người đang tra cứu xưng hô; chỉ điều khiển phần tô sáng trên cây, không ghi dữ liệu.
+  const [relationshipPathIds, setRelationshipPathIds] = useState<string[] | null>(null);
   const [approvalModalOpen, setApprovalModalOpen] = useState(false);
   const [approvalInitialTab, setApprovalInitialTab] = useState<'PENDING' | 'PASSWORDS'>('PENDING');
   // Lệnh 016: danh sách "Xác nhận: X / tổng" cho mọi người đã đăng nhập.
@@ -225,6 +245,9 @@ export function App() {
     document.addEventListener('mousedown', handleOutside);
     return () => document.removeEventListener('mousedown', handleOutside);
   }, []);
+
+  const visibleTreeMembers = useMemo(() => membersForTree(store.members), [store.members]);
+  const [hiddenMembersOpen, setHiddenMembersOpen] = useState(false);
 
   const selectedMember = useMemo(
     () => (selectedMemberId ? store.members.find((m) => m.id === selectedMemberId) ?? null : null),
@@ -1404,8 +1427,11 @@ t32+/gXo9xNNWtRV2438vyBx7LNb+WfQPz1t4Z/OHHbsAAAAAElFTkSuQmCC
       {/* Main workspace: error boundary so a crash in one tab never blanks the whole app */}
       <ErrorBoundary resetKeys={[activeTab]} onReset={() => setActiveTab('ORG_CHART')}>
       {activeTab === 'ORG_CHART' ? (
+        <div className={treeFocusMode
+          ? 'fixed inset-0 z-[90] bg-[#fdf8ef] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]'
+          : 'relative flex-1 min-h-0'}>
         <OrgChartCanvas
-          members={store.members}
+          members={visibleTreeMembers}
           dataLoading={store.loading}
           selectedMemberId={selectedMemberId}
           highlightedMemberId={highlightedMemberId}
@@ -1416,10 +1442,26 @@ t32+/gXo9xNNWtRV2438vyBx7LNb+WfQPz1t4Z/OHHbsAAAAAElFTkSuQmCC
           pendingTargetIds={pendingTargetIds}
           warningMemberIds={warningMemberIds}
           focusRequest={focusRequest}
+          relationshipPathIds={relationshipPathIds}
           avatarUrls={store.avatarUrls}
           hideLegendBar
           onRegisterTreeControls={registerTreeControls}
+          onPinchZoomStart={enterTreeFocusMode}
+          onFourTap={treeFocusMode ? exitTreeFocusMode : undefined}
         />
+        {treeFocusMode && (
+          <button
+            type="button"
+            onClick={exitTreeFocusMode}
+            aria-label="Thoát chế độ xem riêng cây gia phả"
+            title="Trở lại giao diện bình thường"
+            className="absolute top-[calc(env(safe-area-inset-top)+10px)] right-3 z-[100] rounded-full border border-amber-300 bg-red-950/95 px-3 py-2 text-amber-50 shadow-xl flex items-center gap-1.5 text-xs font-bold"
+          >
+            <ChevronDown className="w-4 h-4" />
+            Hiện giao diện
+          </button>
+        )}
+        </div>
       ) : (
         <AdminBranchEditorTab
           members={store.members}
@@ -1579,11 +1621,19 @@ t32+/gXo9xNNWtRV2438vyBx7LNb+WfQPz1t4Z/OHHbsAAAAAElFTkSuQmCC
         onOpenDirectAdminEdit={(member) =>
           setDirectEditState({ open: true, member, isNew: false })
         }
+        onTogglePrintVisibility={(member, visible) => store.adminSetPrintVisibility(member.id, visible, store.editorName.trim())}
         onOpenKinshipFromMember={(member) => {
           setKinshipInitialMember(member);
           setKinshipModalOpen(true);
         }}
       />
+
+      {store.role === 'admin' && (
+        <>
+          <button type="button" onClick={() => setHiddenMembersOpen(true)} className="fixed bottom-20 right-3 z-40 rounded-lg bg-amber-300 px-3 py-2 text-xs font-bold text-red-950 shadow-lg">Người đang ẩn ({store.members.filter((m) => m.hien_thi_in === false).length})</button>
+          <AdminHiddenMembersModal open={hiddenMembersOpen} members={store.members} onClose={() => setHiddenMembersOpen(false)} onToggle={(member, visible) => store.adminSetPrintVisibility(member.id, visible, store.editorName.trim())} />
+        </>
+      )}
 
       {/* Modals */}
       <LunarCalendarModal
@@ -1665,6 +1715,15 @@ t32+/gXo9xNNWtRV2438vyBx7LNb+WfQPz1t4Z/OHHbsAAAAAElFTkSuQmCC
         open={kinshipModalOpen}
         members={store.members}
         initialMemberA={kinshipInitialMember}
+        onShowRelationshipPath={(a, b) => {
+          setRelationshipPathIds([a, b]);
+          setKinshipModalOpen(false);
+          setSelectedMemberId(null);
+          setFocusedRootId(null);
+          setActiveTab('ORG_CHART');
+          setHighlightedMemberId(b);
+          setFocusRequest({ memberId: b, nonce: Date.now() });
+        }}
         onClose={() => setKinshipModalOpen(false)}
       />
 

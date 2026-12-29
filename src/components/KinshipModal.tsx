@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowLeftRight, Users, X } from 'lucide-react';
+import { ArrowLeftRight, Route, Users, X } from 'lucide-react';
 import { Member } from '../types/genealogy';
 import { calculateVietnameseKinship } from '../utils/genealogyRules';
 
@@ -8,6 +8,8 @@ interface KinshipModalProps {
   members: Member[];
   initialMemberA?: Member | null;
   onClose: () => void;
+  /** Hiện đường nối hai người vừa tra cứu trên sơ đồ gia phả. */
+  onShowRelationshipPath?: (memberAId: string, memberBId: string) => void;
 }
 
 export const KinshipModal: React.FC<KinshipModalProps> = ({
@@ -15,6 +17,7 @@ export const KinshipModal: React.FC<KinshipModalProps> = ({
   members,
   initialMemberA,
   onClose,
+  onShowRelationshipPath,
 }) => {
   const [idA, setIdA] = useState<string>('');
   const [idB, setIdB] = useState<string>('');
@@ -94,7 +97,7 @@ export const KinshipModal: React.FC<KinshipModalProps> = ({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/45 p-3 sm:p-6 backdrop-blur-[1px]">
+    <div className="fixed inset-0 z-[300] flex items-center justify-center bg-black/45 p-3 sm:p-6 backdrop-blur-[1px]">
       <div className="bg-[#fdfaf3] w-full max-w-2xl rounded-2xl shadow-2xl border border-amber-900/20 overflow-hidden flex flex-col max-h-[90vh]">
         <div className="px-5 py-4 bg-gradient-to-r from-red-900 to-amber-900 text-white flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -210,6 +213,15 @@ export const KinshipModal: React.FC<KinshipModalProps> = ({
               <div className="text-xs text-stone-700 bg-white/80 rounded-lg p-2.5 border border-amber-200/70">
                 <strong>Căn cứ phả hệ:</strong> {result.explanation}
               </div>
+              {onShowRelationshipPath && memberA.id !== memberB.id && (
+                <button
+                  type="button"
+                  onClick={() => onShowRelationshipPath(memberA.id, memberB.id)}
+                  className="w-full sm:w-auto px-4 py-2 rounded-xl bg-red-800 hover:bg-red-900 text-white text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <Route className="w-4 h-4" /> Xem đường nối trên cây
+                </button>
+              )}
             </div>
           )}
         </div>
