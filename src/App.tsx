@@ -1718,8 +1718,11 @@ t32+/gXo9xNNWtRV2438vyBx7LNb+WfQPz1t4Z/OHHbsAAAAAElFTkSuQmCC
         onShowRelationshipPath={(a, b) => {
           setRelationshipPathIds([a, b]);
           setKinshipModalOpen(false);
+          setSelectedMemberId(null);
           setFocusedRootId(null);
           setActiveTab('ORG_CHART');
+          setHighlightedMemberId(b);
+          setFocusRequest({ memberId: b, nonce: Date.now() });
         }}
         onClose={() => setKinshipModalOpen(false)}
       />
