@@ -19,6 +19,7 @@ import {
   formatChangeValue,
 } from '../utils/changeLog';
 import type { MemberChangesResult } from '../hooks/useGenealogyStore';
+import { decodeWifeOrder, WIFE_ORDER_CHANGE_FIELD, WIFE_ORDER_REQUEST_TYPE } from '../utils/wifeOrder';
 
 export function formatChangeTime(iso: string): string {
   const d = new Date(iso);
@@ -74,6 +75,26 @@ function fieldLabel(field: string): string {
 
 function RequestFieldSummary({ request, members }: { request: PendingRequest; members: Member[] }) {
   const changes = request.changes ?? {};
+  if (request.type === WIFE_ORDER_REQUEST_TYPE) {
+    const husband = members.find((member) => member.id === request.target_id);
+    const names = (side: 'old' | 'new') => decodeWifeOrder(changes[WIFE_ORDER_CHANGE_FIELD]?.[side])
+      .map((id) => members.find((member) => member.id === id)?.ho_ten || 'Người trong gia phả');
+    return (
+      <div className="space-y-1.5 text-stone-700">
+        <p><strong>Đổi thứ tự vợ của:</strong> {husband?.ho_ten || request.target_id}</p>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {(['old', 'new'] as const).map((side) => (
+            <div key={side} className={`rounded-lg border p-2 ${side === 'new' ? 'border-emerald-200 bg-emerald-50' : 'border-stone-200 bg-stone-50'}`}>
+              <strong>{side === 'new' ? 'Thứ tự mới' : 'Thứ tự cũ'}</strong>
+              <ol className="mt-1 list-decimal pl-4">
+                {names(side).map((name, index) => <li key={side + index}>{name}</li>)}
+              </ol>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
   const isAdd = request.type === 'THEM_NGUOI' || changes._action?.new === 'CREATE_MEMBER';
   const role = String(changes.vai_tro?.new ?? '');
   const relationLabel = role === 'vo_dau' ? 'vợ' : 'con';
@@ -972,9 +993,13 @@ export const ChangeHistoryModal: React.FC<ModalProps> = ({
           {state === 'ready' && (() => {
             const timeline = [
               ...rows.map((change) => ({ kind: 'change' as const, id: change.id, timestamp: new Date(change.created_at).getTime() || 0, change })),
-              ...pendingRequests.filter((request) => request.status === 'PENDING').map((request) => ({
+              ...pendingRequests.filter((request) =>
+                request.status === 'PENDING' || request.type === WIFE_ORDER_REQUEST_TYPE
+              ).map((request) => ({
                 kind: 'request' as const, id: request.req_id,
-                timestamp: Number(request.ts || 0) < 1_000_000_000_000 ? Number(request.ts || 0) * 1000 : Number(request.ts || 0),
+                timestamp: request.status === 'PENDING'
+                  ? (Number(request.ts || 0) < 1_000_000_000_000 ? Number(request.ts || 0) * 1000 : Number(request.ts || 0))
+                  : (request.reviewed_at ? new Date(request.reviewed_at).getTime() : (Number(request.ts || 0) < 1_000_000_000_000 ? Number(request.ts || 0) * 1000 : Number(request.ts || 0))),
                 request,
               })),
               // Đề xuất thêm con/vợ đã bị từ chối vẫn phải còn trong lịch sử,
