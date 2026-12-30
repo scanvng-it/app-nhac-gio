@@ -38,7 +38,7 @@ import {
 import { KinshipModal } from './components/KinshipModal';
 import { LunarCalendarModal } from './components/LunarCalendarModal';
 import { MemberDetailDrawer } from './components/MemberDetailDrawer';
-import { ThanhBaoXemCay } from './features/xem-cay/PhanThemXemCay';
+import { NutXemCayTrongChiTiet, ThanhBaoXemCay } from './features/xem-cay/PhanThemXemCay';
 import { XemTheoNguoi } from './features/xem-cay/XemTheoNguoi';
 import { hashChoNguoi, linkToiNguoi } from './features/xem-cay/xemCay';
 import { AdminHiddenMembersModal } from './components/AdminHiddenMembersModal';
