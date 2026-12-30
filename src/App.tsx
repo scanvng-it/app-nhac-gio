@@ -137,6 +137,9 @@ export function App() {
     try {
       localStorage.setItem('app_nhac_gio_header_collapsed_v2', headerBeforeTreeFocus ? '1' : '0');
     } catch { /* ignore */ }
+    // Khi trở lại giao diện thường (4 chạm hoặc nút "Hiện giao diện"),
+    // căn cây về 28% theo tâm Cụ Tổ như nút "Thu vừa toàn khung hình".
+    window.setTimeout(() => treeActions?.fitEntireTree?.(), 120);
   };
   const toggleHeaderCollapsed = () => {
     setHeaderCollapsed((prev) => {
