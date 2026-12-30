@@ -2,7 +2,7 @@
 // Chỉ đổi cách xem; mọi trạng thái cá nhân lưu trên thiết bị, không ghi Supabase.
 import type { Member } from '../../types/genealogy';
 import { descendantIds } from '../../utils/confirmation';
-import { normalizeSiblingThuTu, siblingComparator } from '../../utils/genealogyRules';
+import { siblingComparator } from '../../utils/genealogyRules';
 
 // Link trực tiếp tới một người qua phần hash, không gửi mã người lên máy chủ.
 const KHOA_LINK = 'nguoi';
@@ -53,8 +53,8 @@ export function dongTrucHe(members: Member[], memberId: string): Member[] {
 // Dùng đúng bộ quy tắc sắp xếp chung của tác giả.
 // allMembers giữ cả người đang ẩn khỏi cây để thứ tự anh chị em không bị đổi.
 export function conCua(members: Member[], memberId: string, allMembers: Member[] = members): Member[] {
-  const normalizedAll = normalizeSiblingThuTu(allMembers);
-  const byId = new Map(normalizedAll.map((m) => [m.id, m]));
+  const normalizedAll = allMembers;
+  const byId = new Map<string, Member>(normalizedAll.map((m): [string, Member] => [m.id, m]));
   const compare = siblingComparator(normalizedAll);
   return members
     .filter((m) => m.id_bo === memberId && m.vai_tro !== 'vo_dau')
