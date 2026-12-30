@@ -43,6 +43,7 @@ import {
   syncSpouseNoteName,
 } from '../utils/genealogyRules';
 import { motherConfirmRows } from '../utils/motherProposal';
+import { decodeWifeOrder, WIFE_ORDER_CHANGE_FIELD, WIFE_ORDER_REQUEST_TYPE, wifeOrderRows, wivesOfHusband } from '../utils/wifeOrder';
 import type { SelectedWritePlan } from '../utils/diffCompare';
 import { compressGravePhoto, compressImage, deleteMediaFile, resolveMediaUrls, signedMediaUrl, storagePathFromUrl, uploadMediaFile, uploadStoryProposalAudio } from '../utils/media';
 import { newPasswordProblem, type DoiMatKhauTarget } from '../utils/matKhau';
@@ -2360,6 +2361,7 @@ export function useGenealogyStore() {
       conflictResolutions: Record<string, 'keep_current' | 'use_new'> = {},
       opts: { disputeReason?: string } = {},
     ) => {
+      const isWifeOrderRequest = req.type === WIFE_ORDER_REQUEST_TYPE;
       // Mục 4: người đang tranh chấp (2 đề xuất khác giá trị cùng một ô)
       // thì Admin phải chọn giá trị (duyệt đề xuất mang giá trị đó) và
       // BẮT BUỘC ghi lý do — lý do vào ghi chú ngữ cảnh nhật ký.
@@ -2472,7 +2474,20 @@ export function useGenealogyStore() {
             : ''),
         requestId: req.req_id,
       });
-      const approveRows = withSpouseNoteSync([updatedMember]);
+      let wifeRows: Member[] = [];
+      if (isWifeOrderRequest) {
+        if (!existing) throw new Error('Không tìm thấy chồng trong đề xuất thứ tự vợ.');
+        const oldIds = decodeWifeOrder(req.changes[WIFE_ORDER_CHANGE_FIELD]?.old);
+        const newIds = decodeWifeOrder(req.changes[WIFE_ORDER_CHANGE_FIELD]?.new);
+        const currentIds = wivesOfHusband(latestMembers, req.target_id).map((w) => w.id);
+        const sameAs = (ids: string[]) => ids.length === currentIds.length && ids.every((id, i) => id === currentIds[i]);
+        if (!sameAs(oldIds) && !sameAs(newIds)) {
+          throw new Error('Thứ tự vợ đã thay đổi từ lúc gửi đề xuất. Cần từ chối đề xuất này và gửi lại thứ tự mới.');
+        }
+        wifeRows = wifeOrderRows(latestMembers, req.target_id, newIds);
+        updatedMember = existing;
+      }
+      const approveRows = isWifeOrderRequest ? wifeRows : withSpouseNoteSync([updatedMember]);
       const approveExpected = new Map<string, number | null>(
         approveRows.map((row) => {
           const cur = latestMembers.find((m) => m.id === row.id);
