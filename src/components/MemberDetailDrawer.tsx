@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import { X, Users, Calendar, MapPin, Phone, ShieldCheck, Cake, Heart, Info, AlertTriangle, Clock, GitBranch, Pencil, UserPlus, HeartHandshake, Facebook, Link2 } from 'lucide-react';
 import type { Member, MemberChange, MemberMedia, MemberStory, MemberStoryProposal, PendingRequest, UserRole } from '../types/genealogy';
@@ -57,6 +58,8 @@ interface Props {
   onClose: () => void;
   onNavigateToMember: (m: Member) => void;
   onFocusSubtree: (id: string) => void;
+  /** Slot giao diện Xem cây lấy nguyên từ module Gia Phả Họ Lê. */
+  phanThem?: (member: Member) => { giua?: ReactNode; nut?: ReactNode };
   onOpenProposalModal: (member: Member, mode?: 'edit' | 'add_child' | 'add_spouse') => void;
   onOpenDirectAdminEdit: (member: Member) => void;
   onTogglePrintVisibility?: (member: Member, visible: boolean) => Promise<void>;
@@ -108,6 +111,7 @@ export function MemberDetailDrawer({
   onClose,
   onNavigateToMember,
   onFocusSubtree,
+  phanThem,
   onOpenProposalModal,
   onOpenDirectAdminEdit,
   onOpenKinshipFromMember,
@@ -981,20 +985,7 @@ export function MemberDetailDrawer({
             >
               <GitBranch className="w-3.5 h-3.5" /> Xem riêng nhánh
             </button>
-            <button
-              type="button"
-              className="px-2.5 py-1.5 rounded-xl bg-white border border-stone-300 hover:bg-stone-50 text-sm font-bold flex items-center gap-1 cursor-pointer"
-              onClick={() => onViewByBranch(member.id)}
-            >
-              <GitBranch className="w-3.5 h-3.5" /> Xem theo nhánh
-            </button>
-            <button
-              type="button"
-              className="px-2.5 py-1.5 rounded-xl bg-white border border-stone-300 hover:bg-stone-50 text-sm font-bold flex items-center gap-1 cursor-pointer"
-              onClick={() => onCopyMemberLink(member.id)}
-            >
-              <Link2 className="w-3.5 h-3.5" /> Sao chép link
-            </button>
+            {phanThem?.(member).nut}
           </div>
           )}
         </div>
