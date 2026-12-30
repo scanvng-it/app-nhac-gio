@@ -15,6 +15,7 @@ import { chiNam, computeEldestSonIds, getFamilyRelations, getPersonSymbols } fro
 import { safeFacebookLink } from '../utils/lineage';
 import { SymbolBadges } from './SymbolBadges';
 import { MemberHistorySection } from './ChangeHistory';
+import { decodeWifeOrder, moveWifeInOrder, WIFE_ORDER_CHANGE_FIELD, WIFE_ORDER_REQUEST_TYPE } from '../utils/wifeOrder';
 import type { MemberChangesResult } from '../hooks/useGenealogyStore';
 
 
@@ -62,6 +63,8 @@ interface Props {
   phanThem?: (member: Member) => { giua?: ReactNode; nut?: ReactNode };
   onOpenProposalModal: (member: Member, mode?: 'edit' | 'add_child' | 'add_spouse') => void;
   onOpenDirectAdminEdit: (member: Member) => void;
+  onReorderWife?: (wife: Member, newOrder: number) => Promise<void>;
+  onProposeWifeOrder?: (husband: Member, orderedWives: Member[], byName: string) => Promise<void>;
   onTogglePrintVisibility?: (member: Member, visible: boolean) => Promise<void>;
   onOpenKinshipFromMember: (member: Member) => void;
   onShowSelfRelationshipPath: (aId: string, bId: string) => void;
@@ -114,6 +117,8 @@ export function MemberDetailDrawer({
   phanThem,
   onOpenProposalModal,
   onOpenDirectAdminEdit,
+  onReorderWife,
+  onProposeWifeOrder,
   onOpenKinshipFromMember,
   onShowSelfRelationshipPath,
   onViewByBranch,
@@ -152,6 +157,11 @@ export function MemberDetailDrawer({
   const [proposingMother, setProposingMother] = useState(false);
   const [proposeMotherDone, setProposeMotherDone] = useState('');
   const [branchLinkCopied, setBranchLinkCopied] = useState(false);
+  const [selectedWifeId, setSelectedWifeId] = useState<string | null>(null);
+  const [draftWifeIds, setDraftWifeIds] = useState<string[] | null>(null);
+  const [wifeOrderBusy, setWifeOrderBusy] = useState(false);
+  const [wifeOrderError, setWifeOrderError] = useState('');
+  const [wifeOrderDone, setWifeOrderDone] = useState('');
   const [confirmName, setConfirmName] = useState(() => {
     try {
       return localStorage.getItem('gia_pha_xac_nhan_name_v1') ?? '';
@@ -288,6 +298,42 @@ export function MemberDetailDrawer({
           .sort((a, b) => a.thu_tu - b.thu_tu)
       : [];
   const spouse = member.vai_tro === 'xuat_dinh' ? (wives[0] ?? null) : family.spouse;
+  const displayedWives = draftWifeIds
+    ? draftWifeIds.map((id) => wives.find((w) => w.id === id)).filter((w): w is Member => !!w)
+    : wives;
+  const wifeOrderChanged = !!draftWifeIds && draftWifeIds.some((id, i) => id !== wives[i]?.id);
+  const wifeOrderPendingRequests = pendingRequests.filter((request) =>
+    request.status === 'PENDING' && request.target_id === member.id && request.type === WIFE_ORDER_REQUEST_TYPE
+  );
+  const wifeOrderNames = (request: PendingRequest, side: 'old' | 'new') =>
+    decodeWifeOrder(request.changes?.[WIFE_ORDER_CHANGE_FIELD]?.[side])
+      .map((id) => allMembers.find((candidate) => candidate.id === id)?.ho_ten || 'Người trong gia phả');
+  const startWifeOrder = (wife: Member) => {
+    setSelectedWifeId(wife.id);
+    setDraftWifeIds(role === 'member' ? wives.map((w) => w.id) : null);
+    setWifeOrderError(''); setWifeOrderDone('');
+  };
+  const stopWifeOrder = () => { setSelectedWifeId(null); setDraftWifeIds(null); setWifeOrderError(''); };
+  const moveSelectedWife = async (wife: Member, idx: number, direction: -1 | 1) => {
+    if (wifeOrderBusy) return;
+    setWifeOrderError(''); setWifeOrderDone('');
+    if (role === 'member') { setDraftWifeIds((prev) => moveWifeInOrder(prev ?? wives.map((w) => w.id), wife.id, direction)); return; }
+    if (!onReorderWife) return;
+    setWifeOrderBusy(true);
+    try { await onReorderWife(wife, idx + 1 + direction); setWifeOrderDone('Đã đưa ' + wife.ho_ten + ' thành vợ thứ ' + (idx + 1 + direction) + '.'); }
+    catch (err) { setWifeOrderError(err instanceof Error ? err.message : 'Không đổi được thứ tự vợ.'); }
+    finally { setWifeOrderBusy(false); }
+  };
+  const submitWifeOrderProposal = async () => {
+    if (!onProposeWifeOrder || !draftWifeIds || wifeOrderBusy) return;
+    const byName = editorName.trim() || 'Thành viên';
+    if (!wifeOrderChanged) { setWifeOrderError('Thứ tự chưa thay đổi. Bấm ↑ hoặc ↓ để đưa vợ lên/xuống trước.'); return; }
+    if (!window.confirm('Đồng ý gửi đề xuất đổi thứ tự vợ này cho Admin phê duyệt?')) return;
+    setWifeOrderBusy(true); setWifeOrderError('');
+    try { await onProposeWifeOrder(member, displayedWives, byName); stopWifeOrder(); setWifeOrderDone('Đã gửi Admin, đang chờ phê duyệt.'); }
+    catch (err) { setWifeOrderError(err instanceof Error ? err.message : 'Không gửi được đề xuất thứ tự vợ.'); }
+    finally { setWifeOrderBusy(false); }
+  };
 
   const avatarColor =
     member.vai_tro === 'xuat_dinh'
