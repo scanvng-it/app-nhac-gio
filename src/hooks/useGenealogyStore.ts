@@ -2367,7 +2367,7 @@ export function useGenealogyStore() {
       // Mục 4: người đang tranh chấp (2 đề xuất khác giá trị cùng một ô)
       // thì Admin phải chọn giá trị (duyệt đề xuất mang giá trị đó) và
       // BẮT BUỘC ghi lý do — lý do vào ghi chú ngữ cảnh nhật ký.
-      const disputeCells = disputesForMember(requests, req.target_id);
+      const disputeCells = isWifeOrderRequest ? [] : disputesForMember(requests, req.target_id);
       if (disputeCells.length > 0 && !opts.disputeReason?.trim()) {
         throw new Error(
           'Người này đang tranh chấp thông tin: cần chọn một giá trị và ghi lý do phân xử trước khi duyệt.',
