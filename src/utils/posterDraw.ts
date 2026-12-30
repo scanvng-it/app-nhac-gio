@@ -42,8 +42,38 @@ export const DEFAULT_COUPLET_LEFT = 'Phúc Đức Tổ Tiên Gieo Trồng Từ K
 export const DEFAULT_COUPLET_RIGHT = 'Nhân Tâm Con Cháu Bồi Đắp Mãi Về Sau';
 // Ảnh nền trống chữ (017): app tự viết cuộn thư + câu đối đúng vị trí cuộn thư và cột câu đối.
 export function drawPosterTitle(ctx: Ctx, members: Member[], text?: PosterTextSettings) {
-  if (text?.khungCoSanChu) return;
   const root = [...members].sort((a, b) => a.doi - b.doi)[0];
+  // Khung Họ Lê đã in sẵn dòng "GIA PHẢ DÒNG TỘC" và hai câu đối.
+  // Chỉ bổ sung họ ở dải trống phía dưới chữ có sẵn trên cuộn thư;
+  // tuyệt đối không vẽ lại tiêu đề/câu đối để tránh chồng nét.
+  if (text?.khungCoSanChu) {
+    const configuredSurname = (text?.ten_ho?.trim() ?? '').replace(/^họ\s+/i, '').trim();
+    const rootSurname = root?.ho_ten?.trim().split(/\s+/)[0] ?? '';
+    const surname = (configuredSurname || rootSurname).toLocaleUpperCase('vi-VN');
+    if (surname) {
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#6f1717';
+      // Chữ HỌ ... lấy trực tiếp từ cài đặt "Tên họ" (ví dụ LÊ).
+      // Cuộn thư đã có sẵn dòng GIA PHẢ DÒNG TỘC; dòng họ được đặt lớn
+      // ở phần lòng trống phía dưới, tự co nếu họ dài để không tràn mép.
+      const titleCx = (POSTER_TITLE_ZONE.x0 + POSTER_TITLE_ZONE.x1) / 2;
+      let titleSize = 44;
+      const titleText = `HỌ ${surname}`;
+      const maxTitleWidth = POSTER_TITLE_ZONE.maxTextW;
+      do {
+        ctx.font = `700 ${titleSize}px "Barlow Semi Condensed", "Be Vietnam Pro", serif`;
+        if (ctx.measureText(titleText).width <= maxTitleWidth || titleSize <= 28) break;
+        titleSize -= 2;
+      } while (titleSize > 28);
+      ctx.shadowColor = 'rgba(255, 239, 190, 0.85)';
+      ctx.shadowBlur = 2;
+      ctx.fillText(titleText, titleCx, POSTER_TITLE_ZONE.line2Y, maxTitleWidth);
+      ctx.restore();
+    }
+    return;
+  }
   // Ưu tiên họ Admin đã lưu; nếu để trống thì lấy từ tên Cụ Tổ (đời đầu).
   // Không dùng giá trị mẫu cố định vì sẽ làm mọi bản in hiện sai họ.
   const configuredSurname = text?.ten_ho?.trim() ?? '';
