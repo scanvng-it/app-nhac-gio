@@ -509,6 +509,7 @@ export function useGenealogyStore() {
   const [role, setRoleState] = useState<UserRole>('guest');
   const [authRestoring, setAuthRestoring] = useState<boolean>(isSupabaseConfigured);
   const [authRestoreError, setAuthRestoreError] = useState<string>('');
+  const [dataLoadError, setDataLoadError] = useState<string>('');
   const [authRetryKey, setAuthRetryKey] = useState(0);
   const retryAuthRestore = useCallback(() => {
     setAuthRestoreError('');
@@ -864,6 +865,7 @@ export function useGenealogyStore() {
     async function loadInitial() {
       if (!supabase) return;
       setLoading(true);
+      setDataLoadError('');
       try {
         // Cache snapshot tại máy: lần mở sau chỉ lấy hồ sơ đổi mới và nhật ký xóa,
         // không tải lại toàn bộ hồ sơ cũ. Nếu cache/lệnh delta lỗi thì tự quay về full snapshot.
@@ -908,6 +910,7 @@ export function useGenealogyStore() {
 
         if (membersRes.error) {
           console.error('Supabase members fetch error:', membersRes.error);
+          setDataLoadError('Không tải được dữ liệu gia phả từ máy chủ. Có thể mạng đang yếu hoặc máy chủ chưa phản hồi. Hãy kiểm tra kết nối rồi thử tải lại.');
           setRealtimeStatus('error');
           showToast(
             `Lỗi tải bảng members trên Supabase: ${membersRes.error.message}. Đang hiển thị dữ liệu CSV gốc.`,
@@ -1056,6 +1059,7 @@ export function useGenealogyStore() {
         }
       } catch (err: any) {
         if (!cancelled) {
+          setDataLoadError('Không tải được dữ liệu từ máy chủ do lỗi kết nối. Kiểm tra mạng rồi thử tải lại; bạn vẫn đang đăng nhập.');
           setRealtimeStatus('error');
           showToast(`Không kết nối được Supabase: ${err?.message || 'Lỗi mạng'}`, 'error');
         }
@@ -4049,6 +4053,7 @@ export function useGenealogyStore() {
     pendingOnly,
     settings,
     role,
+    dataLoadError,
     authRestoring,
     authRestoreError,
     retryAuthRestore,
