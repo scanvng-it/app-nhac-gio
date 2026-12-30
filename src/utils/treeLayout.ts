@@ -336,6 +336,7 @@ export function buildOrgTreeLayout(
   }
 
   const byId = new Map<string, Member>(layoutMembers.map((m) => [m.id, m]));
+  const compareFamilySiblings = siblingComparator(layoutMembers);
   const wivesByHusband = new Map<string, Member[]>();
   const childrenByFather = new Map<string, Member[]>();
 
