@@ -307,103 +307,27 @@ export function applySiblingOrderShift(
   deletedIds: string[] = [],
 ): SiblingOrderShiftResult {
   const deleted = new Set(deletedIds);
-  const prevById = new Map(prevMembers.map((m) => [m.id, m]));
   const updatedById = new Map(updatedRows.map((m) => [m.id, m]));
-  const inputIndex = new Map(updatedRows.map((m, i) => [m.id, i]));
-
-  // Danh sách cuối dự kiến (trước khi dịch thu_tu).
-  const nextById = new Map<string, Member>();
-  for (const m of prevMembers) {
-    if (!deleted.has(m.id)) nextById.set(m.id, updatedById.get(m.id) ?? m);
-  }
-  for (const m of updatedRows) {
-    if (!deleted.has(m.id)) nextById.set(m.id, m);
-  }
-
-  // Các nhà bị ảnh hưởng: id_bo cũ + mới của hàng sắp ghi/xoá.
-  const affectedFathers = new Set<string>();
-  const noteFather = (m: Member | undefined) => {
-    if (m && (isNumberedChild(m) || isStandaloneDaughterInLaw(m))) {
-      affectedFathers.add(String(m.id_bo).trim());
-    }
-  };
-  for (const row of updatedRows) {
-    noteFather(prevById.get(row.id));
-    noteFather(row);
-  }
-  for (const id of deleted) noteFather(prevById.get(id));
-
-  const assignedThuTu = new Map<string, number>();
-
-  for (const fatherId of affectedFathers) {
-    const prevKids = prevMembers
-      .filter((m) => !deleted.has(m.id) && isNumberedChild(m) && String(m.id_bo).trim() === fatherId)
-      .sort((a, b) => (a.thu_tu || 999) - (b.thu_tu || 999) || a.id.localeCompare(b.id));
-    const finalKids = [...nextById.values()].filter(
-      (m) => isNumberedChild(m) && String(m.id_bo).trim() === fatherId,
-    );
-    const finalIds = new Set(finalKids.map((m) => m.id));
-
-    // Hàng "chèn chủ động": người mới, hoặc đổi thu_tu / id_bo / vai_tro.
-    const isExplicit = (m: Member): boolean => {
-      if (!updatedById.has(m.id)) return false;
-      const prev = prevById.get(m.id);
-      if (!prev) return true;
-      return (
-        prev.thu_tu !== m.thu_tu ||
-        String(prev.id_bo || '').trim() !== String(m.id_bo || '').trim() ||
-        prev.vai_tro !== m.vai_tro
-      );
-    };
-
-    // Giữ nguyên vị trí tương đối của anh chị em không chèn chủ động,
-    // rồi chèn từng hàng chủ động vào đúng Thứ N (dịch người cũ +1).
-    const ordered: Member[] = prevKids.filter((m) => finalIds.has(m.id) && !isExplicit(nextById.get(m.id)!));
-    const explicit = finalKids
-      .filter(isExplicit)
-      .sort(
-        (a, b) =>
-          (a.thu_tu || 999) - (b.thu_tu || 999) ||
-          (inputIndex.get(a.id) ?? 0) - (inputIndex.get(b.id) ?? 0),
-      );
-    for (const kid of explicit) {
-      const pos = Math.min(Math.max(Math.trunc(kid.thu_tu) || ordered.length + 1, 1), ordered.length + 1);
-      ordered.splice(pos - 1, 0, kid);
-    }
-    // Người còn lại (vd dữ liệu cũ chưa có trong prevKids vì đổi vai trò
-    // mà không qua updatedRows) xếp cuối theo thu_tu hiện có.
-    const placed = new Set(ordered.map((m) => m.id));
-    for (const kid of finalKids
-      .filter((m) => !placed.has(m.id))
-      .sort((a, b) => (a.thu_tu || 999) - (b.thu_tu || 999) || a.id.localeCompare(b.id))) {
-      ordered.push(kid);
-    }
-    ordered.forEach((m, i) => assignedThuTu.set(m.id, i + 1));
-
-    // Con dâu chưa rõ chồng: luôn sau dãy con, giữ thứ tự tương đối cũ.
-    const standalone = [...nextById.values()]
-      .filter((m) => isStandaloneDaughterInLaw(m) && String(m.id_bo).trim() === fatherId)
-      .sort((a, b) => (a.thu_tu || 999) - (b.thu_tu || 999) || a.id.localeCompare(b.id));
-    standalone.forEach((m, i) => assignedThuTu.set(m.id, ordered.length + i + 1));
-  }
-
-  const changedById = new Map<string, Member>();
   const members: Member[] = [];
   const seen = new Set<string>();
-  const pushMember = (m: Member) => {
-    if (seen.has(m.id) || deleted.has(m.id)) return;
-    seen.add(m.id);
-    const assigned = assignedThuTu.get(m.id);
-    const final = assigned !== undefined && assigned !== m.thu_tu ? { ...m, thu_tu: assigned } : m;
-    members.push(final);
-    if (updatedById.has(m.id) || final !== m) changedById.set(m.id, final);
+
+  for (const member of prevMembers) {
+    if (deleted.has(member.id)) continue;
+    const next = updatedById.get(member.id) ?? member;
+    members.push(next);
+    seen.add(member.id);
+  }
+  for (const member of updatedRows) {
+    if (deleted.has(member.id) || seen.has(member.id)) continue;
+    members.push(member);
+    seen.add(member.id);
+  }
+
+  return {
+    members,
+    changedRows: updatedRows.filter((member) => !deleted.has(member.id)),
   };
-  for (const m of prevMembers) pushMember(nextById.get(m.id) ?? m);
-  for (const m of updatedRows) pushMember(nextById.get(m.id) ?? m);
-
-  return { members, changedRows: [...changedById.values()] };
 }
-
 // ---------------------------------------------------------------------------
 // Ký hiệu gia phả (chốt 11/12/2026, theo đề xuất của cháu trong họ; anh sửa
 // 11/12 13:45: bỏ chữ "Đã mất" trên thẻ, thay bằng M cho mọi người đã mất;
