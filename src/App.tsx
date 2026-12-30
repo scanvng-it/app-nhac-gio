@@ -40,7 +40,7 @@ import { LunarCalendarModal } from './components/LunarCalendarModal';
 import { MemberDetailDrawer } from './components/MemberDetailDrawer';
 import { NutXemCayTrongChiTiet, ThanhBaoXemCay } from './features/xem-cay/PhanThemXemCay';
 import { XemTheoNguoi } from './features/xem-cay/XemTheoNguoi';
-import { hashChoNguoi, linkToiNguoi } from './features/xem-cay/xemCay';
+import { docNguoiTuHash, hashChoNguoi, linkToiNguoi } from './features/xem-cay/xemCay';
 import { AdminHiddenMembersModal } from './components/AdminHiddenMembersModal';
 import { membersForTree } from './utils/printVisibility';
 import { ChangeHistoryModal, formatChangeTime } from './components/ChangeHistory';
@@ -271,6 +271,31 @@ export function App() {
   }, []);
 
   const visibleTreeMembers = useMemo(() => membersForTree(store.members), [store.members]);
+  
+  // Mở link chia sẻ đúng người trong gia phả sau khi dữ liệu đã tải.
+  // Giữ nguyên cơ chế hash của Họ Lê: #nguoi=<id>, không gửi ID lên máy chủ.
+  const linkNguoiBanDau = React.useRef<string | null>(
+    typeof window !== 'undefined' ? docNguoiTuHash(window.location.hash) : null
+  );
+  useEffect(() => {
+    const id = linkNguoiBanDau.current;
+    if (!id || store.members.length === 0) return;
+    linkNguoiBanDau.current = null;
+    if (store.members.some((m) => m.id === id)) {
+      moXemTheoNhanh(id);
+    } else {
+      store.showToast('Không tìm thấy người trong link (có thể đã bị ẩn hoặc xoá).', 'error');
+    }
+  }, [store.members]);
+  useEffect(() => {
+    const onHash = () => {
+      const id = docNguoiTuHash(window.location.hash);
+      if (id && store.members.some((m) => m.id === id)) moXemTheoNhanh(id);
+    };
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, [store.members]);
+
   const [hiddenMembersOpen, setHiddenMembersOpen] = useState(false);
 
   const saoChepLinkNguoi = async (id: string) => {
