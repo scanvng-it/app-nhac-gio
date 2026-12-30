@@ -587,19 +587,49 @@ export function MemberDetailDrawer({
                 </div>
               )
             )}
-            {member.vai_tro === 'xuat_dinh' &&
-              wives.map((w) => (
-                <div key={w.id} className="flex items-center gap-2 py-1">
-                  <span className="text-stone-500 w-14 shrink-0">Vợ:</span>
-                  <button
-                    type="button"
-                    className="text-red-800 hover:underline font-semibold cursor-pointer text-left"
-                    onClick={() => onNavigateToMember(w)}
-                  >
-                    {w.ho_ten}
-                  </button>
-                </div>
-              ))}
+            {member.vai_tro === 'xuat_dinh' && wives.length > 0 && (
+              <div className="space-y-1.5">
+                <p className="text-stone-600">Vợ ({wives.length} người, theo thứ tự):</p>
+                {displayedWives.map((w, idx) => {
+                  const selected = selectedWifeId === w.id;
+                  return (
+                    <div key={w.id} className={\`flex flex-wrap items-center gap-2 py-1.5 px-2 rounded-lg \${selected ? 'bg-amber-50 ring-1 ring-amber-300' : ''}\`}>
+                      <span className="text-stone-500 w-20 shrink-0">Vợ thứ {idx + 1}:</span>
+                      <button type="button" className="text-red-800 hover:underline font-semibold cursor-pointer text-left flex-1 min-w-[130px]" onClick={() => onNavigateToMember(w)}>{w.ho_ten}</button>
+                      {wives.length > 1 && !selected && (role === 'admin' ? !!onReorderWife : role === 'member' && !!onProposeWifeOrder) && (
+                        <button type="button" onClick={() => startWifeOrder(w)} className="min-h-[44px] px-2 rounded-lg border border-amber-300 bg-amber-50 text-sm font-semibold cursor-pointer">{role === 'admin' ? 'Đổi thứ tự' : 'Đề xuất đổi thứ tự'}</button>
+                      )}
+                      {wives.length > 1 && selected && <>
+                        <button type="button" aria-label={\`Đưa \${w.ho_ten} lên\`} disabled={wifeOrderBusy || idx === 0} onClick={() => void moveSelectedWife(w, idx, -1)} className="min-w-[44px] min-h-[44px] rounded-lg border border-stone-300 bg-white text-lg font-bold disabled:opacity-30 cursor-pointer">↑</button>
+                        <button type="button" aria-label={\`Đưa \${w.ho_ten} xuống\`} disabled={wifeOrderBusy || idx === displayedWives.length - 1} onClick={() => void moveSelectedWife(w, idx, 1)} className="min-w-[44px] min-h-[44px] rounded-lg border border-stone-300 bg-white text-lg font-bold disabled:opacity-30 cursor-pointer">↓</button>
+                        {role === 'admin' && <button type="button" disabled={wifeOrderBusy} onClick={stopWifeOrder} className="min-h-[44px] px-2 rounded-lg border border-stone-300 bg-white text-sm font-semibold disabled:opacity-40 cursor-pointer">Xong</button>}
+                      </>}
+                    </div>
+                  );
+                })}
+                {selectedWifeId && role === 'member' && <div className="mt-2 rounded-lg border border-amber-200 bg-amber-50 p-2.5 space-y-2">
+                  <p className="text-sm text-amber-950">Bấm ↑/↓ để xếp lại. Thứ tự trên là thứ tự đề xuất mới.</p>
+                  <div className="flex flex-wrap gap-2">
+                    <button type="button" disabled={wifeOrderBusy || !wifeOrderChanged} onClick={() => void submitWifeOrderProposal()} className="min-h-[44px] px-3 rounded-lg bg-red-800 text-white font-bold disabled:opacity-40 cursor-pointer">Đề xuất</button>
+                    <button type="button" disabled={wifeOrderBusy} onClick={stopWifeOrder} className="min-h-[44px] px-3 rounded-lg border border-stone-300 bg-white font-semibold disabled:opacity-40 cursor-pointer">Hủy</button>
+                  </div>
+                </div>}
+                {wifeOrderError && <p className="mt-2 text-sm font-semibold text-rose-800">{wifeOrderError}</p>}
+                {wifeOrderDone && <p className="mt-2 text-sm font-semibold text-emerald-800">{wifeOrderDone}</p>}
+                {wifeOrderPendingRequests.map((request) => (
+                  <div key={request.req_id} className="mt-2 rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-xs">
+                    <p className="font-bold text-amber-950">Đề xuất đổi thứ tự vợ đang chờ duyệt</p>
+                    <p className="mt-0.5 text-stone-600">Người đề xuất: <strong>{request.by || 'Chưa rõ'}</strong> · {new Date(request.created_at || request.ts).toLocaleString('vi-VN')}</p>
+                    <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                      {(['old', 'new'] as const).map((side) => <div key={side} className={\`rounded-md border p-2 \${side === 'new' ? 'border-emerald-200 bg-emerald-50' : 'border-stone-200 bg-white'}\`}>
+                        <strong>{side === 'new' ? 'Thứ tự đề xuất' : 'Thứ tự hiện tại'}</strong>
+                        <ol className="mt-1 list-decimal pl-4">{wifeOrderNames(request, side).map((name, index) => <li key={side + index}>{name}</li>)}</ol>
+                      </div>)}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
             {member.vai_tro !== 'xuat_dinh' && spouse && (
               <div className="flex items-center gap-2 py-1">
                 <span className="text-stone-500 w-14 shrink-0">Chồng:</span>
