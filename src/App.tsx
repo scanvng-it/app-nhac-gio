@@ -1476,7 +1476,10 @@ t32+/gXo9xNNWtRV2438vyBx7LNb+WfQPz1t4Z/OHHbsAAAAAElFTkSuQmCC
         <ThanhBaoXemCay
           tenA={relationshipPathIds?.[0] ? store.members.find((m) => m.id === relationshipPathIds[0])?.ho_ten ?? null : null}
           tenB={relationshipPathIds?.[1] ? store.members.find((m) => m.id === relationshipPathIds[1])?.ho_ten ?? null : null}
-          onTatDuongNoi={() => setRelationshipPathIds(null)}
+          onTatDuongNoi={() => {
+            setRelationshipPathIds(null);
+            setHighlightedMemberId(null);
+          }}
           hienNhacToiLaAi={!toiLaAiId && !anNhacToiLaAi}
           onAnNhac={anLoiNhacToiLaAi}
         />
