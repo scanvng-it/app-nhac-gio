@@ -39,6 +39,8 @@ import { KinshipModal } from './components/KinshipModal';
 import { LunarCalendarModal } from './components/LunarCalendarModal';
 import { MemberDetailDrawer } from './components/MemberDetailDrawer';
 import { ThanhBaoXemCay } from './features/xem-cay/PhanThemXemCay';
+import { XemTheoNguoi } from './features/xem-cay/XemTheoNguoi';
+import { hashChoNguoi, linkToiNguoi } from './features/xem-cay/xemCay';
 import { AdminHiddenMembersModal } from './components/AdminHiddenMembersModal';
 import { membersForTree } from './utils/printVisibility';
 import { ChangeHistoryModal, formatChangeTime } from './components/ChangeHistory';
@@ -158,6 +160,7 @@ export function App() {
   const [kinshipInitialMember, setKinshipInitialMember] = useState<Member | null>(null);
   // Hai người đang tra cứu xưng hô; chỉ điều khiển phần tô sáng trên cây, không ghi dữ liệu.
   const [relationshipPathIds, setRelationshipPathIds] = useState<string[] | null>(null);
+  const [theoNhanhId, setTheoNhanhId] = useState<string | null>(null);
   // Đúng khóa lưu cục bộ của Họ Lê: danh tính và việc ẩn lời nhắc chỉ ở máy này.
   const [toiLaAiId, setToiLaAiId] = useState<string | null>(() => {
     try { return localStorage.getItem('gia_pha_toi_la_ai'); } catch { return null; }
@@ -269,6 +272,26 @@ export function App() {
 
   const visibleTreeMembers = useMemo(() => membersForTree(store.members), [store.members]);
   const [hiddenMembersOpen, setHiddenMembersOpen] = useState(false);
+
+  const saoChepLinkNguoi = async (id: string) => {
+    const url = linkToiNguoi(window.location.origin, window.location.pathname, id);
+    try {
+      await navigator.clipboard.writeText(url);
+      store.showToast('Đã chép link. Dán vào Zalo hoặc tin nhắn để gửi. Người nhận phải đăng nhập mới xem được.', 'success');
+    } catch {
+      window.prompt('Chép link này để gửi:', url);
+    }
+  };
+
+  const capNhatHashNguoi = (id: string) => {
+    const hash = hashChoNguoi(id);
+    try { window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}${hash}`); } catch { /* bỏ qua */ }
+  };
+
+  const moXemTheoNhanh = (id: string) => {
+    setSelectedMemberId(null);
+    setTheoNhanhId(id);
+  };
 
   const selectedMember = useMemo(
     () => (selectedMemberId ? store.members.find((m) => m.id === selectedMemberId) ?? null : null),
@@ -1526,6 +1549,30 @@ t32+/gXo9xNNWtRV2438vyBx7LNb+WfQPz1t4Z/OHHbsAAAAAElFTkSuQmCC
       )}
       </ErrorBoundary>
 
+      {theoNhanhId && (
+        <XemTheoNguoi
+          members={visibleTreeMembers}
+          allMembers={store.members}
+          startId={theoNhanhId}
+          avatarUrls={store.avatarUrls}
+          toiLaAiId={toiLaAiId}
+          onDong={() => setTheoNhanhId(null)}
+          onVeCay={(id) => {
+            setTheoNhanhId(null);
+            setFocusedRootId(null);
+            setSelectedMemberId(null);
+            setActiveTab('ORG_CHART');
+            setFocusRequest({ memberId: id, nonce: Date.now() });
+          }}
+          onXemChiTiet={(m) => {
+            setTheoNhanhId(null);
+            setSelectedMemberId(m.id);
+          }}
+          onSaoChepLink={saoChepLinkNguoi}
+          onDoiNguoi={capNhatHashNguoi}
+        />
+      )}
+
       {/* Side Drawer / Bottom Sheet for Member Details */}
       <MemberDetailDrawer
         key={selectedMember?.id ?? 'none'}
@@ -1662,6 +1709,8 @@ t32+/gXo9xNNWtRV2438vyBx7LNb+WfQPz1t4Z/OHHbsAAAAAElFTkSuQmCC
         }}
         toiLaAiId={toiLaAiId}
         onSetToiLaAi={setDanhTinhToi}
+        onViewByBranch={moXemTheoNhanh}
+        onCopyMemberLink={saoChepLinkNguoi}
         onShowSelfRelationshipPath={(a, b) => {
           setRelationshipPathIds([a, b]);
           setSelectedMemberId(null);
