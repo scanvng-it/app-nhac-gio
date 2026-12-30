@@ -38,6 +38,7 @@ import {
 import { KinshipModal } from './components/KinshipModal';
 import { LunarCalendarModal } from './components/LunarCalendarModal';
 import { MemberDetailDrawer } from './components/MemberDetailDrawer';
+import { ThanhBaoXemCay } from './features/xem-cay/PhanThemXemCay';
 import { AdminHiddenMembersModal } from './components/AdminHiddenMembersModal';
 import { membersForTree } from './utils/printVisibility';
 import { ChangeHistoryModal, formatChangeTime } from './components/ChangeHistory';
@@ -157,6 +158,26 @@ export function App() {
   const [kinshipInitialMember, setKinshipInitialMember] = useState<Member | null>(null);
   // Hai người đang tra cứu xưng hô; chỉ điều khiển phần tô sáng trên cây, không ghi dữ liệu.
   const [relationshipPathIds, setRelationshipPathIds] = useState<string[] | null>(null);
+  // Đúng khóa lưu cục bộ của Họ Lê: danh tính và việc ẩn lời nhắc chỉ ở máy này.
+  const [toiLaAiId, setToiLaAiId] = useState<string | null>(() => {
+    try { return localStorage.getItem('gia_pha_toi_la_ai'); } catch { return null; }
+  });
+  const [anNhacToiLaAi, setAnNhacToiLaAi] = useState<boolean>(() => {
+    try { return localStorage.getItem('gia_pha_an_nhac_toi_la_ai') === '1'; } catch { return false; }
+  });
+  const setDanhTinhToi = (id: string | null) => {
+    try {
+      if (id) localStorage.setItem('gia_pha_toi_la_ai', id);
+      else localStorage.removeItem('gia_pha_toi_la_ai');
+    } catch { /* bỏ qua khi trình duyệt chặn bộ nhớ */ }
+    setToiLaAiId(id);
+    const ten = id ? store.members.find((m) => m.id === id)?.ho_ten : null;
+    store.showToast(id ? `Đã nhớ trên máy này: bạn là ${ten ?? 'người đã chọn'}.` : 'Đã bỏ chọn. Bấm vào ô của bạn rồi chọn "Đây là tôi".', id ? 'success' : 'info');
+  };
+  const anLoiNhacToiLaAi = () => {
+    setAnNhacToiLaAi(true);
+    try { localStorage.setItem('gia_pha_an_nhac_toi_la_ai', '1'); } catch { /* bỏ qua */ }
+  };
   const [approvalModalOpen, setApprovalModalOpen] = useState(false);
   const [approvalInitialTab, setApprovalInitialTab] = useState<'PENDING' | 'PASSWORDS'>('PENDING');
   // Lệnh 016: danh sách "Xác nhận: X / tổng" cho mọi người đã đăng nhập.
@@ -1452,6 +1473,13 @@ t32+/gXo9xNNWtRV2438vyBx7LNb+WfQPz1t4Z/OHHbsAAAAAElFTkSuQmCC
           onPinchZoomStart={enterTreeFocusMode}
           onFourTap={treeFocusMode ? exitTreeFocusMode : undefined}
         />
+        <ThanhBaoXemCay
+          tenA={relationshipPathIds?.[0] ? store.members.find((m) => m.id === relationshipPathIds[0])?.ho_ten ?? null : null}
+          tenB={relationshipPathIds?.[1] ? store.members.find((m) => m.id === relationshipPathIds[1])?.ho_ten ?? null : null}
+          onTatDuongNoi={() => setRelationshipPathIds(null)}
+          hienNhacToiLaAi={!toiLaAiId && !anNhacToiLaAi}
+          onAnNhac={anLoiNhacToiLaAi}
+        />
         {treeFocusMode && (
           <button
             type="button"
@@ -1629,6 +1657,8 @@ t32+/gXo9xNNWtRV2438vyBx7LNb+WfQPz1t4Z/OHHbsAAAAAElFTkSuQmCC
           setKinshipInitialMember(member);
           setKinshipModalOpen(true);
         }}
+        toiLaAiId={toiLaAiId}
+        onSetToiLaAi={setDanhTinhToi}
         onShowSelfRelationshipPath={(a, b) => {
           setRelationshipPathIds([a, b]);
           setSelectedMemberId(null);
