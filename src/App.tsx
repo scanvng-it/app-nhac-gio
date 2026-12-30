@@ -50,6 +50,7 @@ import { OrgChartCanvas } from './components/OrgChartCanvas';
 import { PrintModal } from './components/PrintModal';
 import { ProposalModal } from './components/ProposalModal';
 import { DeviceNotifications } from './components/DeviceNotifications';
+import { prepareNotificationAudio } from './utils/notificationSound';
 import { FamilyAnnouncements } from './components/FamilyAnnouncements';
 import { MemberEditorIdentityRequest } from './components/MemberEditorIdentityRequest';
 import { MemberPendingProposals } from './components/MemberPendingProposals';
@@ -72,6 +73,9 @@ import { daysLeftLabel, upcomingAnniversaries } from './utils/lunar';
 
 export function App() {
   const store = useGenealogyStore();
+  // Đăng ký mở khóa âm thanh ngay từ màn hình đầu, trước thao tác đăng nhập.
+  // Nhờ vậy thao tác chạm nút Đăng nhập cũng mở khóa được chuông trên Android.
+  useEffect(() => { prepareNotificationAudio(); }, []);
   useEffect(() => {
     // Lệnh 024 (anh Hán 15/12: "ai cần thì đọc lần đầu thôi"): chỉ tự hiện một
     // lần trên mỗi máy. Ghi "đã xem" ngay lúc mở, không đợi bấm Đóng, vì trên
