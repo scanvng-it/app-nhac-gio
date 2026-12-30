@@ -1,10 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { X, Printer, Download, Search, BookOpen, Image as ImageIcon } from 'lucide-react';
+import { X, Printer, Download, Search, BookOpen, Image as ImageIcon, EyeOff, ChevronDown } from 'lucide-react';
 import type { AppSettings, Member } from '../types/genealogy';
 import { checkStatsConsistency, computeDataStats } from '../utils/dataRules.mjs';
 import { supabase } from '../lib/supabase';
 import { FinalExportSection, type FinalExportReason } from './FinalExportSection';
+import { PhaKyBook } from './PhaKyBook';
+import { BanInVr6 } from '../features/in-moi/ban-in-vr6/BanInVr6';
+import { KHO_GIAY_MM, TI_LE_IN, keHoachChiaTo, taoPdfChiaTo, type KhoGiay, type TiLeIn } from '../utils/pdfChiaTo';
+import { KHO_VE_THU, canvasCoNet, giaiPhongCanvas } from '../utils/veAnToan';
 import { isMobileOrIOS, MOBILE_EXPORT_WARNING } from '../utils/device';
+import { hiddenPrintRows, membersForPrint } from '../utils/printVisibility';
 import {
   canvasToJpegBlob,
   countScopeMembers,
@@ -78,8 +83,16 @@ function formatMb(bytes: number): string {
 }
 
 export function PrintModal({ open, onClose, members, settings, avatarUrls, isAdmin, editorName = '', onEditorNameChange, onLogFinalExport }: Props) {
+  // Mọi nhánh xuất bản in đều loại người được Admin ẩn; hồ sơ gốc vẫn giữ nguyên.
+  const printableMembers = useMemo(() => membersForPrint(members), [members]);
   const [scopeKind] = useState<PrintScopeKind>('poster');
   const [printChoice, setPrintChoice] = useState<PrintChoice>('hard');
+  const [phaKyOpen, setPhaKyOpen] = useState(false);
+  const [pdfPaper, setPdfPaper] = useState<KhoGiay>('A4');
+  const [pdfScale, setPdfScale] = useState<TiLeIn>(0.25);
+  const [pdfBusy, setPdfBusy] = useState(false);
+  const [pdfMessage, setPdfMessage] = useState('');
+  const pdfPlan = useMemo(() => keHoachChiaTo(pdfPaper, pdfScale), [pdfPaper, pdfScale]);
   const [branchRootId, setBranchRootId] = useState<string>('');
   const [oneGenDoi, setOneGenDoi] = useState<number>(6);
   const [calligraphyLeft, setCalligraphyLeft] = useState(
@@ -98,6 +111,7 @@ export function PrintModal({ open, onClose, members, settings, avatarUrls, isAdm
   const [editionsNote, setEditionsNote] = useState('');
   const [tabooQuery, setTabooQuery] = useState('');
   const [tabooSearched, setTabooSearched] = useState('');
+  const [hiddenListOpen, setHiddenListOpen] = useState(false);
   const previewRef = useRef<HTMLCanvasElement>(null);
   const renderToken = useRef(0);
 
@@ -112,11 +126,11 @@ export function PrintModal({ open, onClose, members, settings, avatarUrls, isAdm
 
   // Các tổ có thể làm gốc chi: người có con (không phải vợ), xếp theo đời rồi thứ tự.
   const branchRoots = useMemo(() => {
-    const hasKids = new Set(members.filter((m) => m.id_bo).map((m) => m.id_bo));
-    return members
+    const hasKids = new Set(printableMembers.filter((m) => m.id_bo).map((m) => m.id_bo));
+    return printableMembers
       .filter((m) => m.vai_tro !== 'vo_dau' && hasKids.has(m.id))
       .sort((a, b) => a.doi - b.doi || a.thu_tu - b.thu_tu);
-  }, [members]);
+  }, [printableMembers]);
 
   useEffect(() => {
     if (!open) return;
@@ -126,12 +140,12 @@ export function PrintModal({ open, onClose, members, settings, avatarUrls, isAdm
   }, [open, scopeKind, branchRootId, branchRoots]);
 
   const scopeCount = useMemo(
-    () => (open ? countScopeMembers(members, scope) : 0),
-    [open, members, scope],
+    () => (open ? countScopeMembers(printableMembers, scope) : 0),
+    [open, printableMembers, scope],
   );
   const planInfo = useMemo(
-    () => (open ? (printChoice === 'hard' ? hardPrintPlanInfo(members) : posterPlanInfo(members)) : ''),
-    [open, printChoice, members],
+    () => (open ? (printChoice === 'hard' ? hardPrintPlanInfo(printableMembers) : posterPlanInfo(printableMembers)) : ''),
+    [open, printChoice, printableMembers],
   );
   const choiceInfo = PRINT_CHOICES.find((c) => c.id === printChoice)!;
 
@@ -165,13 +179,13 @@ export function PrintModal({ open, onClose, members, settings, avatarUrls, isAdm
     setPreviewState({ kind: 'loading' });
     let cancelled = false;
     (printChoice === 'hard' ? renderHardPrintCanvas : renderPosterCanvas)(
-      filterMembersForScope(members, scope),
+      filterMembersForScope(printableMembers, scope),
       { targetWidth: 1200, calligraphyLeft, calligraphyRight , ten_ho: settings?.ten_ho, cau_doi_trai: settings?.cau_doi_trai, cau_doi_phai: settings?.cau_doi_phai },
     ).then((r) => ({
       canvas: r.canvas,
       width: r.canvas.width,
       height: r.canvas.height,
-      peopleCount: filterMembersForScope(members, scope).length,
+      peopleCount: filterMembersForScope(printableMembers, scope).length,
     }))
       .then((res) => {
         if (cancelled || token !== renderToken.current) return;
@@ -194,7 +208,7 @@ export function PrintModal({ open, onClose, members, settings, avatarUrls, isAdm
     return () => {
       cancelled = true;
     };
-  }, [open, scope, scopeKind, branchRootId, members, avatarUrls, calligraphyLeft, calligraphyRight, printChoice, settings?.ten_ho, settings?.cau_doi_trai, settings?.cau_doi_phai]);
+  }, [open, scope, scopeKind, branchRootId, printableMembers, avatarUrls, calligraphyLeft, calligraphyRight, printChoice]);
 
 
   // Anh Hán 16/12/2026: điện thoại và máy tính đều xuất khổ đầy đủ
@@ -228,11 +242,11 @@ export function PrintModal({ open, onClose, members, settings, avatarUrls, isAdm
     setDownloading(true);
     setDownloadMsg('');
     try {
-      // R8: số liệu sắp in phải khớp members tại lúc in; lệch thì chặn in.
-      const scopeMembers = filterMembersForScope(members, scope);
+      // R8: số liệu sắp in phải khớp printableMembers tại lúc in; lệch thì chặn in.
+      const scopeMembers = filterMembersForScope(printableMembers, scope);
       const scopeStats = computeDataStats(scopeMembers);
       const r8Issues = checkStatsConsistency(
-        members,
+        printableMembers,
         { total: scopeCount, alive: scopeStats.alive, dead: scopeStats.dead },
         scopeMembers,
       );
@@ -274,14 +288,43 @@ export function PrintModal({ open, onClose, members, settings, avatarUrls, isAdm
   };
 
 
+  // PDF in thử: chỉ đọc danh sách thành viên hiện có, không ghi Supabase.
+  const handleTestPdf = async () => {
+    setPdfBusy(true); setPdfMessage('');
+    let canvas: HTMLCanvasElement | null = null;
+    try {
+      const scopeMembers = filterMembersForScope(printableMembers, scope);
+      const stats = computeDataStats(scopeMembers);
+      const issues = checkStatsConsistency(printableMembers, { total: scopeCount, alive: stats.alive, dead: stats.dead }, scopeMembers);
+      if (issues.length) { setPdfMessage(`Chặn tạo PDF: ${issues.map((i) => i.message).join(' ')} Hãy tải lại trang.`); return; }
+      let blob: Blob | null = null, lastError: unknown, usedWidth = 0;
+      const render = printChoice === 'hard' ? renderHardPrintCanvas : renderPosterCanvas;
+      for (const targetWidth of KHO_VE_THU) {
+        try {
+          const rendered = await render(scopeMembers, { targetWidth, calligraphyLeft, calligraphyRight, ten_ho: settings?.ten_ho, cau_doi_trai: settings?.cau_doi_trai, cau_doi_phai: settings?.cau_doi_phai });
+          canvas = rendered.canvas;
+          if (!canvasCoNet(canvas)) throw new Error('Ảnh sơ đồ bị trắng ở kích thước này.');
+          blob = await taoPdfChiaTo(canvas, pdfPlan, (done, total) => setPdfMessage(`Đang tạo PDF: ${done}/${total} tờ…`));
+          usedWidth = canvas.width; break;
+        } catch (error) { lastError = error; }
+        finally { giaiPhongCanvas(canvas); canvas = null; }
+      }
+      if (!blob) throw lastError instanceof Error ? lastError : new Error('Không vẽ được sơ đồ để chia tờ.');
+      const fileName = `gia-pha-in-thu-${printChoice}-${pdfPaper}-${Math.round(pdfPlan.tiLe * 100)}.pdf`;
+      downloadBlob(blob, fileName);
+      setPdfMessage(`Đã tạo ${fileName}: ${pdfPlan.to.length} tờ ${pdfPaper}, ${formatMb(blob.size)}.${usedWidth < KHO_VE_THU[0] ? ' Máy đã tự giảm độ nét để tránh lỗi canvas.' : ''}`);
+    } catch (error) { setPdfMessage(`Không tạo được PDF: ${error instanceof Error ? error.message : 'lỗi không rõ.'}`); }
+    finally { giaiPhongCanvas(canvas); setPdfBusy(false); }
+  };
+
   // Mục 4: xuất bản cuối = JPEG đủ đời qua cổng xác nhận (lý do từng
   // người chưa xác nhận ghi vào nhật ký + exports trước khi tải ảnh).
   const handleFinalExport = async (reasons: FinalExportReason[]) => {
     const finalScope: PrintScope = { kind: 'all' };
-    const scopeMembers = filterMembersForScope(members, finalScope);
+    const scopeMembers = filterMembersForScope(printableMembers, finalScope);
     const scopeStats = computeDataStats(scopeMembers);
     const r8Issues = checkStatsConsistency(
-      members,
+      printableMembers,
       { total: scopeMembers.length, alive: scopeStats.alive, dead: scopeStats.dead },
       scopeMembers,
     );
@@ -309,14 +352,18 @@ export function PrintModal({ open, onClose, members, settings, avatarUrls, isAdm
     }
   };
 
+  const hiddenRows = useMemo(() => hiddenPrintRows(members), [members]);
   const tabooResults = useMemo(
-    () => (tabooSearched ? findNameMatches(members, tabooSearched) : []),
-    [tabooSearched, members],
+    () => (tabooSearched ? findNameMatches(printableMembers, tabooSearched) : []),
+    [tabooSearched, printableMembers],
   );
 
-  if (!open) return null;
+  if (!open && !phaKyOpen) return null;
 
   return (
+    <>
+      {phaKyOpen && <PhaKyBook members={printableMembers} tenHo={settings?.ten_ho} onClose={() => setPhaKyOpen(false)} />}
+      {!open ? null : (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3"
       onClick={onClose}
@@ -421,9 +468,53 @@ export function PrintModal({ open, onClose, members, settings, avatarUrls, isAdm
 
 
 
+
+
+
+
+          {/* Danh sách ẩn trong file in — giữ đúng mục của tác giả */}
+          <section className="rounded-2xl border border-amber-200 bg-amber-50/70 p-3">
+            <button
+              type="button"
+              onClick={() => setHiddenListOpen((v) => !v)}
+              aria-expanded={hiddenListOpen}
+              className="flex min-h-11 w-full items-center justify-between gap-3 text-left cursor-pointer"
+            >
+              <span className="flex items-center gap-2 font-bold text-stone-800">
+                <EyeOff className="w-4 h-4 text-red-800" />
+                Danh sách ẩn trên phả đồ và file in ({hiddenRows.length} người)
+              </span>
+              <ChevronDown className={`w-5 h-5 shrink-0 text-stone-600 transition ${hiddenListOpen ? 'rotate-180' : ''}`} />
+            </button>
+            {hiddenListOpen && (
+              <div className="mt-2">
+                <p className="text-sm text-stone-600 mb-2">
+                  Những người đã tắt hiển thị trên phả đồ và file in. Dữ liệu gốc vẫn được giữ nguyên.
+                </p>
+                {hiddenRows.length === 0 ? (
+                  <div className="text-sm text-stone-500">Chưa có ai ẩn trên phả đồ và file in.</div>
+                ) : (
+                  <ul className="space-y-2">
+                    {hiddenRows.map(({ member, relation, birthYear, deathYear, deathAnniversary }) => (
+                      <li key={member.id} className="rounded-xl bg-white border border-amber-100 px-3 py-2">
+                        <span className="block font-bold text-red-900 break-words">{member.ho_ten}</span>
+                        <span className="block text-sm text-stone-600">
+                          Đời {member.doi}{relation ? ` • ${relation}` : ''}
+                        </span>
+                        <span className="block text-sm text-stone-600">
+                          Năm sinh: {birthYear || '—'} • Năm mất: {deathYear || '—'} • Ngày giỗ: {deathAnniversary ? `${deathAnniversary} ÂL` : '—'}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+          </section>
+
           {isAdmin && onEditorNameChange && (
             <FinalExportSection
-              members={members}
+              members={printableMembers}
               buttonLabel="Xuất bản cuối (JPEG đủ đời)"
               editorName={editorName}
               onEditorNameChange={onEditorNameChange}
@@ -434,7 +525,7 @@ export function PrintModal({ open, onClose, members, settings, avatarUrls, isAdm
           {/* B2 — Lịch sử ấn bản */}
           <section>
             <h3 className="font-bold text-stone-800 mb-2 flex items-center gap-2">
-              <BookOpen className="w-4 h-4 text-red-800" /> 2. Lịch sử ấn bản (chu kỳ 5–10 năm)
+              <BookOpen className="w-4 h-4 text-red-800" /> 3. Lịch sử ấn bản (chu kỳ 5–10 năm)
             </h3>
             <p className="text-sm text-stone-600 mb-2">
               Mỗi lần tải ảnh sẽ lưu 1 ấn bản (ngày in + phạm vi + số người) để lần in sau
@@ -472,7 +563,7 @@ export function PrintModal({ open, onClose, members, settings, avatarUrls, isAdm
           {/* B3 — Tra cứu phạm húy */}
           <section>
             <h3 className="font-bold text-stone-800 mb-2 flex items-center gap-2">
-              <Search className="w-4 h-4 text-red-800" /> 3. Tra cứu phạm húy (đặt tên cho con)
+              <Search className="w-4 h-4 text-red-800" /> 4. Tra cứu phạm húy (đặt tên cho con)
             </h3>
             <p className="text-sm text-stone-600 mb-2">
               Nhập tên định đặt cho con — app kiểm tra tên gọi có trùng với bề trên nào
@@ -523,8 +614,66 @@ export function PrintModal({ open, onClose, members, settings, avatarUrls, isAdm
               </div>
             )}
           </section>
+
+
+          {/* Mục 5 — các kiểu in mới, giữ đúng vị trí và cách nhóm như tác giả. */}
+          <section className="kieu-in-moi">
+            <h3 className="font-bold text-stone-800 mb-1 flex items-center gap-2">
+              <BookOpen className="w-4 h-4 text-red-800" /> 5. Kiểu in mới (lựa chọn thêm)
+            </h3>
+            <p className="text-sm text-stone-600 mb-3">
+              Các kiểu in thêm, đứng riêng. Hai lựa chọn in 120×240 ở mục 1 giữ nguyên như cũ.
+            </p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <section className="rounded-xl border border-stone-200 bg-white p-3 flex flex-col">
+                <div className="font-bold text-sm text-stone-800">Phả ký theo đời (sách A4)</div>
+                <p className="text-xs text-stone-600 mt-1 flex-1">
+                  Cả gia phả thành sách khổ A4: bìa, mục lục, mỗi đời một trang. Mỗi người ghi năm sinh, năm mất,
+                  ngày giỗ âm, bố mẹ, vợ và các con; người thiếu thông tin có dòng “Còn thiếu”.
+                  Bấm xem và in để in giấy hoặc lưu PDF.
+                </p>
+                <button type="button" onClick={() => setPhaKyOpen(true)} className="mt-2 self-start px-4 py-2 rounded-xl bg-red-800 hover:bg-red-900 text-white text-sm font-bold cursor-pointer inline-flex items-center gap-2">
+                  <BookOpen className="w-4 h-4" /> Xem và in Phả ký
+                </button>
+              </section>
+
+              <section className="rounded-xl border border-stone-200 bg-white p-3 flex flex-col">
+                <div className="font-bold text-sm text-stone-800">PDF in thử ở nhà (giấy A4/A3)</div>
+                <p className="text-xs text-stone-600 mt-1">
+                  Cắt một bản 120×240 thành nhiều tờ để in máy in gia đình, ghép lại soát chữ trước khi ra tiệm.
+                  Mỗi tờ có lề máy in, nét đứt chỗ dán chồng 10mm và nhãn hàng, cột.
+                </p>
+                <div className="flex flex-wrap items-center gap-2 mt-2 text-sm">
+                  <label className="inline-flex items-center gap-1">
+                    Giấy
+                    <select value={pdfPaper} onChange={(e) => setPdfPaper(e.target.value as KhoGiay)} className="rounded-lg border border-stone-300 px-2 py-1">
+                      {(Object.keys(KHO_GIAY_MM) as KhoGiay[]).map((paper) => <option key={paper} value={paper}>{paper}</option>)}
+                    </select>
+                  </label>
+                  <label className="inline-flex items-center gap-1">
+                    Tỉ lệ
+                    <select value={pdfScale} onChange={(e) => setPdfScale(Number(e.target.value) as TiLeIn)} className="rounded-lg border border-stone-300 px-2 py-1">
+                      {TI_LE_IN.map((scale) => <option key={scale} value={scale}>{Math.round(scale * 100)}%</option>)}
+                    </select>
+                  </label>
+                </div>
+                <p className="text-sm text-stone-700 mt-2">
+                  Dự kiến: <b>{pdfPlan.to.length} tờ</b> ({pdfPlan.soHang} hàng × {pdfPlan.soCot} cột, giấy {pdfPlan.huong}).
+                  Sơ đồ: {choiceInfo.title}.
+                </p>
+                <button type="button" onClick={handleTestPdf} disabled={pdfBusy} className="mt-3 self-start px-4 py-2 rounded-xl border-2 border-red-800 text-red-800 hover:bg-red-50 disabled:opacity-50 text-sm font-bold cursor-pointer">
+                  {pdfBusy ? 'Đang tạo PDF…' : `Tải PDF in thử — ${pdfPaper} (${pdfPlan.to.length} tờ)`}
+                </button>
+                {pdfMessage && <p className="text-sm text-stone-700 mt-2">{pdfMessage}</p>}
+              </section>
+
+              <BanInVr6 members={printableMembers} settings={settings} scope={scope} calligraphyLeft={calligraphyLeft} calligraphyRight={calligraphyRight} />
+            </div>
+          </section>
         </div>
       </div>
     </div>
+      )}
+    </>
   );
 }
