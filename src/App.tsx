@@ -288,6 +288,10 @@ export function App() {
     try { window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}${hash}`); } catch { /* bỏ qua */ }
   };
 
+  const xoaHashNguoi = () => {
+    try { window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`); } catch { /* bỏ qua */ }
+  };
+
   const moXemTheoNhanh = (id: string) => {
     setSelectedMemberId(null);
     setTheoNhanhId(id);
@@ -1556,9 +1560,10 @@ t32+/gXo9xNNWtRV2438vyBx7LNb+WfQPz1t4Z/OHHbsAAAAAElFTkSuQmCC
           startId={theoNhanhId}
           avatarUrls={store.avatarUrls}
           toiLaAiId={toiLaAiId}
-          onDong={() => setTheoNhanhId(null)}
+          onDong={() => { setTheoNhanhId(null); xoaHashNguoi(); }}
           onVeCay={(id) => {
             setTheoNhanhId(null);
+            xoaHashNguoi();
             setFocusedRootId(null);
             setSelectedMemberId(null);
             setActiveTab('ORG_CHART');
