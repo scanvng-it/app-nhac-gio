@@ -245,6 +245,37 @@ export function compareSiblings(a: Member, b: Member): number {
   return da - db || a.thu_tu - b.thu_tu || a.id.localeCompare(b.id);
 }
 
+/**
+ * Bộ so sánh anh chị em dùng chung như Gia Phả Họ Lê Production.
+ * Trong cùng một gia đình, giữ đúng thứ tự thu_tu; ngoài gia đình,
+ * dùng quy tắc so sánh chung và đẩy con dâu chưa rõ chồng xuống cuối.
+ */
+export function siblingComparator(members: Member[]): (a: Member, b: Member) => number {
+  const position = new Map<string, number>();
+  const kidsByFather = new Map<string, Member[]>();
+  for (const m of members) {
+    const fatherId = String(m.id_bo || '').trim();
+    if (!fatherId) continue;
+    const list = kidsByFather.get(fatherId) ?? [];
+    list.push(m);
+    kidsByFather.set(fatherId, list);
+  }
+  for (const kids of kidsByFather.values()) {
+    [...kids]
+      .sort((a, b) => (a.thu_tu || 999) - (b.thu_tu || 999) || a.id.localeCompare(b.id))
+      .forEach((m, i) => position.set(m.id, i));
+  }
+  return (a, b) => {
+    const fatherA = String(a.id_bo || '').trim();
+    if (fatherA && fatherA === String(b.id_bo || '').trim()) {
+      const pa = position.get(a.id);
+      const pb = position.get(b.id);
+      if (pa !== undefined && pb !== undefined && pa !== pb) return pa - pb;
+    }
+    return compareSiblings(a, b);
+  };
+}
+
 /** Con thuộc dãy thứ tự anh chị em (suất đinh/con gái nối theo id_bo). */
 function isNumberedChild(m: Member): boolean {
   return (m.vai_tro === 'xuat_dinh' || m.vai_tro === 'con_gai') && Boolean(String(m.id_bo || '').trim());
@@ -414,7 +445,7 @@ export function computeEldestSonIds(members: Member[]): {
   for (const kids of kidsByFather.values()) {
     const sons = kids
       .filter((k) => k.gioi_tinh === 'Nam')
-      .sort((a, b) => (a.thu_tu || 99) - (b.thu_tu || 99));
+      .sort(siblingComparator(members));
     if (sons.length > 0) eldestSonIds.add(sons[0].id);
   }
   const directGrandsonIds = new Set<string>();
@@ -819,13 +850,14 @@ export function getFamilyRelations(members: Member[], memberId: string): FamilyR
   }
   // Con của một người: suất đinh/con_gai theo bố/mẹ (cây vẫn nhóm theo bố);
   // vợ/con dâu theo id_me (các con đã gán mẹ là người này).
+  const bySiblingOrder = siblingComparator(members);
   const children = members
     .filter((m) => (member.vai_tro === 'vo_dau' ? m.id_me === member.id : m.id_bo === member.id))
-    .sort((a, b) => (a.thu_tu ?? 999) - (b.thu_tu ?? 999));
+    .sort(bySiblingOrder);
   const siblings = parentLink
     ? members
         .filter((m) => m.id !== member.id && m.id_bo === parentLink.id)
-        .sort(compareSiblings)
+        .sort(bySiblingOrder)
     : [];
   const daughters = children.filter((c) => c.vai_tro === 'con_gai');
   return { father, mother, parentLink, fatherWives, spouse, children, siblings, daughters };
