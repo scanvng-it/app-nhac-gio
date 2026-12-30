@@ -1701,6 +1701,7 @@ t32+/gXo9xNNWtRV2438vyBx7LNb+WfQPz1t4Z/OHHbsAAAAAElFTkSuQmCC
         onClose={() => setSelectedMemberId(null)}
         onNavigateToMember={(m) => jumpAndFocusMember(m, true)}
         onFocusSubtree={(id) => setFocusedRootId(id)}
+        phanThem={(member) => ({ nut: <NutXemCayTrongChiTiet member={member} onXemTheoNhanh={moXemTheoNhanh} onSaoChepLink={saoChepLinkNguoi} /> })}
         onOpenProposalModal={(member, mode = 'edit') =>
           setProposalState({ open: true, member, mode })
         }
