@@ -13,9 +13,8 @@ import { ArrowLeft, ChevronDown, ChevronUp, Info, Link2, Network, X } from 'luci
 import type { Member } from '../../types/genealogy';
 import { calculateVietnameseKinship, chiNam } from '../../utils/genealogyRules';
 import { groupChildrenForMerge } from '../../utils/treeLayout';
-import { CON_GAI_MOT_O_ONLINE } from './xemCay';
 import { roleColors } from '../../utils/roleColors';
-import { conCua, dongTrucHe, nguoiDungO, soConChau, voCua } from './xemCay';
+import { CON_GAI_MOT_O_ONLINE, conCua, dongTrucHe, nguoiDungO, soConChau, voCua } from './xemCay';
 
 interface Props {
   /** Người trên cây (đã lọc ẩn) — dùng để vẽ. */
