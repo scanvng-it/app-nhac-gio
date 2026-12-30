@@ -1629,6 +1629,14 @@ t32+/gXo9xNNWtRV2438vyBx7LNb+WfQPz1t4Z/OHHbsAAAAAElFTkSuQmCC
           setKinshipInitialMember(member);
           setKinshipModalOpen(true);
         }}
+        onShowSelfRelationshipPath={(a, b) => {
+          setRelationshipPathIds([a, b]);
+          setSelectedMemberId(null);
+          setFocusedRootId(null);
+          setActiveTab('ORG_CHART');
+          setHighlightedMemberId(b);
+          setFocusRequest({ memberId: b, nonce: Date.now() });
+        }}
       />
 
       {store.role === 'admin' && (
