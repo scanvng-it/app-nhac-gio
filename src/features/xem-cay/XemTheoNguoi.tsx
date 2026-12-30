@@ -13,6 +13,7 @@ import { ArrowLeft, ChevronDown, ChevronUp, Info, Link2, Network, X } from 'luci
 import type { Member } from '../../types/genealogy';
 import { calculateVietnameseKinship, chiNam } from '../../utils/genealogyRules';
 import { groupChildrenForMerge } from '../../utils/treeLayout';
+import { CON_GAI_MOT_O_ONLINE } from './xemCay';
 import { roleColors } from '../../utils/roleColors';
 import { conCua, dongTrucHe, nguoiDungO, soConChau, voCua } from './xemCay';
 
@@ -77,7 +78,7 @@ export function XemTheoNguoi({
   const con = useMemo(() => (top ? conCua(members, top.id, allMembers) : []), [members, top, allMembers]);
   const vo = useMemo(() => (top && top.gioi_tinh !== 'Nu' ? voCua(members, top.id) : []), [members, top]);
   const coCon = (id: string) => conCua(members, id, allMembers).length > 0;
-  const nhomCon = useMemo(() => groupChildrenForMerge(con, coCon), [con, members, allMembers]); // eslint-disable-line react-hooks/exhaustive-deps
+  const nhomCon = useMemo(() => groupChildrenForMerge(con, coCon, CON_GAI_MOT_O_ONLINE), [con, members, allMembers]); // eslint-disable-line react-hooks/exhaustive-deps
   const nhomHien = hienHet ? nhomCon : nhomCon.slice(0, SO_CON_HIEN);
   const toi = toiLaAiId ? allMembers.find((m) => m.id === toiLaAiId) ?? null : null;
   const xungHo = toi && top && toi.id !== top.id ? calculateVietnameseKinship(toi, top, allMembers) : null;
