@@ -205,6 +205,7 @@ export function treeLeftToRightOrder(
 export function groupChildrenForMerge(
   kids: Member[],
   hasChildren: (id: string) => boolean,
+  maxGroupSize = 3,
 ): Member[][] {
   const eligible = (m: Member) =>
     m.vai_tro === 'con_gai' && !hasChildren(m.id);
@@ -212,7 +213,7 @@ export function groupChildrenForMerge(
   for (let i = 0; i < kids.length; i++) {
     if (eligible(kids[i])) {
       const grp = [kids[i]];
-      while (grp.length < 3 && i + grp.length < kids.length && eligible(kids[i + grp.length])) {
+      while (grp.length < maxGroupSize && i + grp.length < kids.length && eligible(kids[i + grp.length])) {
         grp.push(kids[i + grp.length]);
       }
       if (grp.length >= 2) {
