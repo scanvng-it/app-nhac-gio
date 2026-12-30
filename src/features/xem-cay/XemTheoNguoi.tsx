@@ -14,7 +14,7 @@ import type { Member } from '../../types/genealogy';
 import { calculateVietnameseKinship, chiNam } from '../../utils/genealogyRules';
 import { groupChildrenForMerge } from '../../utils/treeLayout';
 import { roleColors } from '../../utils/roleColors';
-import { CON_GAI_MOT_O_ONLINE, conCua, dongTrucHe, nguoiDungO, soConChau, voCua } from './xemCay';
+import { conCua, dongTrucHe, nguoiDungO, soConChau, voCua } from './xemCay';
 
 interface Props {
   /** Người trên cây (đã lọc ẩn) — dùng để vẽ. */
@@ -77,7 +77,7 @@ export function XemTheoNguoi({
   const con = useMemo(() => (top ? conCua(members, top.id, allMembers) : []), [members, top, allMembers]);
   const vo = useMemo(() => (top && top.gioi_tinh !== 'Nu' ? voCua(members, top.id) : []), [members, top]);
   const coCon = (id: string) => conCua(members, id, allMembers).length > 0;
-  const nhomCon = useMemo(() => groupChildrenForMerge(con, coCon, CON_GAI_MOT_O_ONLINE), [con, members, allMembers]); // eslint-disable-line react-hooks/exhaustive-deps
+  const nhomCon = useMemo(() => groupChildrenForMerge(con, coCon), [con, members, allMembers]); // eslint-disable-line react-hooks/exhaustive-deps
   const nhomHien = hienHet ? nhomCon : nhomCon.slice(0, SO_CON_HIEN);
   const toi = toiLaAiId ? allMembers.find((m) => m.id === toiLaAiId) ?? null : null;
   const xungHo = toi && top && toi.id !== top.id ? calculateVietnameseKinship(toi, top, allMembers) : null;
@@ -342,7 +342,7 @@ export function XemTheoNguoi({
                         </button>
                         {chau.length > 0 && (
                           <div className="mt-2 w-full border-t border-dashed border-stone-200 pt-2 flex flex-wrap justify-center gap-x-1.5 gap-y-2">
-                            {groupChildrenForMerge(chau.slice(0, SO_CHAU_HIEN), coCon, CON_GAI_MOT_O_ONLINE).map((nhomG) => nhomG.length > 1 ? (
+                            {groupChildrenForMerge(chau.slice(0, SO_CHAU_HIEN), coCon).map((nhomG) => nhomG.length > 1 ? (
                               <div key={nhomG[0].id} className="w-[4.5rem] flex flex-col items-center rounded-lg bg-sky-50 border border-sky-700 px-1 py-1">
                                 <span className="text-[10px] font-bold text-sky-800">{nhomG.length} con gái</span>
                                 {nhomG.map((d) => (
