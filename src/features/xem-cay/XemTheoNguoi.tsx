@@ -143,7 +143,7 @@ export function XemTheoNguoi({
 
   if (typeof document === 'undefined') return null;
   return createPortal(
-    <div className="xem-theo-nguoi fixed inset-0 z-30 bg-stone-100 flex flex-col" role="dialog" aria-label="Xem theo nhánh">
+    <div className="xem-theo-nguoi fixed inset-0 z-[80] bg-stone-100 flex flex-col" role="dialog" aria-label="Xem theo nhánh">
       <div className="shrink-0 bg-white border-b border-stone-200 shadow-sm">
         <div className="flex items-center gap-2 px-3 py-2">
           <button
