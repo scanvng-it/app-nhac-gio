@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import { X, Users, Calendar, MapPin, Phone, ShieldCheck, Cake, Heart, Info, AlertTriangle, Clock, GitBranch, Pencil, UserPlus, HeartHandshake, Facebook, Link2 } from 'lucide-react';
 import type { Member, MemberChange, MemberMedia, MemberStory, MemberStoryProposal, PendingRequest, UserRole } from '../types/genealogy';
-import { ToiLaAiTrongChiTiet } from '../features/xem-cay/ToiLaAiTrongChiTiet';
+import { ToiLaAiTrongChiTiet } from '../features/xem-cay/PhanThemXemCay';
 import { MemberMediaSections } from './MemberMediaSections';
 import { MoPhanSection } from './MoPhanSection';
 import { HelpButton } from './HuongDan';
@@ -62,6 +62,8 @@ interface Props {
   onTogglePrintVisibility?: (member: Member, visible: boolean) => Promise<void>;
   onOpenKinshipFromMember: (member: Member) => void;
   onShowSelfRelationshipPath: (aId: string, bId: string) => void;
+  toiLaAiId: string | null;
+  onSetToiLaAi: (id: string | null) => void;
   /** Nhật ký sửa: đọc lịch sử của người này + Admin khôi phục giá trị cũ. */
   fetchMemberChanges?: (memberId: string) => Promise<MemberChangesResult>;
   onRestoreChange?: (member: Member, change: MemberChange) => Promise<void>;
@@ -108,6 +110,8 @@ export function MemberDetailDrawer({
   onOpenDirectAdminEdit,
   onOpenKinshipFromMember,
   onShowSelfRelationshipPath,
+  toiLaAiId,
+  onSetToiLaAi,
   onTogglePrintVisibility,
   fetchMemberChanges,
   onRestoreChange,
@@ -345,7 +349,7 @@ export function MemberDetailDrawer({
 
         <div data-vung="giua" className="flex-1 min-h-0 overflow-y-auto overscroll-contain" onScroll={handleProfileScroll}>
         <div className="p-5 space-y-5 text-sm">
-          <ToiLaAiTrongChiTiet member={member} allMembers={allMembers} onXemDuongNoi={onShowSelfRelationshipPath} />
+          <ToiLaAiTrongChiTiet member={member} allMembers={allMembers} toiLaAiId={toiLaAiId} onSetToiLaAi={onSetToiLaAi} onXemDuongNoi={onShowSelfRelationshipPath} />
           {memberPendingCount > 0 && (
             <div className="rounded-xl border border-amber-300 bg-amber-50 p-3">
               <div className="flex items-center gap-1.5 font-bold text-amber-900">
