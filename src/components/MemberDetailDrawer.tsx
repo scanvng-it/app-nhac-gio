@@ -62,6 +62,8 @@ interface Props {
   onTogglePrintVisibility?: (member: Member, visible: boolean) => Promise<void>;
   onOpenKinshipFromMember: (member: Member) => void;
   onShowSelfRelationshipPath: (aId: string, bId: string) => void;
+  onViewByBranch: (memberId: string) => void;
+  onCopyMemberLink: (memberId: string) => void;
   toiLaAiId: string | null;
   onSetToiLaAi: (id: string | null) => void;
   /** Nhật ký sửa: đọc lịch sử của người này + Admin khôi phục giá trị cũ. */
@@ -110,6 +112,8 @@ export function MemberDetailDrawer({
   onOpenDirectAdminEdit,
   onOpenKinshipFromMember,
   onShowSelfRelationshipPath,
+  onViewByBranch,
+  onCopyMemberLink,
   toiLaAiId,
   onSetToiLaAi,
   onTogglePrintVisibility,
@@ -976,6 +980,20 @@ export function MemberDetailDrawer({
               }}
             >
               <GitBranch className="w-3.5 h-3.5" /> Xem riêng nhánh
+            </button>
+            <button
+              type="button"
+              className="px-2.5 py-1.5 rounded-xl bg-white border border-stone-300 hover:bg-stone-50 text-sm font-bold flex items-center gap-1 cursor-pointer"
+              onClick={() => onViewByBranch(member.id)}
+            >
+              <GitBranch className="w-3.5 h-3.5" /> Xem theo nhánh
+            </button>
+            <button
+              type="button"
+              className="px-2.5 py-1.5 rounded-xl bg-white border border-stone-300 hover:bg-stone-50 text-sm font-bold flex items-center gap-1 cursor-pointer"
+              onClick={() => onCopyMemberLink(member.id)}
+            >
+              <Link2 className="w-3.5 h-3.5" /> Sao chép link
             </button>
           </div>
           )}
