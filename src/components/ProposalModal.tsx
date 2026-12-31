@@ -98,6 +98,7 @@ const EDITABLE_PROFILE_FIELDS: CsvColumnKey[] = [
   'biet_danh',
   'trang_thai',
   'nam_sinh',
+  'ngay_sinh_day_du',
   'ngay_mat',
   'ngay_gio_am',
   'thong_tin_chong',
@@ -1111,7 +1112,7 @@ export const ProposalModal: React.FC<ProposalModalProps> = ({
                         />
                       ) : (
                         <input
-                          type="text"
+                          type={col === 'ngay_sinh_day_du' ? 'date' : 'text'}
                           value={String(draft[col] ?? '')}
                           onChange={(e) =>
                             setDraft((prev) => ({
