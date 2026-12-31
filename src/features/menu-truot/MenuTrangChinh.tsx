@@ -38,7 +38,7 @@ export function MenuTrangChinh({ role, onSelect }: { role: Role; onSelect: (id: 
     return () => window.removeEventListener('keydown', key);
   }, [open]);
   const groups = role === 'admin'
-    ? [{ name: 'Màn hình quản trị', items: ADMIN.slice(0, 3) }, { name: 'Chức năng gia phả', items: COMMON }, { name: 'Quản trị dữ liệu', items: ADMIN.slice(3) }]
+    ? [{ name: 'Màn hình quản trị', items: ADMIN.slice(0, 2) }, { name: 'Chức năng gia phả', items: COMMON }, { name: 'Quản trị dữ liệu', items: ADMIN.slice(2) }]
     : [{ name: 'Chức năng gia phả', items: COMMON }, { name: 'Tài khoản', items: [{ id: 'account', title: 'Đăng nhập / tài khoản', detail: 'Đổi vai trò hoặc đăng xuất' }] }];
   return <>
     <button type="button" data-nut-menu aria-label="Mở menu chức năng" aria-expanded={open}
