@@ -1,5 +1,6 @@
 import { MenuTrangChinh } from './features/menu-truot/MenuTrangChinh';
 import { SharedAnniversaryModal, type SharedLunarAnniversary } from './components/SharedAnniversaryModal';
+import { GreetingWeather } from './components/GreetingWeather';
 import { supabase } from './lib/supabase';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
@@ -799,6 +800,23 @@ export function App() {
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           {/* Brand Title & Realtime Indicator */}
           <div className="flex items-center gap-2.5 min-w-0">
+            <MenuTrangChinh role={store.role === 'admin' ? 'admin' : 'member'} onSelect={(id) => {
+              if (id === 'tree') setActiveTab('ORG_CHART');
+              else if (id === 'editor') setActiveTab('ADMIN_EDITOR');
+              else if (id === 'filter') setShowFilterBar(v => !v);
+              else if (id === 'calendar') setLunarModalOpen(true);
+              else if (id === 'stats') setStatsModalOpen(true);
+              else if (id === 'kinship') { setKinshipInitialMember(selectedMember); setKinshipModalOpen(true); }
+              else if (id === 'print') setPrintModalOpen(true);
+              else if (id === 'backup') setBackupModalOpen(true);
+              else if (id === 'password') { setApprovalInitialTab('PASSWORDS'); setApprovalModalOpen(true); }
+              else if (id === 'history') setChangeHistoryModalOpen(true);
+              else if (id === 'guide') setGuideOpen(true);
+              else if (id === 'pwa') setPwaModalOpen(true);
+              else if (id === 'account') setLoginModalOpen(true);
+              else if (id === 'shared-anniversary') setSharedAnniversaryOpen(true);
+            }} />
+            <GreetingWeather editorName={store.editorName} />
             <div className="flex flex-col items-center gap-1 shrink-0">
               <img
                 src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEgAAABLCAMAAADkpzHbAAABCGlDQ1BJQ0Mg
@@ -1010,21 +1028,7 @@ t32+/gXo9xNNWtRV2438vyBx7LNb+WfQPz1t4Z/OHHbsAAAAAElFTkSuQmCC
               headerCollapsed ? 'hidden' : ''
             }`}
           >
-            <MenuTrangChinh role={store.role === 'admin' ? 'admin' : 'member'} onSelect={(id) => {
-              if (id === 'tree') setActiveTab('ORG_CHART');
-              else if (id === 'editor') setActiveTab('ADMIN_EDITOR');
-              else if (id === 'filter') setShowFilterBar(v => !v);
-              else if (id === 'calendar') setLunarModalOpen(true);
-              else if (id === 'stats') setStatsModalOpen(true);
-              else if (id === 'kinship') { setKinshipInitialMember(selectedMember); setKinshipModalOpen(true); }
-              else if (id === 'print') setPrintModalOpen(true);
-              else if (id === 'backup') setBackupModalOpen(true);
-              else if (id === 'password') { setApprovalInitialTab('PASSWORDS'); setApprovalModalOpen(true); }
-              else if (id === 'history') setChangeHistoryModalOpen(true);
-              else if (id === 'guide') setGuideOpen(true);
-              else if (id === 'pwa') setPwaModalOpen(true);
-              else if (id === 'account') setLoginModalOpen(true);
-            }} />
+
 
             {/* Filter Toggle */}
             <button
