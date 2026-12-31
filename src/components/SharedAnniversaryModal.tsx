@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CalendarPlus, Plus, Save, Trash2, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 
@@ -75,8 +75,12 @@ export function SharedAnniversaryModal({ open, isAdmin, editorName, onClose, onC
     if (name === null) return;
     const description = window.prompt('Ghi chú:', row.description);
     if (description === null) return;
+    const parsedDay = Number(day), parsedMonth = Number(month);
+    if (!Number.isInteger(parsedDay) || parsedDay < 1 || parsedDay > 30 || !Number.isInteger(parsedMonth) || parsedMonth < 1 || parsedMonth > 12 || !name.trim()) {
+      setError('Tên hiển thị không được để trống; ngày phải từ 1–30 và tháng từ 1–12.'); return;
+    }
     const { error: e } = await supabase.from('shared_lunar_anniversaries').update({
-      lunar_day: Number(day), lunar_month: Number(month), display_name: name.trim(), description: description.trim(),
+      lunar_day: parsedDay, lunar_month: parsedMonth, display_name: name.trim(), description: description.trim(), updated_at: new Date().toISOString(),
     }).eq('id', row.id);
     if (e) setError(e.message); else { await load(); onChanged?.(); }
   };
