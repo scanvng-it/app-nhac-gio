@@ -792,8 +792,10 @@ export function App() {
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           {/* Brand Title & Realtime Indicator */}
           <div className="flex items-center gap-2.5 min-w-0">
-            <MenuTrangChinh role={store.role === 'admin' ? 'admin' : 'member'} onSelect={(id) => {
+            <div className="flex w-full sm:w-auto min-w-0 items-center gap-3">
+              <MenuTrangChinh role={store.role === 'admin' ? 'admin' : 'member'} onSelect={(id) => {
               if (id === 'tree') setActiveTab('ORG_CHART');
+              else if (id === 'confirmations') setConfirmationListOpen(true);
               else if (id === 'editor') setActiveTab('ADMIN_EDITOR');
               else if (id === 'filter') setShowFilterBar(v => !v);
               else if (id === 'calendar') setLunarModalOpen(true);
@@ -808,7 +810,10 @@ export function App() {
               else if (id === 'account') setLoginModalOpen(true);
               else if (id === 'shared-anniversary') setSharedAnniversaryOpen(true);
             }} />
-            <GreetingWeather editorName={store.editorName} />
+              <div className="min-w-0 flex-1">
+                <GreetingWeather editorName={store.editorName} />
+              </div>
+            </div>
             <div className="flex flex-col items-center gap-1 shrink-0">
               <img
                 src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEgAAABLCAMAAADkpzHbAAABCGlDQ1BJQ0Mg
@@ -962,19 +967,6 @@ t32+/gXo9xNNWtRV2438vyBx7LNb+WfQPz1t4Z/OHHbsAAAAAElFTkSuQmCC
             className="flex flex-wrap items-center gap-1.5 order-2 lg:order-4"
           >
 
-
-            {/* Lệnh 016: Xác nhận X / tổng — mọi người đã đăng nhập */}
-            <button
-              type="button"
-              onClick={() => setConfirmationListOpen(true)}
-              className="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold inline-flex items-center gap-1 transition cursor-pointer"
-              title="Danh sách đã xác nhận / chưa xác nhận"
-            >
-              <ShieldCheck className="w-3.5 h-3.5" />
-              <span>
-                Xác nhận: {store.members.filter((m) => m.xac_nhan === 'da_xac_nhan').length} / {store.members.length}
-              </span>
-            </button>
 
             {/* Thành viên: nút Đề xuất luôn nằm trên màn hình chính. */}
             {store.role === 'member' && (
