@@ -30,10 +30,34 @@ const ICONS: Record<string, React.ComponentType<{className?: string}>> = {
   kinship: Users, print: Printer, backup: Database,
   password: KeyRound, history: History, guide: HelpCircle, pwa: Smartphone, 'shared-anniversary': CalendarPlus, confirmations: ShieldCheck,
 };
-export function MenuTrangChinh({ role, onSelect, avatarUrl, memberName, confirmationCount, memberTotal, onUploadAvatar }: { role: Role; onSelect: (id: string) => void; avatarUrl?: string; memberName?: string; confirmationCount: number; memberTotal: number; onUploadAvatar?: (file: File) => void }) {
+export function MenuTrangChinh({ role, onSelect, memberName, confirmationCount, memberTotal }: { role: Role; onSelect: (id: string) => void; memberName?: string; confirmationCount: number; memberTotal: number }) {
   const [open, setOpen] = useState(false);
+  const avatarStorageKey = `app_nhac_gio_menu_avatar_v1_${role}`;
+  const [menuAvatar, setMenuAvatar] = useState<string>(() => {
+    try { return localStorage.getItem(avatarStorageKey) || ''; } catch { return ''; }
+  });
   const panel = useRef<HTMLDivElement>(null);
   const avatarInput = useRef<HTMLInputElement>(null);
+  const handleAvatarChange = (file?: File) => {
+    if (!file) return;
+    if (!file.type.startsWith('image/')) return;
+    if (file.size > 2 * 1024 * 1024) {
+      window.alert('Ảnh menu vui lòng chọn file không quá 2 MB.');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const value = typeof reader.result === 'string' ? reader.result : '';
+      if (!value) return;
+      try {
+        localStorage.setItem(avatarStorageKey, value);
+        setMenuAvatar(value);
+      } catch {
+        window.alert('Không lưu được ảnh trên thiết bị. Vui lòng chọn ảnh nhỏ hơn.');
+      }
+    };
+    reader.readAsDataURL(file);
+  };
   useEffect(() => {
     if (!open) return;
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
@@ -63,11 +87,11 @@ export function MenuTrangChinh({ role, onSelect, avatarUrl, memberName, confirma
           </div>
           <div className="mt-3 flex flex-col items-center gap-1.5">
             <button type="button" onClick={() => avatarInput.current?.click()} className="flex flex-col items-center gap-1.5" aria-label="Tải ảnh đại diện lên">
-              {avatarUrl ? <img src={avatarUrl} alt="Ảnh đại diện" className="h-20 w-20 rounded-full object-cover border-4 border-amber-300 shadow-lg" /> : <span className="h-20 w-20 rounded-full border-4 border-amber-300 bg-white/15 flex items-center justify-center text-3xl font-bold">{(memberName || (role === 'admin' ? 'A' : 'T')).trim().charAt(0).toLocaleUpperCase('vi')}</span>}
+              {menuAvatar ? <img src={menuAvatar} alt="Ảnh đại diện" className="h-20 w-20 rounded-full object-cover border-4 border-amber-300 shadow-lg" /> : <span className="h-20 w-20 rounded-full border-4 border-amber-300 bg-white/15 flex items-center justify-center text-3xl font-bold">{(memberName || (role === 'admin' ? 'A' : 'T')).trim().charAt(0).toLocaleUpperCase('vi')}</span>}
               <span className="rounded-full bg-amber-300 px-4 py-1 text-xs font-black tracking-widest text-red-950">{role === 'admin' ? 'ADMIN' : 'THÀNH VIÊN'}</span>
-              <span className="text-[10px] text-amber-100/80">{memberName || 'Chọn ảnh đại diện'}</span>
+              <span className="text-[10px] text-amber-100/80">{memberName ? `Người sửa: ${memberName}` : 'Chưa có tên người sửa'}</span>
             </button>
-            <input ref={avatarInput} type="file" accept="image/*" className="hidden" onChange={e => { const file=e.target.files?.[0]; if(file) onUploadAvatar?.(file); e.currentTarget.value=''; }} />
+            <input ref={avatarInput} type="file" accept="image/*" className="hidden" onChange={e => { handleAvatarChange(e.target.files?.[0]); e.currentTarget.value=''; }} />
             <div className="text-xs font-semibold text-amber-100">Xác nhận: {confirmationCount} / {memberTotal}</div>
           </div>
         </div>
