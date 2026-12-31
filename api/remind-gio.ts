@@ -25,6 +25,8 @@ interface MemberRow {
   ho_ten: string;
   doi: number;
   ngay_gio_am: string;
+  shared?: boolean;
+  description?: string;
 }
 
 function json(body: unknown, status = 200): Response {
@@ -101,6 +103,29 @@ export async function GET(req: Request): Promise<Response> {
     return json({ error: 'khong-doc-duoc-members' }, 502);
   }
 
+  // Ngày giỗ chung được lưu riêng, nhưng đi qua đúng luồng nhắc email hiện có.
+  try {
+    const res = await fetch(
+      `${supabaseUrl}/rest/v1/shared_lunar_anniversaries?select=id,display_name,description,lunar_day,lunar_month&order=lunar_month.asc,lunar_day.asc`,
+      { headers },
+    );
+    if (res.ok) {
+      const shared = (await res.json()) as Array<{ id: string; display_name: string; description?: string; lunar_day: number; lunar_month: number }>;
+      members.push(...shared.map((row) => ({
+        id: `shared:${row.id}`,
+        ho_ten: row.display_name,
+        doi: 0,
+        ngay_gio_am: `${row.lunar_day}/${row.lunar_month}`,
+        shared: true,
+        description: row.description || '',
+      })));
+    } else {
+      console.warn('remind-gio: không đọc được shared_lunar_anniversaries', res.status);
+    }
+  } catch (error) {
+    console.warn('remind-gio: lỗi đọc ngày giỗ chung', error);
+  }
+
   // Hôm nay theo giờ Việt Nam (máy chủ máy chủ triển khai chạy UTC).
   const nowVn = new Date(Date.now() + 7 * 60 * 60 * 1000);
   const todayVn = new Date(nowVn.getUTCFullYear(), nowVn.getUTCMonth(), nowVn.getUTCDate());
@@ -115,7 +140,9 @@ export async function GET(req: Request): Promise<Response> {
     const solar = `${item.solarDate.getDate()}/${item.solarDate.getMonth() + 1}/${item.solarDate.getFullYear()}`;
     const when =
       item.daysLeft === 0 ? 'hôm nay' : item.daysLeft === 1 ? 'ngày mai' : `còn ${item.daysLeft} ngày`;
-    return `- ${item.member.ho_ten} (Đời ${item.member.doi}): giỗ ${item.lunarText} Âm lịch, tức ${solar} Dương lịch (${when}).`;
+    return item.member.shared
+      ? `- ${item.member.ho_ten} (Giỗ chung tổ tiên)${item.member.description ? `: ${item.member.description}` : ''}: giỗ ${item.lunarText} Âm lịch, tức ${solar} Dương lịch (${when}).`
+      : `- ${item.member.ho_ten} (Đời ${item.member.doi}): giỗ ${item.lunarText} Âm lịch, tức ${solar} Dương lịch (${when}).`;
   });
   const subject = `Nhắc giỗ dòng tộc: ${due.length} ngày giỗ sắp tới`;
   const text = [
