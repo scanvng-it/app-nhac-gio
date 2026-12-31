@@ -4,26 +4,18 @@ import { GreetingWeather } from './components/GreetingWeather';
 import { supabase } from './lib/supabase';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  BarChart3,
   Bell,
   Calendar,
   ChevronDown,
   ChevronUp,
-  Database,
   Filter,
-  FolderTree,
-  History,
   KeyRound,
   MapPin,
-  Printer,
   Search,
   Send,
   ShieldCheck,
-  Smartphone,
-  Users,
   Wifi,
   WifiOff,
-  Wrench,
   X,
   HelpCircle,
 } from 'lucide-react';
