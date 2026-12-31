@@ -28,9 +28,10 @@ const ICONS: Record<string, React.ComponentType<{className?: string}>> = {
   kinship: Users, print: Printer, backup: Database,
   password: KeyRound, history: History, guide: HelpCircle, pwa: Smartphone, 'shared-anniversary': CalendarPlus, confirmations: ShieldCheck,
 };
-export function MenuTrangChinh({ role, onSelect }: { role: Role; onSelect: (id: string) => void }) {
+export function MenuTrangChinh({ role, onSelect, avatarUrl, memberName, confirmationCount, memberTotal, onUploadAvatar }: { role: Role; onSelect: (id: string) => void; avatarUrl?: string; memberName?: string; confirmationCount: number; memberTotal: number; onUploadAvatar?: (file: File) => void }) {
   const [open, setOpen] = useState(false);
   const panel = useRef<HTMLDivElement>(null);
+  const avatarInput = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (!open) return;
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
