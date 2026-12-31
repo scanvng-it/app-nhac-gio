@@ -14,9 +14,11 @@ function greeting() {
   return 'Chào buổi tối!';
 }
 function condition(code: number): { icon: string; text: string } {
-  if (code === 0) return { icon: '☀️', text: 'Trời quang' };
-  if ([1, 2].includes(code)) return { icon: '🌤️', text: 'Ít mây' };
-  if (code === 3) return { icon: '☁️', text: 'Nhiều mây' };
+  const hour = new Date().getHours();
+  const isNight = hour >= 18 || hour < 6;
+  if (code === 0) return { icon: isNight ? '🌙' : '☀️', text: 'Trời quang' };
+  if ([1, 2].includes(code)) return { icon: isNight ? '☁️🌙' : '🌤️', text: 'Ít mây' };
+  if (code === 3) return { icon: isNight ? '☁️🌙' : '☁️', text: 'Nhiều mây' };
   if ([45, 48].includes(code)) return { icon: '🌫️', text: 'Có sương mù' };
   if ([51, 53, 55, 56, 57].includes(code)) return { icon: '🌦️', text: 'Mưa phùn' };
   if ([61, 63, 65, 66, 67, 80, 81, 82].includes(code)) return { icon: '🌧️', text: 'Có mưa' };
