@@ -52,7 +52,7 @@ export function GreetingWeather({ editorName }: { editorName: string }) {
     return () => { active = false; };
   }, []);
   const wx = weather ? condition(weather.code) : null;
-  return <div className="min-w-0 max-w-[210px] text-[10px] sm:text-[11px] leading-tight text-amber-100">
+  return <div className="w-full min-w-0 sm:max-w-[210px] text-[10px] sm:text-[11px] leading-tight text-amber-100">
     <div className="font-extrabold truncate">{hello} {editorName.trim() || 'Gia đình'}</div>
     <div className="mt-0.5 flex items-center gap-1 text-amber-200/90">
       <span>{wx?.icon ?? '🌤️'}</span>
