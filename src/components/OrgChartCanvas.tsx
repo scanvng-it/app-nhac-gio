@@ -1283,9 +1283,8 @@ const OrgMemberCard: React.FC<OrgMemberCardProps> = React.memo(
     onQuickFixDoi,
   }) => {
     const { member } = card;
-    // Con dâu chưa rõ chồng: vẫn ô gia đình kiểu con trai — khung/thanh đỏ,
-    // dòng trên đỏ "- CHƯA RÕ CHỒNG" (không phải người thật, không bấm được),
-    // con dâu chữ đen ở dưới như dòng vợ.
+    // Chồng bị ẩn hoặc chưa xác định: chỉ hiển thị người vợ/con dâu,
+    // không tạo dòng giả "- CHƯA RÕ CHỒNG".
     const standaloneDaughterInLaw = isStandaloneDaughterInLaw(member);
     const displayWives = standaloneDaughterInLaw ? [member, ...card.wives] : card.wives;
 
@@ -1294,7 +1293,7 @@ const OrgMemberCard: React.FC<OrgMemberCardProps> = React.memo(
     // - Đen (vo_dau): Vợ / Con dâu
     // - Xanh (con_gai): Con gái trong họ
     const roleTheme =
-      member.vai_tro === 'xuat_dinh' || standaloneDaughterInLaw
+      member.vai_tro === 'xuat_dinh'
         ? {
             border: 'border-red-700',
             bg: 'bg-gradient-to-b from-red-50 to-white',
