@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { CalendarPlus, Plus, Save, Trash2, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 
@@ -22,13 +22,13 @@ export function SharedAnniversaryModal({ open, isAdmin, editorName, onClose, onC
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  const load = async () => {
+  const load = useCallback(async () => {
     if (!supabase) return;
     const { data, error: e } = await supabase.from('shared_lunar_anniversaries').select('*').order('lunar_month').order('lunar_day');
     if (e) { setError(e.message); return; }
     setRows((data ?? []) as SharedLunarAnniversary[]);
   };
-  useEffect(() => { if (open) { setError(''); void load(); } }, [open]);
+  useEffect(() => { if (open) { setError(''); void load(); } }, [open, load]);
 
   if (!open) return null;
   const updateDraft = (index: number, patch: Partial<Draft>) =>
