@@ -1016,7 +1016,6 @@ t32+/gXo9xNNWtRV2438vyBx7LNb+WfQPz1t4Z/OHHbsAAAAAElFTkSuQmCC
             )}
 
             {store.role === 'member' && (
-              {/* Lệnh 013: nút Hướng dẫn (mọi vai trò) */}
               <button
                 type="button"
                 onClick={() => setGuideOpen(true)}
@@ -1030,7 +1029,6 @@ t32+/gXo9xNNWtRV2438vyBx7LNb+WfQPz1t4Z/OHHbsAAAAAElFTkSuQmCC
             )}
 
             {store.role === 'admin' && (
-              {/* Role Badge / Login Switcher */}
               <button
                 type="button"
                 onClick={() => setLoginModalOpen(true)}
