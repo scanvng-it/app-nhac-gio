@@ -462,6 +462,20 @@ export function App() {
     setShowFilteredResultsDrawer(false);
   };
 
+  const [sharedAnniversaryOpen, setSharedAnniversaryOpen] = useState(false);
+  const [sharedAnniversaries, setSharedAnniversaries] = useState<SharedLunarAnniversary[]>([]);
+  useEffect(() => {
+    if (!supabase || (store.role !== 'admin' && store.role !== 'member')) { setSharedAnniversaries([]); return; }
+    let active = true;
+    const loadShared = async () => {
+      const { data, error } = await supabase.from('shared_lunar_anniversaries').select('*').order('lunar_month').order('lunar_day');
+      if (!error && active) setSharedAnniversaries((data ?? []) as SharedLunarAnniversary[]);
+    };
+    void loadShared();
+    const channel = supabase.channel('shared-lunar-anniversaries-app').on('postgres_changes', { event: '*', schema: 'public', table: 'shared_lunar_anniversaries' }, () => { void loadShared(); }).subscribe();
+    return () => { active = false; void supabase.removeChannel(channel); };
+  }, [store.role, sharedAnniversaryOpen]);
+
   // Bản Nâng cấp: nhắc giỗ trong app — giỗ (âm lịch) trong 30 ngày tới.
   const upcomingGio = useMemo(() => {
     if (store.role === 'guest') return [];
@@ -483,19 +497,6 @@ export function App() {
   };
   // Điện thoại: danh sách giỗ xổ xuống + panel "Hướng dẫn hiển thị" xổ xuống.
   const [gioListOpen, setGioListOpen] = useState(false);
-  const [sharedAnniversaryOpen, setSharedAnniversaryOpen] = useState(false);
-  const [sharedAnniversaries, setSharedAnniversaries] = useState<SharedLunarAnniversary[]>([]);
-  useEffect(() => {
-    if (!supabase || (store.role !== 'admin' && store.role !== 'member')) { setSharedAnniversaries([]); return; }
-    let active = true;
-    const loadShared = async () => {
-      const { data, error } = await supabase.from('shared_lunar_anniversaries').select('*').order('lunar_month').order('lunar_day');
-      if (!error && active) setSharedAnniversaries((data ?? []) as SharedLunarAnniversary[]);
-    };
-    void loadShared();
-    const channel = supabase.channel('shared-lunar-anniversaries-app').on('postgres_changes', { event: '*', schema: 'public', table: 'shared_lunar_anniversaries' }, () => { void loadShared(); }).subscribe();
-    return () => { active = false; void supabase.removeChannel(channel); };
-  }, [store.role, sharedAnniversaryOpen]);
   const [displayGuideOpen, setDisplayGuideOpen] = useState(false);
   // 3 thao tác mở/thu cây do OrgChartCanvas đăng ký (một nguồn trạng thái).
   const [treeActions, setTreeActions] = useState<TreeControlActions | null>(null);
