@@ -112,6 +112,7 @@ export interface NewMemberInput {
   thu_tu: number;
   trang_thai: TrangThai;
   nam_sinh: string;
+  ngay_sinh_day_du?: string;
   ngay_mat: string;
   ngay_gio_am: string;
   thong_tin_chong: string;
