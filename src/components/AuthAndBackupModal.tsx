@@ -421,7 +421,7 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
       let parsed: Member[];
       let label: string;
       if (format === 'csv') {
-        const { members: parsedRaw, errors, hasIdMeColumn, present013Columns = [] } = parseCSVToMembers(text);
+        const { members: parsedRaw, errors, hasIdMeColumn, present013Columns = [], presentOptionalColumns = [] } = parseCSVToMembers(text);
         if (parsedRaw.length === 0) {
           throw new Error(errors[0] || 'File CSV không có dòng dữ liệu hợp lệ.');
         }
@@ -439,6 +439,14 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
             return { ...m, ...keep };
           });
         }
+        // CSV cũ chưa có ngày sinh đầy đủ: giữ nguyên trường mới đã lưu, không ghi trắng.
+        if (!presentOptionalColumns.includes('ngay_sinh_day_du')) {
+          const curById = new Map(members.map((m) => [m.id, m]));
+          parsed = parsed.map((m) => {
+            const cur = curById.get(m.id);
+            return cur ? { ...m, ngay_sinh_day_du: cur.ngay_sinh_day_du ?? '' } : m;
+          });
+        }
         label = `Nhập file CSV "${file.name}" (${parsed.length} thành viên)${hasIdMeColumn ? '' : ' — file cũ 22 cột, giữ nguyên thông tin mẹ'}`;
       } else {
         const { members: parsedRaw } = parseBackupJson(text);
@@ -451,7 +459,7 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
           parsed = parsed.map((m) => {
             const cur = curById.get(m.id);
             const fill: Partial<Member> = {};
-            for (const c of ['biet_danh', 'noi_an_tang', 'link_ban_do'] as const) {
+            for (const c of ['biet_danh', 'noi_an_tang', 'link_ban_do', 'ngay_sinh_day_du'] as const) {
               if (m[c] === undefined || m[c] === null) fill[c] = cur?.[c] ?? '';
             }
             return Object.keys(fill).length ? { ...m, ...fill } : m;
