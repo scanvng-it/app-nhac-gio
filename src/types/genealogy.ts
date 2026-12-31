@@ -27,11 +27,12 @@ export const CSV_COLUMNS = [
   'noi_an_tang',
   'link_ban_do',
   'lien_he_facebook',
-
+  // Trường mới độc lập; không thay thế năm_sinh đang dùng trên cây.
+  'ngay_sinh_day_du',
 ] as const;
 
 /** Lệnh 013: các cột mới, file cũ thiếu vẫn nhập được (để trống). */
-export const OPTIONAL_CSV_COLUMNS = ['id_me', 'biet_danh', 'noi_an_tang', 'link_ban_do', 'lien_he_facebook'] as const;
+export const OPTIONAL_CSV_COLUMNS = ['id_me', 'biet_danh', 'noi_an_tang', 'link_ban_do', 'lien_he_facebook', 'ngay_sinh_day_du'] as const;
 
 export type CsvColumnKey = (typeof CSV_COLUMNS)[number];
 
@@ -60,6 +61,8 @@ export interface Member {
   thu_tu: number;
   trang_thai: TrangThai;
   nam_sinh: string;
+  /** Ngày sinh đầy đủ dạng ISO YYYY-MM-DD; độc lập với năm_sinh. */
+  ngay_sinh_day_du?: string;
   ngay_mat: string;
   ngay_gio_am: string;
   thong_tin_chong: string;
@@ -289,6 +292,7 @@ export const FIELD_LABELS: Record<CsvColumnKey, string> = {
   noi_an_tang: 'Nơi an táng',
   link_ban_do: 'Link Google Maps vị trí mộ',
   lien_he_facebook: 'Đường dẫn Facebook / Messenger',
+  ngay_sinh_day_du: 'Ngày tháng năm sinh',
 };
 
 export const VAI_TRO_LABELS: Record<VaiTro, string> = {
