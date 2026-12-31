@@ -1008,6 +1008,9 @@ t32+/gXo9xNNWtRV2438vyBx7LNb+WfQPz1t4Z/OHHbsAAAAAElFTkSuQmCC
                   queueOpen={approvalModalOpen && approvalInitialTab === 'PENDING'}
                   onOpenQueue={() => { setApprovalInitialTab('PENDING'); setApprovalModalOpen(true); }}
                 />
+                <button type="button" onClick={() => setHiddenMembersOpen(true)} className="px-2.5 py-1.5 rounded-xl bg-amber-300 text-red-950 font-bold text-xs cursor-pointer">
+                  Người đang ẩn ({store.members.filter((m) => m.hien_thi_in === false).length})
+                </button>
                 <StoryProposalAdminQueue proposals={store.storyProposals} members={store.members} stories={store.stories} onReview={store.reviewStoryProposal} onOpenMember={(m) => jumpAndFocusMember(m, true)} />
 
                 <button type="button" onClick={() => window.dispatchEvent(new Event('app-nhac-gio-open-announcement-composer'))} className="px-2.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-amber-950 border border-amber-300 text-xs font-extrabold inline-flex items-center gap-1 transition cursor-pointer" title="Soạn thông báo gia đình"><Send className="w-3.5 h-3.5" /> Thông báo</button>
@@ -1031,39 +1034,10 @@ t32+/gXo9xNNWtRV2438vyBx7LNb+WfQPz1t4Z/OHHbsAAAAAElFTkSuQmCC
 
             )}
 
-            {store.role === 'admin' && (
-              <button
-                type="button"
-                onClick={() => setLoginModalOpen(true)}
-                className={`px-2.5 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1 border transition cursor-pointer ${
-                  store.role === 'admin'
-                    ? 'bg-emerald-400 text-emerald-950 border-emerald-200'
-                    : store.role === 'member'
-                      ? 'bg-sky-300 text-sky-950 border-sky-200'
-                      : 'bg-black/30 hover:bg-black/45 text-amber-100 border-amber-300/30'
-                }`}
-              >
-                <KeyRound className="w-3.5 h-3.5" />
-                <span>
-                  {store.role === 'admin'
-                    ? 'Admin'
-                    : store.role === 'member'
-                      ? 'Thành viên'
-                      : 'Khách'}
-                </span>
-                <ChevronDown className="w-3 h-3" />
-              </button>
-            )}
+
           </div>
         </div>
 
-        {store.role === 'admin' && (
-          <div className="mt-1 flex items-center gap-2">
-            <button type="button" onClick={() => setHiddenMembersOpen(true)} className="px-3 py-1 rounded-lg bg-amber-300 text-red-950 font-bold text-xs cursor-pointer">
-              Người đang ẩn ({store.members.filter((m) => m.hien_thi_in === false).length})
-            </button>
-          </div>
-        )}
       </header>
 
       {/* Collapsible Filter Bar (for Guest, Member, Admin on Org Chart) */}
