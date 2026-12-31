@@ -928,19 +928,9 @@ t32+/gXo9xNNWtRV2438vyBx7LNb+WfQPz1t4Z/OHHbsAAAAAElFTkSuQmCC
             <div className="order-2 flex w-full min-w-0 items-center justify-start gap-3 pt-1 border-t border-amber-300/20">
               <MenuTrangChinh
                 role={store.role === 'admin' ? 'admin' : 'member'}
-                memberName={toiLaAiId ? store.members.find((m) => m.id === toiLaAiId)?.ho_ten : store.editorName}
-                avatarUrl={toiLaAiId ? store.avatarUrls.get(toiLaAiId) : undefined}
+                memberName={store.editorName}
                 confirmationCount={store.members.filter((m) => m.xac_nhan === 'da_xac_nhan').length}
                 memberTotal={store.members.length}
-                onUploadAvatar={(file) => {
-                  if (!toiLaAiId) {
-                    store.showToast('Hãy chọn “Đây là tôi” trên hồ sơ của mình trước khi tải ảnh đại diện.', 'info');
-                    return;
-                  }
-                  void store.uploadAvatar(toiLaAiId, file)
-                    .then(() => store.showToast('Đã cập nhật ảnh đại diện hồ sơ.', 'success'))
-                    .catch((error) => store.showToast(error instanceof Error ? error.message : 'Không tải được ảnh đại diện.', 'error'));
-                }}
                 onSelect={(id) => {
                             if (id === 'tree') setActiveTab('ORG_CHART');
                             else if (id === 'confirmations') setConfirmationListOpen(true);
