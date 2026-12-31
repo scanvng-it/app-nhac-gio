@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Calendar, ChevronDown, ChevronUp, Flame, Search, X } from 'lucide-react';
 import { Member } from '../types/genealogy';
+import type { SharedLunarAnniversary } from './SharedAnniversaryModal';
 import { buildLunarAnniversaryCalendar, LUNAR_MONTH_NAMES } from '../utils/genealogyRules';
 import type { GioRemindDays } from '../utils/gioReminder';
 import { GioReminderPanel } from './GioReminderPanel';
@@ -8,6 +9,7 @@ import { GioReminderPanel } from './GioReminderPanel';
 interface LunarCalendarModalProps {
   open: boolean;
   members: Member[];
+  sharedAnniversaries?: SharedLunarAnniversary[];
   onClose: () => void;
   onSelectMember: (member: Member) => void;
   /** Nhắc giỗ cá nhân (lưu localStorage trên máy). */
@@ -27,6 +29,7 @@ interface LunarCalendarModalProps {
 export const LunarCalendarModal: React.FC<LunarCalendarModalProps> = ({
   open,
   members,
+  sharedAnniversaries = [],
   onClose,
   onSelectMember,
   gioSelectedIds = [],
@@ -52,7 +55,7 @@ export const LunarCalendarModal: React.FC<LunarCalendarModalProps> = ({
 
   if (!open) return null;
 
-  const totalWithLunar = Object.values(byMonth).reduce((sum, list) => sum + list.length, 0);
+  const totalWithLunar = Object.values(byMonth).reduce((sum, list) => sum + list.length, 0) + sharedAnniversaries.length;
   const qLower = query.trim().toLocaleLowerCase('vi-VN');
 
   const monthsToShow =
@@ -131,13 +134,14 @@ export const LunarCalendarModal: React.FC<LunarCalendarModalProps> = ({
             />
           )}
           {monthsToShow.map((m) => {
+            const sharedItems = sharedAnniversaries.filter(item => item.lunar_month === m && (!qLower || item.display_name.toLocaleLowerCase('vi-VN').includes(qLower) || item.description.toLocaleLowerCase('vi-VN').includes(qLower)));
             const items = byMonth[m].filter(
               (it) =>
                 !qLower ||
                 it.member.ho_ten.toLocaleLowerCase('vi-VN').includes(qLower) ||
                 it.rawText.toLocaleLowerCase('vi-VN').includes(qLower)
             );
-            if (items.length === 0) return null;
+            if (items.length === 0 && sharedItems.length === 0) return null;
 
             return (
               <div
@@ -201,6 +205,20 @@ export const LunarCalendarModal: React.FC<LunarCalendarModalProps> = ({
                       <span className="text-[11px] sm:text-xs text-red-800 font-bold shrink-0 rounded-full bg-red-50 px-2.5 py-1">
                         Xem thẻ →
                       </span>
+                    </div>
+                  ))}
+                  {sharedItems.map(item => (
+                    <div key={`shared-${item.id}`} className="lunar-day-row px-3 sm:px-4 py-2 bg-amber-50/60 flex flex-wrap md:flex-nowrap items-center justify-between gap-2 sm:gap-3">
+                      <div className="flex items-center gap-3 min-w-0 flex-1">
+                        <div className="lunar-day-badge w-[58px] h-11 rounded-xl bg-gradient-to-br from-red-800 to-red-950 text-white flex flex-col items-center justify-center shrink-0 shadow-sm">
+                          <span className="text-xs font-bold leading-none">{String(item.lunar_day).padStart(2, '0')}/{String(item.lunar_month).padStart(2, '0')}</span>
+                          <span className="text-[9px] opacity-80 mt-0.5">Âm lịch</span>
+                        </div>
+                        <div className="min-w-0">
+                          <div className="font-bold text-[13px] sm:text-sm text-stone-900">{item.display_name} <span className="text-[10px] rounded bg-amber-200 px-1.5 py-0.5 text-amber-950">GIỖ CHUNG</span></div>
+                          <div className="text-[11px] sm:text-xs text-stone-500">{item.description || 'Ngày giỗ chung tổ tiên chưa rõ ngày mất chính xác'}</div>
+                        </div>
+                      </div>
                     </div>
                   ))}
                 </div>
