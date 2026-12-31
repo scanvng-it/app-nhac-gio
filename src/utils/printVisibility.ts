@@ -88,7 +88,7 @@ export interface HiddenPrintRow {
   deathAnniversary: string;
 }
 
-const yearOf = (value: string) => value.match(/(?:^|\\D)((?:1[0-9]|20)\\d{2})(?:\\D|$)/)?.[1] ?? '';
+const yearOf = (value: string) => value.match(/(?:^|\D)((?:1[0-9]|20)\d{2})(?:\D|$)/)?.[1] ?? '';
 
 /** Danh sách người bỏ tích hiển thị in, xếp đời -> thứ tự -> tên. Không suy diễn lý do ẩn. */
 export function hiddenPrintRows(members: Member[]): HiddenPrintRow[] {
