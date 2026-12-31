@@ -589,7 +589,10 @@ export const OrgChartCanvas: React.FC<OrgChartCanvasProps> = ({
       const midX = (t1.clientX + t2.clientX) / 2 - rect.left;
       const midY = (t1.clientY + t2.clientY) / 2 - rect.top;
       const ratio = dist / pinchStateRef.current.initialDist;
-      if (dist > pinchStateRef.current.initialDist + 8 && !pinchStateRef.current.focusTriggered) {
+      // Chỉ chuyển sang chế độ xem riêng cây khi người dùng chủ động
+      // phóng to ít nhất 50% so với lúc bắt đầu chụm hai ngón.
+      // Những chuyển động nhẹ để điều chỉnh khung nhìn không được bật chế độ này.
+      if (ratio >= 1.5 && !pinchStateRef.current.focusTriggered) {
         pinchStateRef.current.focusTriggered = true;
         onPinchZoomStart?.();
       }
