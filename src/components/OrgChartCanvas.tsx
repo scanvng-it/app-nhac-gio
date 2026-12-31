@@ -1467,20 +1467,6 @@ const OrgMemberCard: React.FC<OrgMemberCardProps> = React.memo(
         {/* Family rows: husband (red) on top, wives (black) below in thu_tu order.
             Compact name-only rows when the card is crowded in edit mode (3-wife family). */}
         <div className="px-2 py-1 flex-1 flex flex-col justify-center min-h-0">
-          {/* Con dâu chưa rõ chồng: dòng chồng đỏ giữ chỗ, không phải người
-              thật nên không bấm được (chặn click lan lên ô). */}
-          {standaloneDaughterInLaw && (
-            <div
-              data-no-pan="true"
-              aria-hidden="true"
-              onClick={(e) => e.stopPropagation()}
-              className="rounded px-1 min-h-[19px] flex items-center cursor-default select-none"
-            >
-              <div className="font-display font-bold leading-[1.45] whitespace-nowrap pt-px text-red-950 text-[12px]">
-                - CHƯA RÕ CHỒNG
-              </div>
-            </div>
-          )}
           {/* Husband / primary row */}
           {!standaloneDaughterInLaw && (
           <div
@@ -1594,8 +1580,7 @@ const OrgMemberCard: React.FC<OrgMemberCardProps> = React.memo(
               </div>
           ))}
 
-          {/* Wife rows (black text, in thu_tu order). Con dâu chưa rõ chồng
-              nằm ở dòng này (dưới dòng đỏ "- CHƯA RÕ CHỒNG"). */}
+          {/* Wife rows (black text, in thu_tu order). */}
           {displayWives.map((wife) => {
             const wifeSelected = selectedMemberId === wife.id;
             const wifeHighlighted = highlightedMemberId === wife.id;
