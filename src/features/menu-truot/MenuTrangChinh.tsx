@@ -1,7 +1,7 @@
 import { NutDongTron } from './NutDongTron';
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Menu, FolderTree, Wrench, Filter, Calendar, BarChart3, Users, Printer, Database, KeyRound, History, HelpCircle, Smartphone } from 'lucide-react';
+import { Menu, FolderTree, Wrench, Filter, Calendar, BarChart3, Users, Printer, Database, KeyRound, History, HelpCircle, Smartphone, CalendarPlus } from 'lucide-react';
 
 type Role = 'admin' | 'member' | 'guest';
 type Item = { id: string; title: string; detail: string };
@@ -15,6 +15,7 @@ const COMMON: Item[] = [
 ];
 const ADMIN: Item[] = [
   { id: 'tree', title: 'Sơ đồ gia phả chính', detail: 'Trở về cây gia phả' },
+  { id: 'shared-anniversary', title: 'Giỗ chung tổ tiên', detail: 'Quản lý ngày giỗ âm lịch chưa rõ ngày mất chính xác' },
   { id: 'editor', title: 'Sửa thông tin & Nối nhánh', detail: 'Quản trị hồ sơ và quan hệ' },
   { id: 'backup', title: 'Sao lưu CSV / JSON', detail: 'Xuất và nhập dữ liệu' },
   { id: 'password', title: 'Đổi mật khẩu', detail: 'Quản lý mật khẩu tài khoản' },
@@ -24,7 +25,7 @@ const ADMIN: Item[] = [
 const ICONS: Record<string, React.ComponentType<{className?: string}>> = {
   tree: FolderTree, editor: Wrench, filter: Filter, calendar: Calendar, stats: BarChart3,
   kinship: Users, print: Printer, backup: Database,
-  password: KeyRound, history: History, guide: HelpCircle, pwa: Smartphone,
+  password: KeyRound, history: History, guide: HelpCircle, pwa: Smartphone, 'shared-anniversary': CalendarPlus,
 };
 export function MenuTrangChinh({ role, onSelect }: { role: Role; onSelect: (id: string) => void }) {
   const [open, setOpen] = useState(false);
@@ -37,7 +38,7 @@ export function MenuTrangChinh({ role, onSelect }: { role: Role; onSelect: (id: 
     return () => window.removeEventListener('keydown', key);
   }, [open]);
   const groups = role === 'admin'
-    ? [{ name: 'Màn hình quản trị', items: ADMIN.slice(0, 2) }, { name: 'Chức năng gia phả', items: COMMON }, { name: 'Quản trị dữ liệu', items: ADMIN.slice(2) }]
+    ? [{ name: 'Màn hình quản trị', items: ADMIN.slice(0, 3) }, { name: 'Chức năng gia phả', items: COMMON }, { name: 'Quản trị dữ liệu', items: ADMIN.slice(3) }]
     : [{ name: 'Chức năng gia phả', items: COMMON }, { name: 'Tài khoản', items: [{ id: 'account', title: 'Đăng nhập / tài khoản', detail: 'Đổi vai trò hoặc đăng xuất' }] }];
   return <>
     <button type="button" data-nut-menu aria-label="Mở menu chức năng" aria-expanded={open}
