@@ -981,23 +981,6 @@ t32+/gXo9xNNWtRV2438vyBx7LNb+WfQPz1t4Z/OHHbsAAAAAElFTkSuQmCC
             </button>
           )}
 
-          {/* Lệnh 024: nút "Thêm người" cho Thành viên ngay trên màn chính,
-              kể cả khi phần đầu thu gọn (mặc định trên điện thoại). */}
-          {headerCollapsed && store.role === 'member' && (
-            <button
-              type="button"
-              data-testid="nut-them-nguoi"
-              onClick={() =>
-                setProposalState({ open: true, member: null, mode: 'edit', startWithAdd: true })
-              }
-              className="order-2 px-2.5 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 text-amber-950 text-xs font-bold inline-flex items-center gap-1 transition cursor-pointer"
-              title="Thêm con, vợ / con dâu vào gia phả (gửi Admin duyệt)"
-            >
-              <UserPlus className="w-3.5 h-3.5" />
-              Thêm người
-            </button>
-          )}
-
           {/* Lệnh 024: nút Hướng dẫn cũng hiện khi phần đầu thu gọn (mặc định
               trên điện thoại), trước đây chỉ có khi mở rộng nên không thấy. */}
           {headerCollapsed && (
@@ -1124,35 +1107,6 @@ t32+/gXo9xNNWtRV2438vyBx7LNb+WfQPz1t4Z/OHHbsAAAAAElFTkSuQmCC
             </button>
 
             {/* Member Quick Proposal Button (visible when role === 'member') */}
-            {store.role === 'member' && (
-              <button
-                type="button"
-                onClick={() => {
-                  // Mở chung: vào bước chọn/tìm tên hoặc thêm mới người,
-                  // không mặc định Cụ Tổ (members[0]).
-                  setProposalState({ open: true, member: null, mode: 'edit' });
-                }}
-                className="px-2.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 text-xs font-bold inline-flex items-center gap-1 transition cursor-pointer"
-              >
-                <Send className="w-3.5 h-3.5" />
-                <span>Đề xuất</span>
-              </button>
-            )}
-            {store.role === 'member' && (
-              <button
-                type="button"
-                data-testid="nut-them-nguoi"
-                onClick={() =>
-                  setProposalState({ open: true, member: null, mode: 'edit', startWithAdd: true })
-                }
-                className="px-2.5 py-1.5 rounded-xl bg-amber-300 hover:bg-amber-200 text-amber-950 text-xs font-bold inline-flex items-center gap-1 transition cursor-pointer"
-                title="Thêm con, vợ / con dâu vào gia phả (gửi Admin duyệt)"
-              >
-                <UserPlus className="w-3.5 h-3.5" />
-                <span>Thêm người</span>
-              </button>
-            )}
-
             {/* ADMIN EXCLUSIVE CONTROLS (Strictly hidden from Guest & Member!) */}
             {store.role === 'admin' && (
               <>
@@ -1472,7 +1426,7 @@ t32+/gXo9xNNWtRV2438vyBx7LNb+WfQPz1t4Z/OHHbsAAAAAElFTkSuQmCC
                       {todayGio.map((item, index) => (
                         <React.Fragment key={item.member.id}>
                           {index > 0 && <span>&amp;</span>}
-                          <span>{item.member.ho_ten}</span>
+                          <span>{item.member.ho_ten}{item.member.id.startsWith('shared:') ? ' • Giỗ chung' : ''}</span>
                         </React.Fragment>
                       ))}
                     </span>
@@ -1564,7 +1518,7 @@ t32+/gXo9xNNWtRV2438vyBx7LNb+WfQPz1t4Z/OHHbsAAAAAElFTkSuQmCC
                   className="shrink-0 px-2 py-0.5 lg:text-[11px] rounded-lg bg-white border border-amber-300 hover:bg-amber-50 font-semibold text-amber-950 whitespace-nowrap cursor-pointer"
                   title={`Giỗ ${item.lunarText} Âm lịch (${item.solarDate.getDate()}/${item.solarDate.getMonth() + 1}/${item.solarDate.getFullYear()} Dương lịch)`}
                 >
-                  {item.member.ho_ten} • Giỗ {item.lunarText} ÂL (
+                  {item.member.ho_ten}{item.member.id.startsWith('shared:') ? ' • Giỗ chung' : ''} • Giỗ {item.lunarText} ÂL (
                   {item.solarDate.getDate()}/{item.solarDate.getMonth() + 1} DL,{' '}
                   {item.solarDate.toLocaleDateString('vi-VN', { weekday: 'long' })}) •{' '}
                   {daysLeftLabel(item.daysLeft)}
