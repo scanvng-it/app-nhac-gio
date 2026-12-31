@@ -53,9 +53,20 @@ export function MenuTrangChinh({ role, onSelect }: { role: Role; onSelect: (id: 
       <aside ref={panel} role="dialog" aria-modal="true" aria-label="Menu chức năng" tabIndex={-1}
         aria-hidden={!open}
         className={`fixed inset-y-0 left-0 z-[71] w-[min(82vw,360px)] flex flex-col bg-[#fdf8ef] text-stone-900 shadow-2xl border-r-2 border-amber-500 transition-transform duration-200 ${open ? 'translate-x-0' : '-translate-x-full pointer-events-none'}`}>
-        <div className="flex items-center gap-2 px-3 py-3 bg-gradient-to-r from-red-950 to-red-800 text-amber-100 border-b-2 border-amber-500">
-          <div className="flex-1 font-extrabold">MENU CHỨC NĂNG</div>
-          <NutDongTron onClick={() => { setOpen(false); onSelect('tree'); }} className="bg-white/15 text-amber-100 hover:bg-white/25" />
+        <div className="px-3 py-3 bg-gradient-to-r from-red-950 to-red-800 text-amber-100 border-b-2 border-amber-500">
+          <div className="flex items-center justify-between">
+            <div className="font-extrabold">MENU CHỨC NĂNG</div>
+            <NutDongTron onClick={() => { setOpen(false); onSelect('tree'); }} className="bg-white/15 text-amber-100 hover:bg-white/25" />
+          </div>
+          <div className="mt-3 flex flex-col items-center gap-1.5">
+            <button type="button" onClick={() => avatarInput.current?.click()} className="flex flex-col items-center gap-1.5" aria-label="Tải ảnh đại diện lên">
+              {avatarUrl ? <img src={avatarUrl} alt="Ảnh đại diện" className="h-20 w-20 rounded-full object-cover border-4 border-amber-300 shadow-lg" /> : <span className="h-20 w-20 rounded-full border-4 border-amber-300 bg-white/15 flex items-center justify-center text-3xl font-bold">{(memberName || (role === 'admin' ? 'A' : 'T')).trim().charAt(0).toLocaleUpperCase('vi')}</span>}
+              <span className="rounded-full bg-amber-300 px-4 py-1 text-xs font-black tracking-widest text-red-950">{role === 'admin' ? 'ADMIN' : 'THÀNH VIÊN'}</span>
+              <span className="text-[10px] text-amber-100/80">{memberName || 'Chọn ảnh đại diện'}</span>
+            </button>
+            <input ref={avatarInput} type="file" accept="image/*" className="hidden" onChange={e => { const file=e.target.files?.[0]; if(file) onUploadAvatar?.(file); e.currentTarget.value=''; }} />
+            <div className="text-xs font-semibold text-amber-100">Xác nhận: {confirmationCount} / {memberTotal}</div>
+          </div>
         </div>
         <nav className="flex-1 overflow-y-auto p-2">
           {groups.map(g => <section key={g.name} className="mb-3">
