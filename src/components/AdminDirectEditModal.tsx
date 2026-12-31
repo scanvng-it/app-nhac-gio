@@ -404,7 +404,7 @@ export const AdminDirectEditModal: React.FC<AdminDirectEditModalProps> = ({
                 <div key={col} className={spanFull ? 'sm:col-span-3' : ''}>
                   <label className="block font-bold text-stone-700 mb-1">{label}{fieldHelp(col)}</label>
                   <input
-                    type="text"
+                    type={col === 'ngay_sinh_day_du' ? 'date' : 'text'}
                     value={String(draft[col] ?? '')}
                     onChange={(e) =>
                       setDraft((prev) =>
