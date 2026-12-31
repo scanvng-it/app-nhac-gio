@@ -457,15 +457,16 @@ export function App() {
   const [sharedAnniversaryOpen, setSharedAnniversaryOpen] = useState(false);
   const [sharedAnniversaries, setSharedAnniversaries] = useState<SharedLunarAnniversary[]>([]);
   useEffect(() => {
-    if (!supabase || (store.role !== 'admin' && store.role !== 'member')) { setSharedAnniversaries([]); return; }
+    const client = supabase;
+    if (!client || (store.role !== 'admin' && store.role !== 'member')) { setSharedAnniversaries([]); return; }
     let active = true;
     const loadShared = async () => {
-      const { data, error } = await supabase.from('shared_lunar_anniversaries').select('*').order('lunar_month').order('lunar_day');
+      const { data, error } = await client.from('shared_lunar_anniversaries').select('*').order('lunar_month').order('lunar_day');
       if (!error && active) setSharedAnniversaries((data ?? []) as SharedLunarAnniversary[]);
     };
     void loadShared();
-    const channel = supabase.channel('shared-lunar-anniversaries-app').on('postgres_changes', { event: '*', schema: 'public', table: 'shared_lunar_anniversaries' }, () => { void loadShared(); }).subscribe();
-    return () => { active = false; void supabase.removeChannel(channel); };
+    const channel = client.channel('shared-lunar-anniversaries-app').on('postgres_changes', { event: '*', schema: 'public', table: 'shared_lunar_anniversaries' }, () => { void loadShared(); }).subscribe();
+    return () => { active = false; void client.removeChannel(channel); };
   }, [store.role, sharedAnniversaryOpen]);
 
   // Bản Nâng cấp: nhắc giỗ trong app — giỗ (âm lịch) trong 30 ngày tới.
