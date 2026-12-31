@@ -39,7 +39,7 @@ export function MenuTrangChinh({ role, onSelect }: { role: Role; onSelect: (id: 
     return () => window.removeEventListener('keydown', key);
   }, [open]);
   const groups = role === 'admin'
-    ? [{ name: 'Màn hình quản trị', items: ADMIN.slice(0, 2) }, { name: 'Chức năng gia phả', items: COMMON }, { name: 'Quản trị dữ liệu', items: ADMIN.slice(2) }, { name: 'Tài khoản', items: [{ id: 'account', title: 'Tài khoản / Đăng nhập', detail: 'Đổi tài khoản hoặc đăng xuất' }] }]
+    ? [{ name: 'Màn hình quản trị', items: ADMIN.slice(0, 2) }, { name: 'Chức năng gia phả', items: COMMON.filter((item) => item.id !== 'print' && item.id !== 'pwa') }, { name: 'Quản trị dữ liệu', items: ADMIN.slice(2) }, { name: 'Tài khoản', items: [{ id: 'account', title: 'Tài khoản / Đăng nhập', detail: 'Đổi tài khoản hoặc đăng xuất' }] }]
     : [{ name: 'Chức năng gia phả', items: COMMON }, { name: 'Tài khoản', items: [{ id: 'account', title: 'Đăng nhập / tài khoản', detail: 'Đổi vai trò hoặc đăng xuất' }] }];
   return <>
     <button type="button" data-nut-menu aria-label="Mở menu chức năng" aria-expanded={open}
@@ -71,11 +71,11 @@ export function MenuTrangChinh({ role, onSelect }: { role: Role; onSelect: (id: 
         <nav className="flex-1 overflow-y-auto p-2">
           {groups.map(g => <section key={g.name} className="mb-3">
             <h2 className="px-2 py-2 text-[11px] font-extrabold uppercase tracking-wide text-red-900/70">{g.name}</h2>
-            {g.items.map(item => { const Icon = ICONS[item.id] || KeyRound; return <button key={item.id} type="button"
+            {g.items.map(item => { const Icon = ICONS[item.id] || KeyRound; const title = item.id === 'confirmations' ? `Xác nhận: ${confirmationCount} / ${memberTotal}` : item.title; return <button key={item.id} type="button"
               onClick={() => { setOpen(false); onSelect(item.id); }}
               className="w-full min-h-[54px] flex items-center gap-3 px-3 py-2 rounded-xl text-left hover:bg-amber-100 active:bg-amber-200 border border-transparent hover:border-amber-300">
               <Icon className="w-5 h-5 text-red-800 shrink-0"/>
-              <span className="min-w-0"><span className="block text-sm font-bold">{item.title}</span><span className="block text-[11px] text-stone-500">{item.detail}</span></span>
+              <span className="min-w-0"><span className="block text-sm font-bold">{title}</span><span className="block text-[11px] text-stone-500">{item.detail}</span></span>
             </button>; })}
           </section>)}
         </nav>
