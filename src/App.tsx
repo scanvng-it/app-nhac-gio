@@ -1,4 +1,5 @@
 import { MenuTrangChinh } from './features/menu-truot/MenuTrangChinh';
+import { SharedAnniversaryModal } from './components/SharedAnniversaryModal';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   BarChart3,
@@ -480,6 +481,7 @@ export function App() {
   };
   // Điện thoại: danh sách giỗ xổ xuống + panel "Hướng dẫn hiển thị" xổ xuống.
   const [gioListOpen, setGioListOpen] = useState(false);
+  const [sharedAnniversaryOpen, setSharedAnniversaryOpen] = useState(false);
   const [displayGuideOpen, setDisplayGuideOpen] = useState(false);
   // 3 thao tác mở/thu cây do OrgChartCanvas đăng ký (một nguồn trạng thái).
   const [treeActions, setTreeActions] = useState<TreeControlActions | null>(null);
