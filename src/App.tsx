@@ -1030,73 +1030,6 @@ t32+/gXo9xNNWtRV2438vyBx7LNb+WfQPz1t4Z/OHHbsAAAAAElFTkSuQmCC
           >
 
 
-            {/* Filter Toggle */}
-            <button
-              type="button"
-              onClick={() => setShowFilterBar((v) => !v)}
-              className={`px-2.5 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1 border transition cursor-pointer ${
-                isAnyFilterActive || showFilterBar
-                  ? 'bg-amber-400 text-amber-950 border-amber-300 font-bold'
-                  : 'bg-white/10 hover:bg-white/20 text-amber-50 border-white/15'
-              }`}
-              title="Bộ lọc theo Đời, Sống/Mất, Liệt sỹ, Cần kiểm tra"
-            >
-              <Filter className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Lọc</span>
-              {isAnyFilterActive && (
-                <span className="px-1.5 rounded-full bg-red-900 text-white text-[10px]">
-                  {filteredMembers.length}
-                </span>
-              )}
-            </button>
-
-            {/* Lunar Death Anniversary Calendar */}
-            <button
-              type="button"
-              onClick={() => setLunarModalOpen(true)}
-              className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-amber-50 border border-white/15 text-xs font-semibold inline-flex items-center gap-1 transition cursor-pointer"
-              title="Lịch giỗ Âm lịch 12 tháng"
-            >
-              <Calendar className="w-3.5 h-3.5 text-amber-300" />
-              <span className="hidden sm:inline">Lịch giỗ</span>
-            </button>
-
-            {/* Clan Statistics */}
-            <button
-              type="button"
-              onClick={() => setStatsModalOpen(true)}
-              className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-amber-50 border border-white/15 text-xs font-semibold inline-flex items-center gap-1 transition cursor-pointer"
-              title="Thống kê dòng họ"
-            >
-              <BarChart3 className="w-3.5 h-3.5 text-amber-300" />
-              <span className="hidden sm:inline">Thống kê</span>
-            </button>
-
-            {/* Print family tree as image (nhóm B) */}
-            <button
-              type="button"
-              onClick={() => setPrintModalOpen(true)}
-              className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-amber-50 border border-white/15 text-xs font-semibold inline-flex items-center gap-1 transition cursor-pointer"
-              title="In ấn gia phả — xuất ảnh JPEG, lịch sử ấn bản, tra cứu phạm húy"
-            >
-              <Printer className="w-3.5 h-3.5 text-amber-300" />
-              <span className="hidden sm:inline">In ấn</span>
-            </button>
-
-            {/* Automatic Kinship Calculator */}
-            <button
-              type="button"
-              onClick={() => {
-                setKinshipInitialMember(selectedMember);
-                setKinshipModalOpen(true);
-              }}
-              className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-amber-50 border border-white/15 text-xs font-semibold inline-flex items-center gap-1 transition cursor-pointer"
-              title="Tra cứu danh xưng tự động giữa 2 thành viên"
-            >
-              <Users className="w-3.5 h-3.5 text-amber-300" />
-              <span className="hidden xl:inline">Xưng hô</span>
-            </button>
-
             {/* Lệnh 016: Xác nhận X / tổng — mọi người đã đăng nhập */}
             <button
               type="button"
@@ -1125,28 +1058,6 @@ t32+/gXo9xNNWtRV2438vyBx7LNb+WfQPz1t4Z/OHHbsAAAAAElFTkSuQmCC
 
                 <button type="button" onClick={() => window.dispatchEvent(new Event('app-nhac-gio-open-announcement-composer'))} className="px-2.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-amber-950 border border-amber-300 text-xs font-extrabold inline-flex items-center gap-1 transition cursor-pointer" title="Soạn thông báo gia đình"><Send className="w-3.5 h-3.5" /> Thông báo</button>
 
-                {/* 16/12/2026 anh Hán: nút riêng mở thẳng Đổi mật khẩu cả hai */}
-                <button
-                  type="button"
-                  onClick={() => { setApprovalInitialTab('PASSWORDS'); setApprovalModalOpen(true); }}
-                  className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-amber-50 border border-white/15 text-xs font-bold inline-flex items-center gap-1 transition cursor-pointer"
-                  title="Đổi mật khẩu Admin hoặc Thành viên (xác nhận mật khẩu Admin hiện tại)"
-                >
-                  <KeyRound className="w-3.5 h-3.5 text-amber-300" />
-                  <span>Đổi mật khẩu</span>
-                </button>
-
-                {/* Nhật ký sửa tổng (kể cả Admin) */}
-                <button
-                  type="button"
-                  onClick={() => setChangeHistoryModalOpen(true)}
-                  className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-amber-50 border border-white/15 text-xs font-bold inline-flex items-center gap-1 transition cursor-pointer"
-                  title="Lịch sử thay đổi — nhật ký sửa kể cả Admin"
-                >
-                  <History className="w-3.5 h-3.5 text-amber-300" />
-                  <span className="hidden md:inline">Lịch sử thay đổi</span>
-                </button>
-
                 {/* Lệnh 037: bỏ nút khiên Tiến độ ở đây (anh Hán chọn); Admin mở
                     Tiến độ xác nhận từ nút trong hộp Xác nhận. */}
 
@@ -1163,26 +1074,19 @@ t32+/gXo9xNNWtRV2438vyBx7LNb+WfQPz1t4Z/OHHbsAAAAAElFTkSuQmCC
               </>
             )}
 
-            {/* Lệnh 013: nút Hướng dẫn (mọi vai trò) */}
-            <button
-              type="button"
-              onClick={() => setGuideOpen(true)}
-              className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-amber-50 border border-white/15 text-xs font-bold inline-flex items-center gap-1 transition cursor-pointer"
-              title="Hướng dẫn dùng app"
-            >
-              <HelpCircle className="w-4 h-4 text-amber-200" />
-              <span>Hướng dẫn</span>
-            </button>
+            {store.role === 'member' && (
+              {/* Lệnh 013: nút Hướng dẫn (mọi vai trò) */}
+              <button
+                type="button"
+                onClick={() => setGuideOpen(true)}
+                className="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-amber-50 border border-white/15 text-xs font-bold inline-flex items-center gap-1 transition cursor-pointer"
+                title="Hướng dẫn dùng app"
+              >
+                <HelpCircle className="w-4 h-4 text-amber-200" />
+                <span>Hướng dẫn</span>
+              </button>
 
-            {/* PWA Install Guide / Native Install Button */}
-            <button
-              type="button"
-              onClick={() => setPwaModalOpen(true)}
-              className="p-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-amber-200 border border-white/15 transition cursor-pointer"
-              title="Cài đặt App ra màn hình chính Điện thoại / Máy tính (PWA)"
-            >
-              <Smartphone className="w-4 h-4" />
-            </button>
+            )}
 
             {/* Role Badge / Login Switcher */}
             <button
