@@ -28,6 +28,7 @@ create table if not exists public.members (
   thu_tu integer not null default 1,
   trang_thai text not null default 'con_song',
   nam_sinh text not null default '',
+  ngay_sinh_day_du text,
   ngay_mat text not null default '',
   ngay_gio_am text not null default '',
   thong_tin_chong text not null default '',
@@ -60,6 +61,7 @@ create table if not exists public.members (
 -- không ghi đè id_me Admin đã gán): bố đúng 1 vợ -> mẹ là vợ đó; con nối theo
 -- mẹ con_gai (id_bo trỏ về mẹ) -> id_me = mẹ; bố nhiều vợ để trống cho Admin chọn.
 alter table public.members add column if not exists id_me text not null default '';
+alter table public.members add column if not exists ngay_sinh_day_du text;
 -- Project cũ: bổ sung 5 cột ngữ cảnh nhật ký sửa (last_change_note = người xác nhận):
 alter table public.members add column if not exists last_changed_by text not null default '';
 alter table public.members add column if not exists last_change_source text not null default '';
