@@ -64,6 +64,8 @@ export function parseCSVToMembers(content: string): {
   hasIdMeColumn: boolean;
   /** Lệnh 013: cột nào trong 3 cột mới (biet_danh, noi_an_tang, link_ban_do) có trong file. */
   present013Columns?: string[];
+  /** Các trường tùy chọn có trong file; giữ nguyên dữ liệu cũ nếu file đời trước chưa có cột. */
+  presentOptionalColumns?: string[];
 } {
   const rows = parseCSV(content);
   if (rows.length === 0) return { members: [], errors: ['File CSV trống.'], hasIdMeColumn: false };
@@ -141,6 +143,7 @@ export function parseCSVToMembers(content: string): {
       noi_an_tang: colIdx.noi_an_tang >= 0 ? get('noi_an_tang') : '',
       link_ban_do: colIdx.link_ban_do >= 0 ? safeLink(get('link_ban_do')) : '',
       lien_he_facebook: colIdx.lien_he_facebook >= 0 ? get('lien_he_facebook') : '',
+      ngay_sinh_day_du: colIdx.ngay_sinh_day_du >= 0 ? get('ngay_sinh_day_du') : '',
       // CSV 23 cột không mang trạng thái xác nhận cả họ (mục 4) — mặc định
       // 'chua'; khi nhập file, app giữ nguyên trạng thái hiện tại theo ID.
       xac_nhan: 'chua',
@@ -154,6 +157,7 @@ export function parseCSVToMembers(content: string): {
     errors,
     hasIdMeColumn: header.includes('id_me'),
     present013Columns: ['biet_danh', 'noi_an_tang', 'link_ban_do'].filter((c) => header.includes(c)),
+    presentOptionalColumns: optional.filter((c) => header.includes(c)),
   };
 }
 
