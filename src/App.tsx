@@ -956,36 +956,6 @@ t32+/gXo9xNNWtRV2438vyBx7LNb+WfQPz1t4Z/OHHbsAAAAAElFTkSuQmCC
             </div>
           )}
 
-          {/* Tab switcher gọn khi phần đầu đã thu gọn (chỉ Admin) */}
-          {headerCollapsed && store.role === 'admin' && (
-            <div className="flex items-center gap-1.5 text-xs order-2">
-              <button
-                type="button"
-                onClick={() => setActiveTab('ORG_CHART')}
-                className={`px-2.5 py-1 rounded-lg font-bold inline-flex items-center gap-1 transition cursor-pointer ${
-                  activeTab === 'ORG_CHART'
-                    ? 'bg-amber-400 text-amber-950'
-                    : 'bg-white/10 text-amber-100 hover:bg-white/20'
-                }`}
-              >
-                <FolderTree className="w-3.5 h-3.5" />
-                Sơ đồ
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab('ADMIN_EDITOR')}
-                className={`px-2.5 py-1 rounded-lg font-bold inline-flex items-center gap-1 transition cursor-pointer ${
-                  activeTab === 'ADMIN_EDITOR'
-                    ? 'bg-amber-400 text-amber-950'
-                    : 'bg-white/10 text-amber-100 hover:bg-white/20'
-                }`}
-              >
-                <Wrench className="w-3.5 h-3.5" />
-                Sửa &amp; Nối
-              </button>
-            </div>
-          )}
-
           {/* Lệnh 016: "Xác nhận X / tổng" vẫn hiện khi phần đầu thu gọn */}
           {headerCollapsed && (
             <button
@@ -1061,16 +1031,6 @@ t32+/gXo9xNNWtRV2438vyBx7LNb+WfQPz1t4Z/OHHbsAAAAAElFTkSuQmCC
                 {/* Lệnh 037: bỏ nút khiên Tiến độ ở đây (anh Hán chọn); Admin mở
                     Tiến độ xác nhận từ nút trong hộp Xác nhận. */}
 
-                {/* Exclusive CSV / JSON Export & Import */}
-                <button
-                  type="button"
-                  onClick={() => setBackupModalOpen(true)}
-                  className="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold inline-flex items-center gap-1 transition cursor-pointer"
-                  title="Độc quyền Admin: Xuất/Nhập CSV (26 cột UTF-8 BOM) & JSON"
-                >
-                  <Database className="w-3.5 h-3.5" />
-                  <span className="hidden md:inline">CSV / JSON</span>
-                </button>
               </>
             )}
 
@@ -1113,37 +1073,8 @@ t32+/gXo9xNNWtRV2438vyBx7LNb+WfQPz1t4Z/OHHbsAAAAAElFTkSuQmCC
           </div>
         </div>
 
-        {/* Admin Exclusive Workspace Tab Bar (Only rendered when logged in as Admin!) */}
-        {store.role === 'admin' && !headerCollapsed && (
-          <div className="mt-1.5 pt-1.5 border-t border-white/15 flex items-center gap-2 text-xs">
-            <button
-              type="button"
-              onClick={() => setActiveTab('ORG_CHART')}
-              className={`px-3 py-1 rounded-lg font-bold inline-flex items-center gap-1.5 transition cursor-pointer ${
-                activeTab === 'ORG_CHART'
-                  ? 'bg-amber-400 text-amber-950 shadow-2xs'
-                  : 'bg-white/10 text-amber-100 hover:bg-white/20'
-              }`}
-            >
-              <FolderTree className="w-3.5 h-3.5" /> Sơ đồ Gia phả chính
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveTab('ADMIN_EDITOR')}
-              className={`px-3 py-1 rounded-lg font-bold inline-flex items-center gap-1.5 transition cursor-pointer ${
-                activeTab === 'ADMIN_EDITOR'
-                  ? 'bg-amber-400 text-amber-950 shadow-2xs'
-                  : 'bg-white/10 text-amber-100 hover:bg-white/20'
-              }`}
-            >
-              <Wrench className="w-3.5 h-3.5" /> 🛠️ Sửa thông tin & Nối nhánh
-              {warnings.length > 0 && (
-                <span className="px-1.5 py-0.2 rounded-full bg-red-800 text-amber-200 text-[10px]">
-                  {warnings.length}
-                </span>
-              )}
-            </button>
+        {store.role === 'admin' && (
+          <div className="mt-1 flex items-center gap-2">
             <button type="button" onClick={() => setHiddenMembersOpen(true)} className="px-3 py-1 rounded-lg bg-amber-300 text-red-950 font-bold text-xs cursor-pointer">
               Người đang ẩn ({store.members.filter((m) => m.hien_thi_in === false).length})
             </button>
