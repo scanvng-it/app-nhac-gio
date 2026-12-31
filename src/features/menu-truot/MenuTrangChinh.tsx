@@ -38,7 +38,7 @@ export function MenuTrangChinh({ role, onSelect }: { role: Role; onSelect: (id: 
     return () => window.removeEventListener('keydown', key);
   }, [open]);
   const groups = role === 'admin'
-    ? [{ name: 'Màn hình quản trị', items: ADMIN.slice(0, 2) }, { name: 'Chức năng gia phả', items: COMMON }, { name: 'Quản trị dữ liệu', items: ADMIN.slice(2) }]
+    ? [{ name: 'Màn hình quản trị', items: ADMIN.slice(0, 2) }, { name: 'Chức năng gia phả', items: COMMON }, { name: 'Quản trị dữ liệu', items: ADMIN.slice(2) }, { name: 'Tài khoản', items: [{ id: 'account', title: 'Tài khoản / Đăng nhập', detail: 'Đổi tài khoản hoặc đăng xuất' }] }]
     : [{ name: 'Chức năng gia phả', items: COMMON }, { name: 'Tài khoản', items: [{ id: 'account', title: 'Đăng nhập / tài khoản', detail: 'Đổi vai trò hoặc đăng xuất' }] }];
   return <>
     <button type="button" data-nut-menu aria-label="Mở menu chức năng" aria-expanded={open}
@@ -54,7 +54,7 @@ export function MenuTrangChinh({ role, onSelect }: { role: Role; onSelect: (id: 
         className={`fixed inset-y-0 left-0 z-[71] w-[min(82vw,360px)] flex flex-col bg-[#fdf8ef] text-stone-900 shadow-2xl border-r-2 border-amber-500 transition-transform duration-200 ${open ? 'translate-x-0' : '-translate-x-full pointer-events-none'}`}>
         <div className="flex items-center gap-2 px-3 py-3 bg-gradient-to-r from-red-950 to-red-800 text-amber-100 border-b-2 border-amber-500">
           <div className="flex-1 font-extrabold">MENU CHỨC NĂNG</div>
-          <NutDongTron onClick={() => setOpen(false)} className="bg-white/15 text-amber-100 hover:bg-white/25" />
+          <NutDongTron onClick={() => { setOpen(false); onSelect('tree'); }} className="bg-white/15 text-amber-100 hover:bg-white/25" />
         </div>
         <nav className="flex-1 overflow-y-auto p-2">
           {groups.map(g => <section key={g.name} className="mb-3">
