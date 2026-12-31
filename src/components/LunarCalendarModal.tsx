@@ -109,7 +109,7 @@ export const LunarCalendarModal: React.FC<LunarCalendarModalProps> = ({
             <option value="all">Tất cả 12 tháng Âm lịch</option>
             {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
               <option key={m} value={m}>
-                {LUNAR_MONTH_NAMES[m]} ({byMonth[m].length})
+                {LUNAR_MONTH_NAMES[m]} ({byMonth[m].length + sharedAnniversaries.filter(item => item.lunar_month === m).length})
               </option>
             ))}
           </select>
@@ -154,7 +154,7 @@ export const LunarCalendarModal: React.FC<LunarCalendarModalProps> = ({
                     {LUNAR_MONTH_NAMES[m]}
                   </div>
                   <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-red-100 text-red-800">
-                    {items.length} ngày giỗ
+                    {items.length + sharedItems.length} ngày giỗ
                   </span>
                 </div>
                 <div className="divide-y divide-stone-100">
