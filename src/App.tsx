@@ -971,7 +971,7 @@ t32+/gXo9xNNWtRV2438vyBx7LNb+WfQPz1t4Z/OHHbsAAAAAElFTkSuQmCC
 
           {/* Lệnh 024: nút Hướng dẫn cũng hiện khi phần đầu thu gọn (mặc định
               trên điện thoại), trước đây chỉ có khi mở rộng nên không thấy. */}
-          {headerCollapsed && (
+          {headerCollapsed && store.role === 'member' && (
             <button
               type="button"
               onClick={() => setGuideOpen(true)}
@@ -1048,28 +1048,30 @@ t32+/gXo9xNNWtRV2438vyBx7LNb+WfQPz1t4Z/OHHbsAAAAAElFTkSuQmCC
 
             )}
 
-            {/* Role Badge / Login Switcher */}
-            <button
-              type="button"
-              onClick={() => setLoginModalOpen(true)}
-              className={`px-2.5 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1 border transition cursor-pointer ${
-                store.role === 'admin'
-                  ? 'bg-emerald-400 text-emerald-950 border-emerald-200'
-                  : store.role === 'member'
-                    ? 'bg-sky-300 text-sky-950 border-sky-200'
-                    : 'bg-black/30 hover:bg-black/45 text-amber-100 border-amber-300/30'
-              }`}
-            >
-              <KeyRound className="w-3.5 h-3.5" />
-              <span>
-                {store.role === 'admin'
-                  ? 'Admin'
-                  : store.role === 'member'
-                    ? 'Thành viên'
-                    : 'Khách'}
-              </span>
-              <ChevronDown className="w-3 h-3" />
-            </button>
+            {store.role === 'admin' && (
+              {/* Role Badge / Login Switcher */}
+              <button
+                type="button"
+                onClick={() => setLoginModalOpen(true)}
+                className={`px-2.5 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1 border transition cursor-pointer ${
+                  store.role === 'admin'
+                    ? 'bg-emerald-400 text-emerald-950 border-emerald-200'
+                    : store.role === 'member'
+                      ? 'bg-sky-300 text-sky-950 border-sky-200'
+                      : 'bg-black/30 hover:bg-black/45 text-amber-100 border-amber-300/30'
+                }`}
+              >
+                <KeyRound className="w-3.5 h-3.5" />
+                <span>
+                  {store.role === 'admin'
+                    ? 'Admin'
+                    : store.role === 'member'
+                      ? 'Thành viên'
+                      : 'Khách'}
+                </span>
+                <ChevronDown className="w-3 h-3" />
+              </button>
+            )}
           </div>
         </div>
 
