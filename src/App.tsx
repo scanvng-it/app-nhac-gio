@@ -792,28 +792,6 @@ export function App() {
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           {/* Brand Title & Realtime Indicator */}
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="flex w-full sm:w-auto min-w-0 items-center gap-3">
-              <MenuTrangChinh role={store.role === 'admin' ? 'admin' : 'member'} onSelect={(id) => {
-              if (id === 'tree') setActiveTab('ORG_CHART');
-              else if (id === 'confirmations') setConfirmationListOpen(true);
-              else if (id === 'editor') setActiveTab('ADMIN_EDITOR');
-              else if (id === 'filter') setShowFilterBar(v => !v);
-              else if (id === 'calendar') setLunarModalOpen(true);
-              else if (id === 'stats') setStatsModalOpen(true);
-              else if (id === 'kinship') { setKinshipInitialMember(selectedMember); setKinshipModalOpen(true); }
-              else if (id === 'print') setPrintModalOpen(true);
-              else if (id === 'backup') setBackupModalOpen(true);
-              else if (id === 'password') { setApprovalInitialTab('PASSWORDS'); setApprovalModalOpen(true); }
-              else if (id === 'history') setChangeHistoryModalOpen(true);
-              else if (id === 'guide') setGuideOpen(true);
-              else if (id === 'pwa') setPwaModalOpen(true);
-              else if (id === 'account') setLoginModalOpen(true);
-              else if (id === 'shared-anniversary') setSharedAnniversaryOpen(true);
-            }} />
-              <div className="min-w-0 flex-1">
-                <GreetingWeather editorName={store.editorName} />
-              </div>
-            </div>
             <div className="flex flex-col items-center gap-1 shrink-0">
               <img
                 src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEgAAABLCAMAAADkpzHbAAABCGlDQ1BJQ0Mg
@@ -944,6 +922,32 @@ t32+/gXo9xNNWtRV2438vyBx7LNb+WfQPz1t4Z/OHHbsAAAAAElFTkSuQmCC
               )}
             </button>
           </div>
+
+          {/* Menu và lời chào nằm dưới tên ứng dụng, thống kê và chú giải */}
+          {!headerCollapsed && (
+            <div className="order-2 flex w-full min-w-0 items-center justify-start gap-3 pt-1 border-t border-amber-300/20">
+              <MenuTrangChinh role={store.role === 'admin' ? 'admin' : 'member'} onSelect={(id) => {
+                            if (id === 'tree') setActiveTab('ORG_CHART');
+                            else if (id === 'confirmations') setConfirmationListOpen(true);
+                            else if (id === 'editor') setActiveTab('ADMIN_EDITOR');
+                            else if (id === 'filter') setShowFilterBar(v => !v);
+                            else if (id === 'calendar') setLunarModalOpen(true);
+                            else if (id === 'stats') setStatsModalOpen(true);
+                            else if (id === 'kinship') { setKinshipInitialMember(selectedMember); setKinshipModalOpen(true); }
+                            else if (id === 'print') setPrintModalOpen(true);
+                            else if (id === 'backup') setBackupModalOpen(true);
+                            else if (id === 'password') { setApprovalInitialTab('PASSWORDS'); setApprovalModalOpen(true); }
+                            else if (id === 'history') setChangeHistoryModalOpen(true);
+                            else if (id === 'guide') setGuideOpen(true);
+                            else if (id === 'pwa') setPwaModalOpen(true);
+                            else if (id === 'account') setLoginModalOpen(true);
+                            else if (id === 'shared-anniversary') setSharedAnniversaryOpen(true);
+                          }} />
+                            <div className="min-w-0 flex-1">
+                              <GreetingWeather editorName={store.editorName} />
+                            </div>
+            </div>
+          )}
 
           {/* Màn rộng (tablet ngang/PC): chú giải màu + Đời 1–4/Mở hết/Thu gọn
               nằm trên vùng đỏ trống của header, cạnh tiêu đề — không nổi che cây. */}
