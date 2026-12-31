@@ -27,6 +27,7 @@ import {
   X,
   HelpCircle,
 } from 'lucide-react';
+import { AdminBranchEditorTab } from './components/AdminBranchEditorTab';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { EditorNameRequiredModal } from './components/EditorNameRequiredModal';
 import { AdminDirectEditModal } from './components/AdminDirectEditModal';
@@ -37,6 +38,7 @@ import {
   LoginModal,
   PwaInstallModal,
 } from './components/AuthAndBackupModal';
+import { KinshipModal } from './components/KinshipModal';
 import { LunarCalendarModal } from './components/LunarCalendarModal';
 import { MemberDetailDrawer } from './components/MemberDetailDrawer';
 import { NutXemCayTrongChiTiet, ThanhBaoXemCay } from './features/xem-cay/PhanThemXemCay';
