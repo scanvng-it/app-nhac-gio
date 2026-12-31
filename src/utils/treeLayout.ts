@@ -354,7 +354,7 @@ export function buildOrgTreeLayout(
         const list = wivesByHusband.get(husband.id) ?? [];
         list.push(m);
         wivesByHusband.set(husband.id, list);
-      } else if (isStandaloneDaughterInLaw(m)) {
+      } else if (isStandaloneDaughterInLaw(m) || m.hien_thi_goc) {
         // Con dâu chưa rõ chồng: ô gia đình (đỏ "- CHƯA RÕ CHỒNG" trên,
         // con dâu đen dưới) nối từ đời trước theo id_bo, xếp cuối.
         primaryCandidates.push(m);
@@ -378,7 +378,7 @@ export function buildOrgTreeLayout(
     // Đây là trường hợp con được thêm trực tiếp từ hồ sơ một người Con gái.
     const parentId = m.id_bo || m.id_me;
     const parent = parentId ? byId.get(parentId) : undefined;
-    if (parent && (parent.vai_tro !== 'vo_dau' || isStandaloneDaughterInLaw(parent)) && parent.id !== m.id) {
+    if (parent && (parent.vai_tro !== 'vo_dau' || isStandaloneDaughterInLaw(parent) || parent.hien_thi_goc) && parent.id !== m.id) {
       const list = childrenByFather.get(parent.id) ?? [];
       list.push(m);
       childrenByFather.set(parent.id, list);
