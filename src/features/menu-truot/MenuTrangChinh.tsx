@@ -12,10 +12,10 @@ const COMMON: Item[] = [
   { id: 'kinship', title: 'Tra cứu xưng hô', detail: 'Danh xưng giữa các thành viên' },
   { id: 'print', title: 'In ấn gia phả', detail: 'Xuất ảnh và bản in' },
   { id: 'pwa', title: 'Cài ứng dụng', detail: 'Cài ra màn hình điện thoại / máy tính' },
+  { id: 'shared-anniversary', title: 'Giỗ chung tổ tiên', detail: 'Xem các ngày giỗ chung âm lịch; Admin được quản lý' },
 ];
 const ADMIN: Item[] = [
   { id: 'tree', title: 'Sơ đồ gia phả chính', detail: 'Trở về cây gia phả' },
-  { id: 'shared-anniversary', title: 'Giỗ chung tổ tiên', detail: 'Quản lý ngày giỗ âm lịch chưa rõ ngày mất chính xác' },
   { id: 'editor', title: 'Sửa thông tin & Nối nhánh', detail: 'Quản trị hồ sơ và quan hệ' },
   { id: 'backup', title: 'Sao lưu CSV / JSON', detail: 'Xuất và nhập dữ liệu' },
   { id: 'password', title: 'Đổi mật khẩu', detail: 'Quản lý mật khẩu tài khoản' },
