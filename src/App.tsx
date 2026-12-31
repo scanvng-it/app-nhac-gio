@@ -1,5 +1,6 @@
 import { MenuTrangChinh } from './features/menu-truot/MenuTrangChinh';
-import { SharedAnniversaryModal } from './components/SharedAnniversaryModal';
+import { SharedAnniversaryModal, type SharedLunarAnniversary } from './components/SharedAnniversaryModal';
+import { supabase } from './lib/supabase';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   BarChart3,
@@ -470,8 +471,9 @@ export function App() {
       store.gioSelectedIds.length > 0
         ? store.members.filter((m) => store.gioSelectedIds.includes(m.id))
         : store.members;
-    return upcomingAnniversaries(pool, 30);
-  }, [store.gioSelectedIds, store.members, store.role]);
+    const shared = sharedAnniversaries.map((row) => ({ id: `shared:${row.id}`, ho_ten: row.display_name, ngay_gio_am: `${row.lunar_day}/${row.lunar_month}`, shared: true, sharedDescription: row.description }));
+    return upcomingAnniversaries([...pool, ...shared], 30);
+  }, [sharedAnniversaries, store.gioSelectedIds, store.members, store.role]);
   const todayGio = upcomingGio.filter((item) => item.daysLeft === 0);
   // Chỉ ẩn banner trong phiên mở ứng dụng hiện tại.
   // Khi tải lại hoặc mở ứng dụng lần sau, banner tự hiện lại nếu còn giỗ sắp tới.
@@ -482,6 +484,18 @@ export function App() {
   // Điện thoại: danh sách giỗ xổ xuống + panel "Hướng dẫn hiển thị" xổ xuống.
   const [gioListOpen, setGioListOpen] = useState(false);
   const [sharedAnniversaryOpen, setSharedAnniversaryOpen] = useState(false);
+  const [sharedAnniversaries, setSharedAnniversaries] = useState<SharedLunarAnniversary[]>([]);
+  useEffect(() => {
+    if (!supabase || (store.role !== 'admin' && store.role !== 'member')) { setSharedAnniversaries([]); return; }
+    let active = true;
+    const loadShared = async () => {
+      const { data, error } = await supabase.from('shared_lunar_anniversaries').select('*').order('lunar_month').order('lunar_day');
+      if (!error && active) setSharedAnniversaries((data ?? []) as SharedLunarAnniversary[]);
+    };
+    void loadShared();
+    const channel = supabase.channel('shared-lunar-anniversaries-app').on('postgres_changes', { event: '*', schema: 'public', table: 'shared_lunar_anniversaries' }, () => { void loadShared(); }).subscribe();
+    return () => { active = false; void supabase.removeChannel(channel); };
+  }, [store.role, sharedAnniversaryOpen]);
   const [displayGuideOpen, setDisplayGuideOpen] = useState(false);
   // 3 thao tác mở/thu cây do OrgChartCanvas đăng ký (một nguồn trạng thái).
   const [treeActions, setTreeActions] = useState<TreeControlActions | null>(null);
@@ -1494,12 +1508,12 @@ t32+/gXo9xNNWtRV2438vyBx7LNb+WfQPz1t4Z/OHHbsAAAAAElFTkSuQmCC
                     type="button"
                     onClick={() => {
                       setGioListOpen(false);
-                      jumpAndFocusMember(item.member, true);
+                      if (item.member.id.startsWith('shared:')) setLunarModalOpen(true); else jumpAndFocusMember(item.member as Member, true);
                     }}
                     className="w-full px-2.5 py-2 rounded-lg bg-white border border-amber-300 hover:bg-amber-50 text-left cursor-pointer"
                   >
                     <span className="block text-xs font-bold text-amber-950">
-                      {item.member.ho_ten}
+                      {item.member.ho_ten}{'shared' in item.member ? ' • Giỗ chung' : ''}
                     </span>
                     <span className="block text-[11px] text-amber-900">
                       Giỗ {item.lunarText} ÂL ({item.solarDate.getDate()}/
@@ -1545,7 +1559,7 @@ t32+/gXo9xNNWtRV2438vyBx7LNb+WfQPz1t4Z/OHHbsAAAAAElFTkSuQmCC
                 <button
                   key={item.member.id}
                   type="button"
-                  onClick={() => jumpAndFocusMember(item.member, true)}
+                  onClick={() => item.member.id.startsWith('shared:') ? setLunarModalOpen(true) : jumpAndFocusMember(item.member as Member, true)}
                   className="shrink-0 px-2 py-0.5 lg:text-[11px] rounded-lg bg-white border border-amber-300 hover:bg-amber-50 font-semibold text-amber-950 whitespace-nowrap cursor-pointer"
                   title={`Giỗ ${item.lunarText} Âm lịch (${item.solarDate.getDate()}/${item.solarDate.getMonth() + 1}/${item.solarDate.getFullYear()} Dương lịch)`}
                 >
@@ -1867,6 +1881,7 @@ t32+/gXo9xNNWtRV2438vyBx7LNb+WfQPz1t4Z/OHHbsAAAAAElFTkSuQmCC
       <LunarCalendarModal
         open={lunarModalOpen}
         members={store.members}
+        sharedAnniversaries={sharedAnniversaries}
         onClose={() => setLunarModalOpen(false)}
         onSelectMember={(m) => jumpAndFocusMember(m, true)}
         gioSelectedIds={store.gioSelectedIds}
@@ -1881,6 +1896,10 @@ t32+/gXo9xNNWtRV2438vyBx7LNb+WfQPz1t4Z/OHHbsAAAAAElFTkSuQmCC
         onGioRemindDaysChange={store.setGioRemindDays}
         showToast={store.showToast}
       />
+
+      <SharedAnniversaryModal open={sharedAnniversaryOpen} isAdmin={store.role === 'admin'} editorName={store.editorName} onClose={() => setSharedAnniversaryOpen(false)} onChanged={() => {
+        if (supabase) void supabase.from('shared_lunar_anniversaries').select('*').order('lunar_month').order('lunar_day').then(({ data }) => setSharedAnniversaries((data ?? []) as SharedLunarAnniversary[]));
+      }} />
 
       <StatisticsModal
         open={statsModalOpen}
