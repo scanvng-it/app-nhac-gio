@@ -1013,7 +1013,17 @@ t32+/gXo9xNNWtRV2438vyBx7LNb+WfQPz1t4Z/OHHbsAAAAAElFTkSuQmCC
               </span>
             </button>
 
-            {/* Member Quick Proposal Button (visible when role === 'member') */}
+            {/* Thành viên: nút Đề xuất luôn nằm trên màn hình chính. */}
+            {store.role === 'member' && (
+              <button
+                type="button"
+                onClick={() => setProposalState({ open: true, member: null, mode: 'edit' })}
+                className="px-2.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 text-xs font-bold inline-flex items-center gap-1 transition cursor-pointer"
+              >
+                <Send className="w-3.5 h-3.5" />
+                <span>Đề xuất</span>
+              </button>
+            )}
             {/* ADMIN EXCLUSIVE CONTROLS (Strictly hidden from Guest & Member!) */}
             {store.role === 'admin' && (
               <>
