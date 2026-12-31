@@ -378,7 +378,7 @@ export function buildOrgTreeLayout(
     // Đây là trường hợp con được thêm trực tiếp từ hồ sơ một người Con gái.
     const parentId = m.id_bo || m.id_me;
     const parent = parentId ? byId.get(parentId) : undefined;
-    if (parent && parent.vai_tro !== 'vo_dau' && parent.id !== m.id) {
+    if (parent && (parent.vai_tro !== 'vo_dau' || isStandaloneDaughterInLaw(parent)) && parent.id !== m.id) {
       const list = childrenByFather.get(parent.id) ?? [];
       list.push(m);
       childrenByFather.set(parent.id, list);
