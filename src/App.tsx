@@ -956,33 +956,6 @@ t32+/gXo9xNNWtRV2438vyBx7LNb+WfQPz1t4Z/OHHbsAAAAAElFTkSuQmCC
             </div>
           )}
 
-          {/* Lệnh 016: "Xác nhận X / tổng" vẫn hiện khi phần đầu thu gọn */}
-          {headerCollapsed && (
-            <button
-              type="button"
-              onClick={() => setConfirmationListOpen(true)}
-              className="order-2 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold inline-flex items-center gap-1 transition cursor-pointer"
-              title="Danh sách đã xác nhận / chưa xác nhận"
-            >
-              <ShieldCheck className="w-3.5 h-3.5" />
-              Xác nhận: {store.members.filter((m) => m.xac_nhan === 'da_xac_nhan').length} / {store.members.length}
-            </button>
-          )}
-
-          {/* Lệnh 024: nút Hướng dẫn cũng hiện khi phần đầu thu gọn (mặc định
-              trên điện thoại), trước đây chỉ có khi mở rộng nên không thấy. */}
-          {headerCollapsed && store.role === 'member' && (
-            <button
-              type="button"
-              onClick={() => setGuideOpen(true)}
-              className="order-2 px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-amber-50 border border-white/15 text-xs font-bold inline-flex items-center gap-1 transition cursor-pointer"
-              title="Hướng dẫn dùng app"
-            >
-              <HelpCircle className="w-3.5 h-3.5 text-amber-200" />
-              Hướng dẫn
-            </button>
-          )}
-
           {/* Search: màn rộng trong header; điện thoại chuyển ra ngoài
               header, cạnh nút "Hướng dẫn hiển thị" (không trùng hai ô). */}
           {renderSearchBox(
@@ -994,9 +967,7 @@ t32+/gXo9xNNWtRV2438vyBx7LNb+WfQPz1t4Z/OHHbsAAAAAElFTkSuQmCC
 
           {/* Action Buttons & 3-Tier Role Controls */}
           <div
-            className={`flex flex-wrap items-center gap-1.5 order-2 lg:order-4 ${
-              headerCollapsed ? 'hidden' : ''
-            }`}
+            className="flex flex-wrap items-center gap-1.5 order-2 lg:order-4"
           >
 
 
