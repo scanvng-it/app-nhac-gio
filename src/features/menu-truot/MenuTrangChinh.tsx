@@ -18,6 +18,8 @@ const COMMON: Item[] = [
 const ADMIN: Item[] = [
   { id: 'tree', title: 'Sơ đồ gia phả chính', detail: 'Trở về cây gia phả' },
   { id: 'editor', title: 'Sửa thông tin & Nối nhánh', detail: 'Quản trị hồ sơ và quan hệ' },
+  { id: 'print', title: 'In ấn gia phả', detail: 'Xuất ảnh và bản in' },
+  { id: 'pwa', title: 'Cài ứng dụng', detail: 'Cài ra màn hình điện thoại / máy tính' },
   { id: 'backup', title: 'Sao lưu CSV / JSON', detail: 'Xuất và nhập dữ liệu' },
   { id: 'password', title: 'Đổi mật khẩu', detail: 'Quản lý mật khẩu tài khoản' },
   { id: 'history', title: 'Lịch sử thay đổi', detail: 'Nhật ký chỉnh sửa' },
