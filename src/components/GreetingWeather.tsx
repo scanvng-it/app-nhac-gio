@@ -38,7 +38,9 @@ export function GreetingWeather({ editorName }: { editorName: string }) {
         if (!response.ok) throw new Error('weather unavailable');
         const data = await response.json();
         if (active && data.current) setWeather({ temperature: Math.round(data.current.temperature_2m), code: data.current.weather_code, place });
-      } catch { /* Không ảnh hưởng đăng nhập hay hoạt động ứng dụng. */ }
+      } catch {
+        if (active && place !== DANANG.place) await load(DANANG.latitude, DANANG.longitude, DANANG.place);
+      }
     };
     const fallback = () => void load(DANANG.latitude, DANANG.longitude, DANANG.place);
     if (!navigator.geolocation) fallback();
