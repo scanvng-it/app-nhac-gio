@@ -879,30 +879,14 @@ export function useGenealogyStore() {
           if (raw) cached = JSON.parse(raw);
         } catch { cached = null; }
 
+        // Hiển thị cache ngay để mở app nhanh, nhưng luôn đối chiếu lại với
+        // snapshot đầy đủ từ Supabase trong nền. Delta theo updated_at có thể
+        // bỏ sót bản ghi nếu timestamp cũ/không đổi; khi đó cache trên một máy
+        // sẽ giữ dữ liệu cũ mãi dù máy khác đã thấy dữ liệu mới.
         if (cached?.cursor && Array.isArray(cached.rows) && cached.rows.length > 0) {
-          const cachedRows = cached.rows.map(normalizeMemberRow);
-          setMembers(cachedRows);
-          const [changedRes, deletedRes] = await Promise.all([
-            supabase.from('members').select('*').gt('updated_at', cached.cursor).lte('updated_at', syncStartedAt).order('updated_at', { ascending: true }).limit(5000),
-            supabase.from('member_changes').select('member_id,created_at').eq('field', '*').eq('source', 'delete').gt('created_at', cached.cursor).lte('created_at', syncStartedAt).limit(5000),
-          ]);
-          if (!changedRes.error && changedRes.data && !deletedRes.error && deletedRes.data) {
-            const byId = new Map<string, Member>(cachedRows.map((row) => [row.id, row]));
-            for (const deleted of deletedRes.data) byId.delete(String(deleted.member_id));
-            for (const changed of changedRes.data) {
-              const row = normalizeMemberRow(changed);
-              byId.set(row.id, row);
-            }
-            const mergedRows = [...byId.values()].sort((a, b) => a.doi - b.doi || a.thu_tu - b.thu_tu || a.ho_ten.localeCompare(b.ho_ten, 'vi'));
-            membersRes = { data: mergedRows, error: null };
-            setMembers(mergedRows);
-            try { localStorage.setItem(LS_REMOTE_MEMBERS_CACHE_KEY, JSON.stringify({ cursor: syncStartedAt, rows: mergedRows })); } catch { /* cache optional */ }
-          } else {
-            membersRes = await supabase.from('members').select('*').order('doi', { ascending: true }).limit(5000);
-          }
-        } else {
-          membersRes = await supabase.from('members').select('*').order('doi', { ascending: true }).limit(5000);
+          setMembers(cached.rows.map(normalizeMemberRow));
         }
+        membersRes = await supabase.from('members').select('*').order('doi', { ascending: true }).limit(5000);
 
         const [reqsRes, settingsRes] = await Promise.all([
           supabase.from('pending_requests').select('*').order('ts', { ascending: true }).limit(2000),
