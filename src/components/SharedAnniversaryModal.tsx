@@ -27,7 +27,7 @@ export function SharedAnniversaryModal({ open, isAdmin, editorName, onClose, onC
     const { data, error: e } = await supabase.from('shared_lunar_anniversaries').select('*').order('lunar_month').order('lunar_day');
     if (e) { setError(e.message); return; }
     setRows((data ?? []) as SharedLunarAnniversary[]);
-  };
+  }, []);
   useEffect(() => { if (open) { setError(''); void load(); } }, [open, load]);
 
   if (!open) return null;
