@@ -7,10 +7,10 @@ export const isPrintVisible = (m: Pick<Member, 'hien_thi_in'>) => m.hien_thi_in 
  * Tạo bản sao chỉ phục vụ hiển thị cây/in. Không ghi ngược các liên kết này
  * vào dữ liệu thật.
  *
- * Khi bố bị ẩn, ưu tiên nối con vào người mẹ còn hiện (nếu mẹ là vợ của bố).
- * Khi cả bố và mẹ đều không thể làm điểm nối, mới tìm tổ tiên gần nhất còn hiện.
- * Khi chồng bị ẩn, giữ vai trò con dâu và đặt người vợ thành một ô độc lập ở
- * nhánh của gia đình chồng; không đổi thành "con gái" hoặc "chưa rõ chồng".
+ * Khi bố bị ẩn, ưu tiên nối con vào người mẹ còn hiện nếu mẹ là vợ của bố.
+ * Nếu id_me trống và bố bị ẩn chỉ có đúng một người vợ còn hiện, dùng người
+ * vợ đó làm điểm nối hiển thị để con không bị kéo lên hàng của ông nội.
+ * Khi chồng bị ẩn, giữ vai trò con dâu và đặt người vợ thành ô độc lập.
  */
 export function membersForDisplay(input: Member[]): Member[] {
   const byId = new Map(input.map((m) => [m.id, m]));
@@ -44,16 +44,28 @@ export function membersForDisplay(input: Member[]): Member[] {
       }
     }
 
-    // Bố bị ẩn: nối theo mẹ còn hiện nếu mẹ đúng là vợ của người bố đó.
-    // Đây chỉ là khóa cha tạm trên bản sao hiển thị, không thay đổi dữ liệu DB.
+    // Bố bị ẩn: nối con vào mẹ đúng quan hệ; nếu id_me trống và chỉ có
+    // duy nhất một vợ còn hiện của bố, dùng người vợ đó làm điểm nối tạm.
     if (member.id_bo && !visible.has(member.id_bo)) {
       const mother = member.id_me ? byId.get(member.id_me) : undefined;
-      const motherIsVisibleWife =
-        Boolean(mother && visible.has(mother.id) && mother.vai_tro === 'vo_dau') &&
-        String(mother?.id_chong || '').trim() === String(member.id_bo).trim();
+      const visibleWives = input.filter(
+        (candidate) =>
+          candidate.vai_tro === 'vo_dau' &&
+          visible.has(candidate.id) &&
+          String(candidate.id_chong || '').trim() === String(member.id_bo).trim(),
+      );
+      const linkedMother =
+        mother &&
+        visible.has(mother.id) &&
+        mother.vai_tro === 'vo_dau' &&
+        String(mother.id_chong || '').trim() === String(member.id_bo).trim()
+          ? mother
+          : !member.id_me && visibleWives.length === 1
+            ? visibleWives[0]
+            : undefined;
 
-      if (motherIsVisibleWife && mother) {
-        next = { ...next, id_bo: mother.id, hien_thi_goc: false };
+      if (linkedMother) {
+        next = { ...next, id_bo: linkedMother.id, hien_thi_goc: false };
       } else {
         const anchor = nearestVisibleAncestor(member.id_bo);
         if (anchor) {
@@ -88,7 +100,7 @@ export interface HiddenPrintRow {
   deathAnniversary: string;
 }
 
-const yearOf = (value: string) => value.match(/(?:^|\D)((?:1[0-9]|20)\d{2})(?:\D|$)/)?.[1] ?? '';
+const yearOf = (value: string) => value.match(/(?:^|\\D)((?:1[0-9]|20)\\d{2})(?:\\D|$)/)?.[1] ?? '';
 
 /** Danh sách người bỏ tích hiển thị in, xếp đời -> thứ tự -> tên. Không suy diễn lý do ẩn. */
 export function hiddenPrintRows(members: Member[]): HiddenPrintRow[] {
