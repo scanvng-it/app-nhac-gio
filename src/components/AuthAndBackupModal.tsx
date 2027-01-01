@@ -1,3 +1,5 @@
+import { supabase } from '../lib/supabase';
+import { downloadFullAppBackup, restoreFullAppBackup } from '../utils/fullAppBackup';
 import { EXCEL_TEMPLATE_URL, formatIssue, parseGiaPhaRows, readImportFileRows, type ExcelIssue } from '../utils/excelImport';
 import { HelpButton } from './HuongDan';
 import React, { useRef, useState } from 'react';
@@ -266,6 +268,7 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
   } | null>(null);
   // Lệnh 013 (Excel): hook phải đứng trước câu return bên dưới, kẻo mở hộp là trang trắng.
   const excelInputRef = useRef<HTMLInputElement>(null);
+  const fullZipInputRef = useRef<HTMLInputElement>(null);
   const [excelIssues, setExcelIssues] = useState<{ errors: ExcelIssue[]; warnings: ExcelIssue[] } | null>(null);
 
   if (!open) return null;
@@ -346,6 +349,48 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
       'application/json;charset=utf-8;'
     );
     setStatusMsg(`✅ Đã xuất bản sao lưu JSON đầy đủ (${members.length} thành viên).`);
+  };
+
+  const handleFullZipExport = async () => {
+    if (!supabase || !isSupabaseConfigured) {
+      setStatusMsg('Chưa kết nối được Supabase. Không tạo được bản sao lưu đầy đủ.');
+      return;
+    }
+    setBusy(true);
+    setStatusMsg('Đang sao lưu dữ liệu, nhật ký và ảnh… vui lòng không đóng cửa sổ.');
+    try {
+      const result = await downloadFullAppBackup(supabase, 'jsvaguclflhkrafytjyx', serializeMembersCsv(members));
+      setStatusMsg(`✅ Đã tạo ZIP đầy đủ: ${result.people} người, ${result.tables} bảng dữ liệu, ${result.files} ảnh/tệp (${(result.bytes / 1024 / 1024).toFixed(1)} MB). Không chứa mật khẩu.`);
+    } catch (error) {
+      setStatusMsg(`Không tạo được bản sao lưu ZIP: ${error instanceof Error ? error.message : 'Lỗi không xác định'}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleFullZipRestore = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    if (!supabase || !isSupabaseConfigured) {
+      setStatusMsg('Chưa kết nối được Supabase. Không thể khôi phục.');
+      return;
+    }
+    const confirmed = window.confirm(
+      'Khôi phục bản sao lưu APP NHẮC GIỖ? Dữ liệu trong ZIP sẽ được cập nhật vào dự án hiện tại. Để an toàn, thao tác không tự xóa các bản ghi mới hơn đang có. Nên tải một bản ZIP hiện tại trước khi tiếp tục.'
+    );
+    if (!confirmed) return;
+    setBusy(true);
+    setStatusMsg('Đang kiểm tra ZIP và khôi phục dữ liệu… vui lòng không đóng cửa sổ.');
+    try {
+      const result = await restoreFullAppBackup(supabase, 'jsvaguclflhkrafytjyx', file);
+      setStatusMsg(`✅ Đã khôi phục ${result.rows} bản ghi trong ${result.tables} bảng và ${result.files} ảnh/tệp. Đang tải lại ứng dụng…`);
+      window.setTimeout(() => window.location.reload(), 1200);
+    } catch (error) {
+      setStatusMsg(`Khôi phục chưa hoàn tất: ${error instanceof Error ? error.message : 'Lỗi không xác định'}`);
+    } finally {
+      setBusy(false);
+    }
   };
 
   // Lệnh 013: nhập gia phả từ file Excel mẫu (cột STT). Chỉ thêm người mới.
@@ -586,6 +631,29 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
               </button>
             </div>
           )}
+
+          <div className="bg-white rounded-xl border-2 border-emerald-300 p-4 space-y-3">
+            <div className="font-bold text-stone-900 uppercase tracking-wider text-[11px]">
+              Sao lưu đầy đủ (dữ liệu + ảnh)
+            </div>
+            <p className="text-stone-600">
+              Một file ZIP gồm dữ liệu các bảng gia phả, nhật ký sửa, xác nhận, đề xuất, cài đặt, thông báo, lịch sử hoạt động, ảnh/tệp trong kho lưu trữ và CSV mở bằng Excel. Không sao lưu mật khẩu hoặc thông tin xác thực tài khoản.
+            </p>
+            <button type="button" disabled={busy || !isSupabaseConfigured}
+              onClick={() => void handleFullZipExport()}
+              className="w-full min-h-[48px] p-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white font-bold flex items-center justify-center gap-2">
+              <Download className="w-4 h-4" /> {busy ? 'ĐANG XỬ LÝ…' : 'Tải file sao lưu đầy đủ về máy (.zip)'}
+            </button>
+            <input ref={fullZipInputRef} type="file" accept=".zip,application/zip" className="hidden" onChange={handleFullZipRestore} />
+            <button type="button" disabled={busy || !isSupabaseConfigured}
+              onClick={() => fullZipInputRef.current?.click()}
+              className="w-full min-h-[48px] p-3 rounded-xl bg-amber-700 hover:bg-amber-800 disabled:opacity-50 text-white font-bold flex items-center justify-center gap-2">
+              <Upload className="w-4 h-4" /> Khôi phục từ bản sao lưu ZIP
+            </button>
+            <p className="text-[11px] text-amber-800">
+              Khôi phục sẽ cập nhật/khôi phục các bản ghi có trong file và tải lại ảnh cùng đường dẫn; không tự xóa dữ liệu phát sinh sau ngày sao lưu. Hãy sao lưu dữ liệu hiện tại trước khi khôi phục.
+            </p>
+          </div>
 
           {/* Export Section */}
           <div className="bg-white rounded-xl border border-stone-200 p-4 space-y-2.5">
