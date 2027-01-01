@@ -333,7 +333,7 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
   };
 
   const confirmFullZipRestore = async () => {
-    if (!restorePreview || busy || restorePreview.phrase !== `GHI DE ${members.length}`) return;
+    if (!restorePreview || busy || restorePreview.phrase.trim().toLocaleUpperCase('vi') !== `GHI DE ${members.length}`) return;
     if (!supabase || !isSupabaseConfigured) {
       setStatusMsg('Chưa kết nối Supabase nên chưa thể khôi phục.');
       setRestorePreview(null);
@@ -823,7 +823,7 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
               </label>
               <div className="grid grid-cols-2 gap-2 pt-1">
                 <button type="button" onClick={() => setRestorePreview(null)} className="min-h-11 rounded-xl border border-stone-300 bg-white px-3 font-bold text-stone-700 hover:bg-stone-100">Hủy</button>
-                <button type="button" disabled={busy || restorePreview.phrase !== `GHI DE ${members.length}`} onClick={() => void confirmFullZipRestore()} className="min-h-11 rounded-xl bg-red-800 px-3 font-bold text-white hover:bg-red-900 disabled:cursor-not-allowed disabled:opacity-40">Xác nhận khôi phục</button>
+                <button type="button" disabled={busy || restorePreview.phrase.trim().toLocaleUpperCase('vi') !== `GHI DE ${members.length}`} onClick={() => void confirmFullZipRestore()} className="min-h-11 rounded-xl bg-red-800 px-3 font-bold text-white hover:bg-red-900 disabled:cursor-not-allowed disabled:opacity-40">Xác nhận khôi phục</button>
               </div>
             </div>
           </div>
