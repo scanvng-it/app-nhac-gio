@@ -2,41 +2,44 @@ import { zipSync, unzipSync, strToU8, strFromU8 } from 'fflate';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 export const APP_BACKUP_TABLES = [
-  'members',
-  'pending_requests',
-  'app_settings',
-  'print_editions',
-  'member_media',
-  'member_stories',
-  'member_changes',
-  'exports',
-  'member_confirmations',
-  'member_editor_identities',
-  'member_editor_identity_change_requests',
-  'member_login_events',
-  'member_app_open_events',
-  'member_real_name_change_requests',
-  'device_notifications',
-  'member_story_proposals',
-  'admin_contact_settings',
-  'family_announcements',
-  'announcement_read_receipts',
-  'shared_lunar_anniversaries',
+  'members', 'pending_requests', 'app_settings', 'print_editions', 'member_media',
+  'member_stories', 'member_changes', 'exports', 'member_confirmations',
+  'member_editor_identities', 'member_editor_identity_change_requests',
+  'member_login_events', 'member_app_open_events', 'member_real_name_change_requests',
+  'device_notifications', 'member_story_proposals', 'admin_contact_settings',
+  'family_announcements', 'announcement_read_receipts', 'shared_lunar_anniversaries',
 ] as const;
 
 const BUCKET = 'gia-pha-media';
-type BackupManifest = { format: string; version: number; project_id: string; created_at: string; tables: string[]; storage_bucket: string; storage_files: string[]; storage_mime_types?: Record<string, string>; includes_auth_credentials: false };
+type BackupManifest = {
+  format: string; version: number; project_id: string; created_at: string;
+  tables: string[]; storage_bucket: string; storage_files: string[];
+  storage_mime_types?: Record<string, string>; includes_auth_credentials: false;
+};
+type FullBackupPayload = {
+  format: 'app-nhac-gio-full-backup'; version: 2; project_id: string;
+  created_at: string; tables: Record<string, Record<string, unknown>[]>;
+};
 
 async function sha256Hex(bytes: Uint8Array): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', bytes.slice().buffer as ArrayBuffer);
   return Array.from(new Uint8Array(digest), (value) => value.toString(16).padStart(2, '0')).join('');
 }
-
 function isSafeArchivePath(path: string): boolean {
   return Boolean(path) && !path.startsWith('/') && !path.includes('\\') &&
     !path.split('/').some((part) => part === '..' || part === '' || part === '.');
 }
-
+function downloadZip(files: Record<string, Uint8Array>, projectId: string) {
+  const zip = zipSync(files, { level: 6 });
+  const blob = new Blob([zip.slice().buffer as ArrayBuffer], { type: 'application/zip' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `app-nhac-gio-sao-luu-${projectId}-${new Date().toISOString().slice(0,10)}.zip`;
+  a.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
+  return zip.length;
+}
 async function readAllRows(client: SupabaseClient, table: string) {
   const rows: Record<string, unknown>[] = [];
   for (let from = 0; ; from += 500) {
@@ -44,7 +47,6 @@ async function readAllRows(client: SupabaseClient, table: string) {
     if (error) throw new Error(`Không đọc được bảng ${table}: ${error.message}`);
     rows.push(...(data || []).map((source) => {
       const safe = { ...source } as Record<string, unknown>;
-      // Không đưa hash xác thực thiết bị vào file mang ra khỏi hệ thống.
       for (const key of Object.keys(safe)) if (/token_hash/i.test(key)) delete safe[key];
       return safe;
     }));
@@ -52,7 +54,6 @@ async function readAllRows(client: SupabaseClient, table: string) {
   }
   return rows;
 }
-
 async function listAllFiles(client: SupabaseClient, prefix = ''): Promise<string[]> {
   const paths: string[] = [];
   for (let offset = 0; ; offset += 100) {
@@ -69,67 +70,92 @@ async function listAllFiles(client: SupabaseClient, prefix = ''): Promise<string
   return paths;
 }
 
+/** ZIP tương thích bố cục bộ sao lưu Họ Lê: CSV, DOC-TRUOC, JSON tổng,
+ * JSON kiểm tra, thư mục anh/ và SHA-256. Manifest giữ metadata cho restore. */
 export async function downloadFullAppBackup(client: SupabaseClient, projectId: string, csv: string) {
+  const createdAt = new Date().toISOString();
+  const date = createdAt.slice(0, 10);
   const files: Record<string, Uint8Array> = {};
-  const tableData: Record<string, unknown[]> = {};
+  const tables: Record<string, Record<string, unknown>[]> = {};
+  const tableChecks: Record<string, { rows: number; sha256: string }> = {};
   for (const table of APP_BACKUP_TABLES) {
     const rows = await readAllRows(client, table);
-    tableData[table] = rows;
-    files[`data/${table}.json`] = strToU8(JSON.stringify(rows, null, 2));
+    tables[table] = rows;
+    const bytes = strToU8(JSON.stringify(rows));
+    tableChecks[table] = { rows: rows.length, sha256: await sha256Hex(bytes) };
   }
-  files['data/thanh-vien.csv'] = strToU8(csv);
+
+  const payload: FullBackupPayload = {
+    format: 'app-nhac-gio-full-backup', version: 2, project_id: projectId,
+    created_at: createdAt, tables,
+  };
+  const jsonBytes = strToU8(JSON.stringify(payload));
+  const csvBytes = strToU8(csv);
+  files[`gia-pha-${date}.csv`] = csvBytes;
+  files['DOC-TRUOC.txt'] = strToU8(
+    'APP NHẮC GIỖ — HƯỚNG DẪN KHÔI PHỤC\n\n' +
+    '1. Chỉ khôi phục file ZIP được tạo từ đúng APP NHẮC GIỖ và đúng dự án Supabase.\n' +
+    '2. Trước khi khôi phục, hãy tải một bản sao lưu mới của dữ liệu hiện tại.\n' +
+    '3. Ứng dụng kiểm tra manifest, SHA-256, danh sách bảng và toàn bộ ảnh trước khi ghi dữ liệu.\n' +
+    '4. Khôi phục cập nhật bản ghi trùng khóa và bổ sung bản ghi còn thiếu; không xóa bản ghi hiện có.\n' +
+    '5. Không chứa mật khẩu hoặc thông tin xác thực tài khoản.\n' +
+    '6. Nếu quá trình ghi bị gián đoạn, một phần dữ liệu có thể đã được cập nhật; hãy liên hệ quản trị viên để kiểm tra.\n'
+  );
+  files[`sao-luu-${projectId}-${date}.json`] = jsonBytes;
+
   const storageFiles = await listAllFiles(client);
-  const included: string[] = [];
   const mimeTypes: Record<string, string> = {};
+  const storageChecks: Record<string, string> = {};
   for (const path of storageFiles) {
     const { data, error } = await client.storage.from(BUCKET).download(path);
     if (error) throw new Error(`Không tải được ảnh/tệp ${path}: ${error.message}`);
-    files[`storage/${BUCKET}/${path}`] = new Uint8Array(await data.arrayBuffer());
-    included.push(path);
+    const bytes = new Uint8Array(await data.arrayBuffer());
+    files[`anh/${path}`] = bytes;
     mimeTypes[path] = data.type || 'application/octet-stream';
+    storageChecks[path] = await sha256Hex(bytes);
   }
+
   const manifest: BackupManifest = {
-    format: 'app-nhac-gio-full-backup',
-    version: 1,
-    project_id: projectId,
-    created_at: new Date().toISOString(),
-    tables: [...APP_BACKUP_TABLES],
-    storage_bucket: BUCKET,
-    storage_files: included,
-    storage_mime_types: mimeTypes,
+    format: 'app-nhac-gio-full-backup', version: 2, project_id: projectId,
+    created_at: createdAt, tables: [...APP_BACKUP_TABLES], storage_bucket: BUCKET,
+    storage_files: storageFiles, storage_mime_types: mimeTypes,
     includes_auth_credentials: false,
   };
   files['manifest.json'] = strToU8(JSON.stringify(manifest, null, 2));
-  // SHA-256 cho mọi tệp trong ZIP (kể cả manifest), trừ chính sha256.txt.
+  const verification = {
+    format: 'app-nhac-gio-backup-verification', version: 1, project_id: projectId,
+    created_at: createdAt, table_count: APP_BACKUP_TABLES.length,
+    total_rows: Object.values(tables).reduce((sum, rows) => sum + rows.length, 0),
+    tables: tableChecks, image_count: storageFiles.length, images: storageChecks,
+    backup_json_sha256: await sha256Hex(jsonBytes), csv_sha256: await sha256Hex(csvBytes),
+  };
+  files[`kiem-${projectId}-${date}.json`] = strToU8(JSON.stringify(verification, null, 2));
+
   const checksumLines: string[] = [];
-  for (const [path, bytes] of Object.entries(files).sort(([a], [b]) => a.localeCompare(b))) {
-    checksumLines.push(`${await sha256Hex(bytes)}  ${path}`);
+  for (const [name, bytes] of Object.entries(files).sort(([a], [b]) => a.localeCompare(b))) {
+    checksumLines.push(`${await sha256Hex(bytes)}  ${name}`);
   }
   files['sha256.txt'] = strToU8(`${checksumLines.join('\n')}\n`);
-  const zip = zipSync(files, { level: 6 });
-  const blob = new Blob([zip.slice().buffer as ArrayBuffer], { type: 'application/zip' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `app-nhac-gio-sao-luu-day-du-${new Date().toISOString().slice(0,10)}.zip`;
-  a.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
-  return { people: (tableData.members || []).length, tables: APP_BACKUP_TABLES.length, files: included.length, bytes: zip.length };
+  const bytes = downloadZip(files, projectId);
+  return {
+    people: (tables.members || []).length, tables: APP_BACKUP_TABLES.length,
+    files: storageFiles.length, bytes,
+  };
 }
 
 export async function restoreFullAppBackup(client: SupabaseClient, projectId: string, file: File) {
   if (!file.name.toLowerCase().endsWith('.zip')) throw new Error('Vui lòng chọn file sao lưu .zip.');
   const archive = unzipSync(new Uint8Array(await file.arrayBuffer()));
   const manifestBytes = archive['manifest.json'];
-  if (!manifestBytes) throw new Error('File không có manifest sao lưu hợp lệ.');
+  const checksumBytes = archive['sha256.txt'];
+  if (!manifestBytes || !checksumBytes) throw new Error('File thiếu manifest.json hoặc sha256.txt; đã dừng trước khi khôi phục.');
   const manifest = JSON.parse(strFromU8(manifestBytes)) as BackupManifest;
-  if (manifest.format !== 'app-nhac-gio-full-backup' || manifest.version !== 1) throw new Error('Định dạng sao lưu không đúng của APP NHẮC GIỖ.');
+  if (manifest.format !== 'app-nhac-gio-full-backup' || ![1, 2].includes(manifest.version)) {
+    throw new Error('Định dạng sao lưu không đúng của APP NHẮC GIỖ.');
+  }
   if (manifest.project_id !== projectId) throw new Error('Bản sao lưu thuộc dự án Supabase khác. Đã dừng để tránh ghi nhầm dữ liệu.');
   if (manifest.includes_auth_credentials !== false) throw new Error('Gói sao lưu không hợp lệ: không chấp nhận thông tin đăng nhập.');
 
-  // Kiểm tra toàn bộ ZIP trước khi ghi bất kỳ dữ liệu nào lên Supabase.
-  const checksumBytes = archive['sha256.txt'];
-  if (!checksumBytes) throw new Error('Bản sao lưu thiếu sha256.txt; đã dừng trước khi khôi phục.');
   const expectedHashes = new Map<string, string>();
   for (const line of strFromU8(checksumBytes).split(/\r?\n/).filter(Boolean)) {
     const match = line.match(/^([a-f0-9]{64})  (.+)$/i);
@@ -138,88 +164,121 @@ export async function restoreFullAppBackup(client: SupabaseClient, projectId: st
     }
     expectedHashes.set(match[2], match[1].toLowerCase());
   }
-  const archivePaths = Object.keys(archive).filter((path) => path !== 'sha256.txt');
-  if (archivePaths.some((path) => !isSafeArchivePath(path))) {
-    throw new Error('ZIP chứa đường dẫn không an toàn; đã dừng trước khi khôi phục.');
-  }
-  if (expectedHashes.size !== archivePaths.length || archivePaths.some((path) => !expectedHashes.has(path))) {
+  const archivePaths = Object.keys(archive).filter((name) => name !== 'sha256.txt');
+  if (archivePaths.some((name) => !isSafeArchivePath(name)) ||
+      expectedHashes.size !== archivePaths.length ||
+      archivePaths.some((name) => !expectedHashes.has(name))) {
     throw new Error('Danh sách SHA-256 không khớp các tệp trong ZIP; đã dừng trước khi khôi phục.');
   }
-  for (const path of archivePaths) {
-    const actual = await sha256Hex(archive[path]);
-    if (actual !== expectedHashes.get(path)) {
-      throw new Error(`Tệp ${path} bị sai mã kiểm tra SHA-256; chưa khôi phục dữ liệu nào.`);
+  for (const name of archivePaths) {
+    if (await sha256Hex(archive[name]) !== expectedHashes.get(name)) {
+      throw new Error(`Tệp ${name} sai mã SHA-256; chưa khôi phục dữ liệu nào.`);
     }
   }
 
-  const order = [...APP_BACKUP_TABLES];
-  if (!Array.isArray(manifest.tables) || manifest.tables.length !== order.length ||
-      new Set(manifest.tables).size !== order.length ||
-      order.some((table) => !manifest.tables.includes(table)) ||
+  const tablesAllowed = [...APP_BACKUP_TABLES];
+  if (!Array.isArray(manifest.tables) || manifest.tables.length !== tablesAllowed.length ||
+      new Set(manifest.tables).size !== tablesAllowed.length ||
+      tablesAllowed.some((table) => !manifest.tables.includes(table)) ||
       manifest.storage_bucket !== BUCKET || !Array.isArray(manifest.storage_files) ||
       new Set(manifest.storage_files).size !== manifest.storage_files.length) {
     throw new Error('Danh mục bảng hoặc kho ảnh trong manifest không hợp lệ; chưa khôi phục gì.');
   }
-  if (!archive['data/thanh-vien.csv']) throw new Error('Bản sao lưu thiếu file CSV thành viên; chưa khôi phục gì.');
 
-  // Chỉ chấp nhận đúng các tệp thuộc cấu trúc backup của APP; không ghi dữ liệu
-  // từ những đường dẫn lạ được nhét thêm vào ZIP.
-  const allowedPaths = new Set<string>([
-    'manifest.json',
-    'data/thanh-vien.csv',
-    ...order.map((table) => `data/${table}.json`),
-    ...manifest.storage_files.map((path) => `storage/${BUCKET}/${path}`),
-  ]);
-  if (archivePaths.some((path) => !allowedPaths.has(path)) ||
-      [...allowedPaths].some((path) => !archive[path])) {
-    throw new Error('Cấu trúc ZIP không khớp danh mục trong manifest; chưa khôi phục gì.');
+  let decoded: Record<string, Record<string, unknown>[]>;
+  const v2JsonName = Object.keys(archive).find((name) => /^sao-luu-[^/]+-\d{4}-\d{2}-\d{2}\.json$/.test(name));
+  if (v2JsonName) {
+    const payload = JSON.parse(strFromU8(archive[v2JsonName])) as FullBackupPayload;
+    if (payload.format !== 'app-nhac-gio-full-backup' || payload.version !== 2 ||
+        payload.project_id !== projectId || !payload.tables || typeof payload.tables !== 'object') {
+      throw new Error('File JSON tổng không hợp lệ hoặc thuộc dự án khác; chưa khôi phục gì.');
+    }
+    decoded = payload.tables;
+    const verifyName = Object.keys(archive).find((name) => /^kiem-[^/]+-\d{4}-\d{2}-\d{2}\.json$/.test(name));
+    if (!verifyName) throw new Error('Bản sao lưu thiếu file kiểm tra kiem-*.json.');
+    const verify = JSON.parse(strFromU8(archive[verifyName]));
+    if (verify.format !== 'app-nhac-gio-backup-verification' ||
+        verify.backup_json_sha256 !== await sha256Hex(archive[v2JsonName])) {
+      throw new Error('File kiểm tra không khớp với JSON dữ liệu; chưa khôi phục gì.');
+    }
+    for (const table of tablesAllowed) {
+      const rows = decoded[table];
+      if (!Array.isArray(rows) || verify.tables?.[table]?.rows !== rows.length ||
+          verify.tables?.[table]?.sha256 !== await sha256Hex(strToU8(JSON.stringify(rows)))) {
+        throw new Error(`Dữ liệu bảng ${table} không khớp file kiểm tra; chưa khôi phục gì.`);
+      }
+    }
+    if (!Object.keys(decoded).every((table) => tablesAllowed.includes(table as typeof APP_BACKUP_TABLES[number]))) {
+      throw new Error('JSON chứa bảng ngoài danh mục APP NHẮC GIỖ; chưa khôi phục gì.');
+    }
+    if (!archive['DOC-TRUOC.txt'] || !Object.keys(archive).some((name) => /^gia-pha-.*\.csv$/.test(name))) {
+      throw new Error('Bản sao lưu thiếu hướng dẫn hoặc CSV; chưa khôi phục gì.');
+    }
+    const expected = new Set(['manifest.json', 'DOC-TRUOC.txt', v2JsonName, verifyName,
+      ...Object.keys(archive).filter((name) => /^gia-pha-.*\.csv$/.test(name)),
+      ...manifest.storage_files.map((path) => `anh/${path}`)]);
+    if (archivePaths.some((name) => !expected.has(name)) || [...expected].some((name) => !archive[name])) {
+      throw new Error('Cấu trúc ZIP không khớp manifest; chưa khôi phục gì.');
+    }
+    for (const path of manifest.storage_files) {
+      if (!isSafeArchivePath(path) || !archive[`anh/${path}`] ||
+          verify.images?.[path] !== await sha256Hex(archive[`anh/${path}`])) {
+        throw new Error(`Ảnh ${path} không khớp file kiểm tra; chưa khôi phục gì.`);
+      }
+    }
+  } else {
+    // Tương thích với ZIP v1 đã tải từ các bản APP trước đó.
+    const expected = new Set(['manifest.json', 'data/thanh-vien.csv',
+      ...tablesAllowed.map((table) => `data/${table}.json`),
+      ...manifest.storage_files.map((path) => `storage/${BUCKET}/${path}`)]);
+    if (archivePaths.some((name) => !expected.has(name)) || [...expected].some((name) => !archive[name])) {
+      throw new Error('Cấu trúc ZIP cũ không khớp manifest; chưa khôi phục gì.');
+    }
+    decoded = {};
+    for (const table of tablesAllowed) {
+      try { decoded[table] = JSON.parse(strFromU8(archive[`data/${table}.json`])) as Record<string, unknown>[]; }
+      catch { throw new Error(`Dữ liệu bảng ${table} không hợp lệ; chưa khôi phục gì.`); }
+    }
+    for (const path of manifest.storage_files) {
+      if (!isSafeArchivePath(path) || !archive[`storage/${BUCKET}/${path}`]) {
+        throw new Error(`Ảnh ${path} không hợp lệ; chưa khôi phục gì.`);
+      }
+    }
   }
 
-  const decoded: Record<string, unknown[]> = {};
-  for (const table of order) {
-    const bytes = archive[`data/${table}.json`];
-    if (!bytes) throw new Error(`Bản sao lưu thiếu dữ liệu bảng ${table}; chưa khôi phục gì.`);
-    let rows: unknown;
-    try {
-      rows = JSON.parse(strFromU8(bytes));
-    } catch {
-      throw new Error(`Dữ liệu bảng ${table} không phải JSON hợp lệ; chưa khôi phục gì.`);
-    }
+  // Preflight completed for the entire archive before the first database write.
+  for (const table of tablesAllowed) {
+    const rows = decoded[table];
     if (!Array.isArray(rows) || rows.some((row) => !row || typeof row !== 'object' || Array.isArray(row))) {
       throw new Error(`Dữ liệu bảng ${table} không hợp lệ; chưa khôi phục gì.`);
     }
-    decoded[table] = rows;
   }
-  for (const path of manifest.storage_files) {
-    if (!isSafeArchivePath(path) || !archive[`storage/${BUCKET}/${path}`]) {
-      throw new Error(`Đường dẫn hoặc tệp ảnh ${path} không hợp lệ; chưa khôi phục gì.`);
-    }
-  }
-  // Restore data in dependency order with upsert; no rows are deleted.
-  for (const table of order) {
+
+  // Merge/upsert only. No current rows or storage objects are deleted.
+  for (const table of tablesAllowed) {
     const rows = decoded[table];
     for (let i = 0; i < rows.length; i += 100) {
       let batch = rows.slice(i, i + 100) as Record<string, unknown>[];
       if (!batch.length) continue;
-      // Các cột sinh tự động luôn để PostgreSQL tạo lại; nội dung lịch sử vẫn được giữ.
       if (table === 'member_editor_identities') {
         batch = batch.map((row) => { const copy = { ...row }; delete copy.normalized_editor_name; return copy; });
       }
       if (table === 'member_login_events' || table === 'member_app_open_events') {
         batch = batch.map((row) => { const copy = { ...row }; delete copy.id; return copy; });
         const { error } = await client.from(table).insert(batch);
-        if (error) throw new Error(`Khôi phục bảng ${table} bị dừng: ${error.message}. Các bảng trước đó có thể đã được khôi phục; dữ liệu hiện có không bị xóa.`);
+        if (error) throw new Error(`Khôi phục bảng ${table} bị dừng: ${error.message}. Các bảng trước đó có thể đã được cập nhật; không có dữ liệu hiện tại nào bị xóa.`);
       } else {
         const { error } = await client.from(table).upsert(batch);
-        if (error) throw new Error(`Khôi phục bảng ${table} bị dừng: ${error.message}. Các bảng trước đó có thể đã được khôi phục; dữ liệu hiện có không bị xóa.`);
+        if (error) throw new Error(`Khôi phục bảng ${table} bị dừng: ${error.message}. Các bảng trước đó có thể đã được cập nhật; không có dữ liệu hiện tại nào bị xóa.`);
       }
     }
   }
-  for (const path of manifest.storage_files || []) {
-    const bytes = archive[`storage/${BUCKET}/${path}`];
-    if (!bytes) throw new Error(`Thiếu tệp ảnh ${path} trong ZIP.`);
-    const { error } = await client.storage.from(BUCKET).upload(path, bytes, { upsert: true, contentType: manifest.storage_mime_types?.[path] || 'application/octet-stream' });
-    if (error) throw new Error(`Khôi phục tệp ${path} bị dừng: ${error.message}`);
+  for (const path of manifest.storage_files) {
+    const archivePath = v2JsonName ? `anh/${path}` : `storage/${BUCKET}/${path}`;
+    const { error } = await client.storage.from(BUCKET).upload(path, archive[archivePath], {
+      upsert: true, contentType: manifest.storage_mime_types?.[path] || 'application/octet-stream',
+    });
+    if (error) throw new Error(`Khôi phục ảnh ${path} bị dừng: ${error.message}. Dữ liệu đã ghi trước đó có thể đã được cập nhật.`);
   }
-  return { tables: order.length, rows: Object.values(decoded).reduce((sum, rows) => sum + rows.length, 0), files: (manifest.storage_files || []).length };
+  return { tables: tablesAllowed.length, rows: Object.values(decoded).reduce((sum, rows) => sum + rows.length, 0), files: manifest.storage_files.length };
 }
