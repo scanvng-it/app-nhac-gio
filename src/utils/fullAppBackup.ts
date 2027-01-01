@@ -293,14 +293,10 @@ export async function restoreFullAppBackup(client: SupabaseClient, projectId: st
       if (table === 'member_editor_identities') {
         batch = batch.map((row) => { const copy = { ...row }; delete copy.normalized_editor_name; return copy; });
       }
-      if (table === 'member_login_events' || table === 'member_app_open_events') {
-        batch = batch.map((row) => { const copy = { ...row }; delete copy.id; return copy; });
-        const { error } = await client.from(table).insert(batch);
-        if (error) throw new Error(`Khôi phục bảng ${table} bị dừng: ${error.message}. Các bảng trước đó có thể đã được cập nhật; không có dữ liệu hiện tại nào bị xóa.`);
-      } else {
-        const { error } = await client.from(table).upsert(batch);
-        if (error) throw new Error(`Khôi phục bảng ${table} bị dừng: ${error.message}. Các bảng trước đó có thể đã được cập nhật; không có dữ liệu hiện tại nào bị xóa.`);
-      }
+      // Upsert cả bảng nhật ký, giữ nguyên ID gốc để thao tác khôi phục có thể
+      // chạy lại sau khi mất mạng mà không nhân đôi sự kiện đã ghi ở lần trước.
+      const { error } = await client.from(table).upsert(batch);
+      if (error) throw new Error(`Khôi phục bảng ${table} bị dừng: ${error.message}. Có thể chọn lại đúng file và chạy khôi phục lại; các bản ghi đã upsert sẽ được cập nhật thay vì nhân đôi, dữ liệu ngoài file không bị xóa.`);
     }
   }
   for (const path of manifest.storage_files) {
