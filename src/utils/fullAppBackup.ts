@@ -202,7 +202,7 @@ export async function restoreFullAppBackup(client: SupabaseClient, projectId: st
   }
   for (const name of archivePaths) {
     if (await sha256Hex(archive[name]) !== expectedHashes.get(name)) {
-      throw new Error(`Tệp ${name} sai mã SHA-256; chưa khôi phục dữ liệu nào.`);
+      throw new Error(\`Tệp \${name} sai mã SHA-256; chưa khôi phục dữ liệu nào.\`);
     }
   }
 
@@ -217,6 +217,7 @@ export async function restoreFullAppBackup(client: SupabaseClient, projectId: st
 
   let decoded: Record<string, Record<string, unknown>[]>;
   const v2JsonName = Object.keys(archive).find((name) => /^sao-luu-[^/]+-\d{4}-\d{2}-\d{2}\.json$/.test(name));
+  let verify: any = null;
   if (v2JsonName) {
     const payload = JSON.parse(strFromU8(archive[v2JsonName])) as FullBackupPayload;
     if (payload.format !== 'app-nhac-gio-full-backup' || payload.version !== 2 ||
@@ -226,7 +227,7 @@ export async function restoreFullAppBackup(client: SupabaseClient, projectId: st
     decoded = payload.tables;
     const verifyName = Object.keys(archive).find((name) => /^kiem-[^/]+-\d{4}-\d{2}-\d{2}\.json$/.test(name));
     if (!verifyName) throw new Error('Bản sao lưu thiếu file kiểm tra kiem-*.json.');
-    const verify = JSON.parse(strFromU8(archive[verifyName]));
+    verify = JSON.parse(strFromU8(archive[verifyName]));
     if (verify.format !== 'app-nhac-gio-backup-verification' ||
         verify.backup_json_sha256 !== await sha256Hex(archive[v2JsonName])) {
       throw new Error('File kiểm tra không khớp với JSON dữ liệu; chưa khôi phục gì.');
@@ -235,7 +236,7 @@ export async function restoreFullAppBackup(client: SupabaseClient, projectId: st
       const rows = decoded[table];
       if (!Array.isArray(rows) || verify.tables?.[table]?.rows !== rows.length ||
           verify.tables?.[table]?.sha256 !== await sha256Hex(strToU8(JSON.stringify(rows)))) {
-        throw new Error(`Dữ liệu bảng ${table} không khớp file kiểm tra; chưa khôi phục gì.`);
+        throw new Error(\`Dữ liệu bảng \${table} không khớp file kiểm tra; chưa khôi phục gì.\`);
       }
     }
     if (!Object.keys(decoded).every((table) => tablesAllowed.includes(table as typeof APP_BACKUP_TABLES[number]))) {
@@ -246,65 +247,72 @@ export async function restoreFullAppBackup(client: SupabaseClient, projectId: st
     }
     const expected = new Set(['manifest.json', 'DOC-TRUOC.txt', v2JsonName, verifyName,
       ...Object.keys(archive).filter((name) => /^gia-pha-.*\.csv$/.test(name)),
-      ...manifest.storage_files.map((path) => `anh/${path}`)]);
+      ...manifest.storage_files.map((path) => \`anh/\${path}\`)]);
     if (archivePaths.some((name) => !expected.has(name)) || [...expected].some((name) => !archive[name])) {
       throw new Error('Cấu trúc ZIP không khớp manifest; chưa khôi phục gì.');
     }
     for (const path of manifest.storage_files) {
-      if (!isSafeArchivePath(path) || !archive[`anh/${path}`] ||
-          verify.images?.[path] !== await sha256Hex(archive[`anh/${path}`])) {
-        throw new Error(`Ảnh ${path} không khớp file kiểm tra; chưa khôi phục gì.`);
+      if (!isSafeArchivePath(path) || !archive[\`anh/\${path}\`] ||
+          verify.images?.[path] !== await sha256Hex(archive[\`anh/\${path}\`])) {
+        throw new Error(\`Ảnh \${path} không khớp file kiểm tra; chưa khôi phục gì.\`);
       }
     }
   } else {
-    // Tương thích với ZIP v1 đã tải từ các bản APP trước đó.
     const expected = new Set(['manifest.json', 'data/thanh-vien.csv',
-      ...tablesAllowed.map((table) => `data/${table}.json`),
-      ...manifest.storage_files.map((path) => `storage/${BUCKET}/${path}`)]);
+      ...tablesAllowed.map((table) => \`data/\${table}.json\`),
+      ...manifest.storage_files.map((path) => \`storage/\${BUCKET}/\${path}\`)]);
     if (archivePaths.some((name) => !expected.has(name)) || [...expected].some((name) => !archive[name])) {
       throw new Error('Cấu trúc ZIP cũ không khớp manifest; chưa khôi phục gì.');
     }
     decoded = {};
     for (const table of tablesAllowed) {
-      try { decoded[table] = JSON.parse(strFromU8(archive[`data/${table}.json`])) as Record<string, unknown>[]; }
-      catch { throw new Error(`Dữ liệu bảng ${table} không hợp lệ; chưa khôi phục gì.`); }
+      try { decoded[table] = JSON.parse(strFromU8(archive[\`data/\${table}.json\`])) as Record<string, unknown>[]; }
+      catch { throw new Error(\`Dữ liệu bảng \${table} không hợp lệ; chưa khôi phục gì.\`); }
     }
     for (const path of manifest.storage_files) {
-      if (!isSafeArchivePath(path) || !archive[`storage/${BUCKET}/${path}`]) {
-        throw new Error(`Ảnh ${path} không hợp lệ; chưa khôi phục gì.`);
+      if (!isSafeArchivePath(path) || !archive[\`storage/\${BUCKET}/\${path}\`]) {
+        throw new Error(\`Ảnh \${path} không hợp lệ; chưa khôi phục gì.\`);
       }
     }
   }
 
-  // Preflight completed for the entire archive before the first database write.
   for (const table of tablesAllowed) {
     const rows = decoded[table];
     if (!Array.isArray(rows) || rows.some((row) => !row || typeof row !== 'object' || Array.isArray(row))) {
-      throw new Error(`Dữ liệu bảng ${table} không hợp lệ; chưa khôi phục gì.`);
+      throw new Error(\`Dữ liệu bảng \${table} không hợp lệ; chưa khôi phục gì.\`);
     }
   }
 
-  // Merge/upsert only. No current rows or storage objects are deleted.
-  for (const table of tablesAllowed) {
-    const rows = decoded[table];
-    for (let i = 0; i < rows.length; i += 100) {
-      let batch = rows.slice(i, i + 100) as Record<string, unknown>[];
-      if (!batch.length) continue;
-      if (table === 'member_editor_identities') {
-        batch = batch.map((row) => { const copy = { ...row }; delete copy.normalized_editor_name; return copy; });
-      }
-      // Upsert cả bảng nhật ký, giữ nguyên ID gốc để thao tác khôi phục có thể
-      // chạy lại sau khi mất mạng mà không nhân đôi sự kiện đã ghi ở lần trước.
-      const { error } = await client.from(table).upsert(batch);
-      if (error) throw new Error(`Khôi phục bảng ${table} bị dừng: ${error.message}. Có thể chọn lại đúng file và chạy khôi phục lại; các bản ghi đã upsert sẽ được cập nhật thay vì nhân đôi, dữ liệu ngoài file không bị xóa.`);
-    }
-  }
+  // Upload snapshot objects first. If an upload fails, the database is untouched
+  // and retrying the same ZIP safely overwrites the same object paths.
   for (const path of manifest.storage_files) {
-    const archivePath = v2JsonName ? `anh/${path}` : `storage/${BUCKET}/${path}`;
+    const archivePath = v2JsonName ? \`anh/\${path}\` : \`storage/\${BUCKET}/\${path}\`;
     const { error } = await client.storage.from(BUCKET).upload(path, archive[archivePath], {
       upsert: true, contentType: manifest.storage_mime_types?.[path] || 'application/octet-stream',
     });
-    if (error) throw new Error(`Khôi phục ảnh ${path} bị dừng: ${error.message}. Dữ liệu đã ghi trước đó có thể đã được cập nhật.`);
+    if (error) throw new Error(\`Tải ảnh \${path} lên bị dừng trước khi thay dữ liệu: \${error.message}. Có thể chọn lại cùng file để thử lại.\`);
   }
-  return { tables: tablesAllowed.length, rows: Object.values(decoded).reduce((sum, rows) => sum + rows.length, 0), files: manifest.storage_files.length };
+
+  // One database RPC replaces all 20 tables in a single PostgreSQL transaction.
+  // The server checks the signed-in Admin role again before deleting any row.
+  const { data, error } = await client.rpc('restore_app_nhac_gio_full_backup', { p_tables: decoded });
+  if (error) throw new Error(\`Chưa thay được dữ liệu: \${error.message}. Giao dịch cơ sở dữ liệu đã bị hủy; dữ liệu bảng cũ vẫn được giữ.\`);
+
+  // Storage is outside PostgreSQL transactions: remove files absent from the
+  // selected snapshot only after the database transaction has committed.
+  const keep = new Set(manifest.storage_files);
+  const currentFiles = await listAllFiles(client);
+  const staleFiles = currentFiles.filter((path) => !keep.has(path));
+  for (let i = 0; i < staleFiles.length; i += 100) {
+    const { error: removeError } = await client.storage.from(BUCKET).remove(staleFiles.slice(i, i + 100));
+    if (removeError) {
+      throw new Error(\`Dữ liệu 20 bảng đã được thay đúng snapshot, nhưng chưa xóa hết ảnh cũ: \${removeError.message}. Hãy chạy lại cùng file sao lưu để hoàn tất dọn ảnh.\`);
+    }
+  }
+
+  return {
+    tables: Number(data?.tables ?? tablesAllowed.length),
+    rows: Number(data?.rows ?? Object.values(decoded).reduce((sum, rows) => sum + rows.length, 0)),
+    files: manifest.storage_files.length,
+  };
 }
