@@ -203,7 +203,7 @@ export async function restoreFullAppBackup(client: SupabaseClient, projectId: st
   }
   for (const name of archivePaths) {
     if (await sha256Hex(archive[name]) !== expectedHashes.get(name)) {
-      throw new Error(\`Tệp \${name} sai mã SHA-256; chưa khôi phục dữ liệu nào.\`);
+      throw new Error(`Tệp ${name} sai mã SHA-256; chưa khôi phục dữ liệu nào.`);
     }
   }
 
@@ -237,7 +237,7 @@ export async function restoreFullAppBackup(client: SupabaseClient, projectId: st
       const rows = decoded[table];
       if (!Array.isArray(rows) || verify.tables?.[table]?.rows !== rows.length ||
           verify.tables?.[table]?.sha256 !== await sha256Hex(strToU8(JSON.stringify(rows)))) {
-        throw new Error(\`Dữ liệu bảng \${table} không khớp file kiểm tra; chưa khôi phục gì.\`);
+        throw new Error(`Dữ liệu bảng ${table} không khớp file kiểm tra; chưa khôi phục gì.`);
       }
     }
     if (!Object.keys(decoded).every((table) => tablesAllowed.includes(table as typeof APP_BACKUP_TABLES[number]))) {
@@ -248,31 +248,31 @@ export async function restoreFullAppBackup(client: SupabaseClient, projectId: st
     }
     const expected = new Set(['manifest.json', 'DOC-TRUOC.txt', v2JsonName, verifyName,
       ...Object.keys(archive).filter((name) => /^gia-pha-.*\.csv$/.test(name)),
-      ...manifest.storage_files.map((path) => \`anh/\${path}\`)]);
+      ...manifest.storage_files.map((path) => `anh/${path}`)]);
     if (archivePaths.some((name) => !expected.has(name)) || [...expected].some((name) => !archive[name])) {
       throw new Error('Cấu trúc ZIP không khớp manifest; chưa khôi phục gì.');
     }
     for (const path of manifest.storage_files) {
-      if (!isSafeArchivePath(path) || !archive[\`anh/\${path}\`] ||
-          verify.images?.[path] !== await sha256Hex(archive[\`anh/\${path}\`])) {
-        throw new Error(\`Ảnh \${path} không khớp file kiểm tra; chưa khôi phục gì.\`);
+      if (!isSafeArchivePath(path) || !archive[`anh/${path}`] ||
+          verify.images?.[path] !== await sha256Hex(archive[`anh/${path}`])) {
+        throw new Error(`Ảnh ${path} không khớp file kiểm tra; chưa khôi phục gì.`);
       }
     }
   } else {
     const expected = new Set(['manifest.json', 'data/thanh-vien.csv',
-      ...tablesAllowed.map((table) => \`data/\${table}.json\`),
-      ...manifest.storage_files.map((path) => \`storage/\${BUCKET}/\${path}\`)]);
+      ...tablesAllowed.map((table) => `data/${table}.json`),
+      ...manifest.storage_files.map((path) => `storage/${BUCKET}/${path}`)]);
     if (archivePaths.some((name) => !expected.has(name)) || [...expected].some((name) => !archive[name])) {
       throw new Error('Cấu trúc ZIP cũ không khớp manifest; chưa khôi phục gì.');
     }
     decoded = {};
     for (const table of tablesAllowed) {
-      try { decoded[table] = JSON.parse(strFromU8(archive[\`data/\${table}.json\`])) as Record<string, unknown>[]; }
-      catch { throw new Error(\`Dữ liệu bảng \${table} không hợp lệ; chưa khôi phục gì.\`); }
+      try { decoded[table] = JSON.parse(strFromU8(archive[`data/${table}.json`])) as Record<string, unknown>[]; }
+      catch { throw new Error(`Dữ liệu bảng ${table} không hợp lệ; chưa khôi phục gì.`); }
     }
     for (const path of manifest.storage_files) {
-      if (!isSafeArchivePath(path) || !archive[\`storage/\${BUCKET}/\${path}\`]) {
-        throw new Error(\`Ảnh \${path} không hợp lệ; chưa khôi phục gì.\`);
+      if (!isSafeArchivePath(path) || !archive[`storage/${BUCKET}/${path}`]) {
+        throw new Error(`Ảnh ${path} không hợp lệ; chưa khôi phục gì.`);
       }
     }
   }
@@ -280,24 +280,24 @@ export async function restoreFullAppBackup(client: SupabaseClient, projectId: st
   for (const table of tablesAllowed) {
     const rows = decoded[table];
     if (!Array.isArray(rows) || rows.some((row) => !row || typeof row !== 'object' || Array.isArray(row))) {
-      throw new Error(\`Dữ liệu bảng \${table} không hợp lệ; chưa khôi phục gì.\`);
+      throw new Error(`Dữ liệu bảng ${table} không hợp lệ; chưa khôi phục gì.`);
     }
   }
 
   // Upload snapshot objects first. If an upload fails, the database is untouched
   // and retrying the same ZIP safely overwrites the same object paths.
   for (const path of manifest.storage_files) {
-    const archivePath = v2JsonName ? \`anh/\${path}\` : \`storage/\${BUCKET}/\${path}\`;
+    const archivePath = v2JsonName ? `anh/${path}` : `storage/${BUCKET}/${path}`;
     const { error } = await client.storage.from(BUCKET).upload(path, archive[archivePath], {
       upsert: true, contentType: manifest.storage_mime_types?.[path] || 'application/octet-stream',
     });
-    if (error) throw new Error(\`Tải ảnh \${path} lên bị dừng trước khi thay dữ liệu: \${error.message}. Có thể chọn lại cùng file để thử lại.\`);
+    if (error) throw new Error(`Tải ảnh ${path} lên bị dừng trước khi thay dữ liệu: ${error.message}. Có thể chọn lại cùng file để thử lại.`);
   }
 
   // One database RPC replaces all 20 tables in a single PostgreSQL transaction.
   // The server checks the signed-in Admin role again before deleting any row.
   const { data, error } = await client.rpc('restore_app_nhac_gio_full_backup', { p_tables: decoded });
-  if (error) throw new Error(\`Chưa thay được dữ liệu: \${error.message}. Giao dịch cơ sở dữ liệu đã bị hủy; dữ liệu bảng cũ vẫn được giữ.\`);
+  if (error) throw new Error(`Chưa thay được dữ liệu: ${error.message}. Giao dịch cơ sở dữ liệu đã bị hủy; dữ liệu bảng cũ vẫn được giữ.`);
 
   // Storage is outside PostgreSQL transactions: remove files absent from the
   // selected snapshot only after the database transaction has committed.
@@ -307,7 +307,7 @@ export async function restoreFullAppBackup(client: SupabaseClient, projectId: st
   for (let i = 0; i < staleFiles.length; i += 100) {
     const { error: removeError } = await client.storage.from(BUCKET).remove(staleFiles.slice(i, i + 100));
     if (removeError) {
-      throw new Error(\`Dữ liệu 20 bảng đã được thay đúng snapshot, nhưng chưa xóa hết ảnh cũ: \${removeError.message}. Hãy chạy lại cùng file sao lưu để hoàn tất dọn ảnh.\`);
+      throw new Error(`Dữ liệu 20 bảng đã được thay đúng snapshot, nhưng chưa xóa hết ảnh cũ: ${removeError.message}. Hãy chạy lại cùng file sao lưu để hoàn tất dọn ảnh.`);
     }
   }
 
