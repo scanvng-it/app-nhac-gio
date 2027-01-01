@@ -270,6 +270,7 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
   const fullZipInputRef = useRef<HTMLInputElement>(null);
   const [restorePreview, setRestorePreview] = useState<{ file: File; people: number; images: number; version: number; phrase: string } | null>(null);
   const [checkingRestoreFile, setCheckingRestoreFile] = useState(false);
+  const [restoreStatusMsg, setRestoreStatusMsg] = useState('');
   const [excelIssues, setExcelIssues] = useState<{ errors: ExcelIssue[]; warnings: ExcelIssue[] } | null>(null);
   const [branchMode, setBranchMode] = useState<'total' | 'generation' | 'branch'>('total');
   const [branchRootId, setBranchRootId] = useState('');
@@ -322,11 +323,14 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
     }
     setCheckingRestoreFile(true);
     setStatusMsg('');
+    setRestoreStatusMsg('');
     try {
       const info = await inspectFullAppBackup(file, getBackupProjectId());
       setRestorePreview({ file, ...info, phrase: '' });
     } catch (err) {
-      setStatusMsg(`Không đọc được file sao lưu: ${err instanceof Error ? err.message : 'lỗi không xác định'}`);
+      const message = `Không đọc được file sao lưu: ${err instanceof Error ? err.message : 'lỗi không xác định'}`;
+      setStatusMsg(message);
+      setRestoreStatusMsg(message);
     } finally {
       setCheckingRestoreFile(false);
     }
@@ -341,15 +345,20 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
     const file = restorePreview.file;
     setBusy(true);
     setStatusMsg('Bước 1/3: Đang tạo bản sao lưu an toàn của dữ liệu APP hiện tại…');
+    setRestoreStatusMsg('Bước 1/3: Đang tạo bản sao lưu an toàn của dữ liệu APP hiện tại…');
     try {
       await downloadFullAppBackup(supabase, getBackupProjectId(), serializeMembersCsv(members));
       setStatusMsg('Bước 2/3: Đã tạo bản sao lưu an toàn. Đang kiểm tra ZIP, SHA-256 và thay toàn bộ 20 bảng theo snapshot…');
+      setRestoreStatusMsg('Bước 2/3: Đã tạo bản sao lưu an toàn. Đang kiểm tra ZIP, SHA-256 và thay toàn bộ 20 bảng theo snapshot…');
       const result = await restoreFullAppBackup(supabase, getBackupProjectId(), file);
       setStatusMsg(`Bước 3/3: Đã khôi phục đúng snapshot: ${result.rows} bản ghi ở ${result.tables} bảng và ${result.files} tệp ảnh. APP sẽ tải lại.`);
+      setRestoreStatusMsg(`Đã khôi phục đúng snapshot: ${result.rows} bản ghi ở ${result.tables} bảng và ${result.files} tệp ảnh.`);
       setRestorePreview(null);
       window.setTimeout(() => window.location.reload(), 1500);
     } catch (err) {
-      setStatusMsg(`Khôi phục chưa hoàn tất: ${err instanceof Error ? err.message : 'lỗi không xác định'}. File vẫn được giữ trong hộp xác nhận để ông có thể thử lại.`);
+      const message = `Khôi phục chưa hoàn tất: ${err instanceof Error ? err.message : 'lỗi không xác định'}. File vẫn được giữ trong hộp xác nhận để ông có thể thử lại.`;
+      setStatusMsg(message);
+      setRestoreStatusMsg(message);
     } finally {
       setBusy(false);
     }
@@ -691,13 +700,14 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
               <Download className="w-4 h-4" /> {busy ? 'ĐANG XỬ LÝ…' : 'Tải file sao lưu về máy'}
             </button>
             <input ref={fullZipInputRef} type="file" accept=".zip,application/zip" className="hidden" onChange={handleFullZipRestore} />
-            <button type="button" disabled={busy || !isSupabaseConfigured}
+            <button type="button" disabled={busy || !isSupabaseConfigured || checkingRestoreFile}
               onClick={() => fullZipInputRef.current?.click()}
               className="w-full min-h-[48px] p-3 rounded-xl border border-stone-300 bg-white hover:bg-stone-50 disabled:opacity-50 text-stone-900 font-bold flex items-center justify-center gap-2">
-              <Upload className="w-4 h-4" /> Khôi phục từ bản sao lưu
+              <Upload className="w-4 h-4" /> {checkingRestoreFile ? 'ĐANG KIỂM TRA FILE…' : 'Khôi phục từ bản sao lưu'}
             </button>
+            {restoreStatusMsg && <div role="status" aria-live="polite" className="rounded-xl border border-rose-300 bg-rose-50 p-3 text-xs font-semibold leading-relaxed text-rose-900">{restoreStatusMsg}</div>}
             <p className="text-[11px] text-amber-800">
-              App kiểm tra SHA-256 và toàn bộ cấu trúc ZIP trước khi ghi dữ liệu. Khôi phục sẽ cập nhật/khôi phục các bản ghi có trong file và tải lại ảnh cùng đường dẫn; không tự xóa dữ liệu phát sinh sau ngày sao lưu. Hãy sao lưu dữ liệu hiện tại trước khi khôi phục.
+              App kiểm tra SHA-256 và toàn bộ cấu trúc ZIP trước khi ghi dữ liệu. Khôi phục sẽ THAY TOÀN BỘ 20 bảng theo đúng snapshot trong file; dữ liệu phát sinh sau ngày sao lưu sẽ bị thay thế. Trước khi khôi phục, APP tự tải bản sao lưu an toàn của dữ liệu hiện tại.
             </p>
           </div>
 
