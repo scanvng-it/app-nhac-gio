@@ -618,9 +618,7 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
         <div className="px-5 py-4 bg-gradient-to-r from-stone-900 to-red-900 text-white flex items-center justify-between">
           <div>
             <h2 className="font-bold text-base">Xuất nhập file dữ liệu</h2>
-            <p className="text-xs text-amber-200/85">
-              Sao lưu đầy đủ dữ liệu, ảnh và nhập/xuất file gia phả
-            </p>
+            
           </div>
           <button
             type="button"
@@ -675,7 +673,7 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
             <input ref={fullZipInputRef} type="file" accept=".zip,application/zip" className="hidden" onChange={handleFullZipRestore} />
             <button type="button" disabled={busy || !isSupabaseConfigured}
               onClick={() => fullZipInputRef.current?.click()}
-              className="w-full min-h-[48px] p-3 rounded-xl bg-amber-700 hover:bg-amber-800 disabled:opacity-50 text-white font-bold flex items-center justify-center gap-2">
+              className="w-full min-h-[48px] p-3 rounded-xl border border-stone-300 bg-white hover:bg-stone-50 disabled:opacity-50 text-stone-900 font-bold flex items-center justify-center gap-2">
               <Upload className="w-4 h-4" /> Khôi phục từ bản sao lưu
             </button>
             <p className="text-[11px] text-amber-800">
@@ -707,28 +705,13 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
               <FileSpreadsheet className="w-4 h-4"/> Xuất file{branchSel.members.length ? ` (${branchSel.members.length} người)` : ''}
             </button>
           </div>
-          <details className="rounded-xl border border-stone-300 bg-stone-50 p-3">
-            <summary className="cursor-pointer select-none font-bold text-stone-700">
-              Công cụ CSV/JSON cũ và xuất bản cuối (nâng cao)
-            </summary>
-            <div className="pt-3 space-y-3">
-              <p className="text-stone-600">
-                Các công cụ định dạng cũ vẫn được giữ để mở lại bản sao lưu CSV/JSON trước đây; không cần dùng khi sao lưu ZIP đầy đủ.
-              </p>
-              <FinalExportSection members={members} buttonLabel="Xuất bản cuối (CSV)" editorName={editorName} onEditorNameChange={onEditorNameChange} onProceed={async (reasons) => { await handleExportCsv(reasons); }} />
-            </div>
-          </details>
-
           {/* Import Section */}
           <div className="bg-white rounded-xl border border-stone-200 p-4 space-y-3">
-            <div className="font-bold text-stone-900 uppercase tracking-wider text-[11px]">
-              Nhập file
+            <div className="font-bold text-stone-900 text-sm flex items-center gap-2">
+              Nhập file <HelpButton topic="nhap_excel" />
             </div>
 
             <div>
-              <label className="block font-bold text-stone-700 mb-1">
-                Bạn là ai? (ghi vào nhật ký sửa khi nhập file)
-              </label>
               <input
                 type="text"
                 value={editorName}
@@ -736,11 +719,6 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
                 placeholder="Họ tên người nhập file (lưu lại cho lần sau)"
                 className="w-full px-2.5 py-1.5 border border-stone-300 rounded-lg bg-white"
               />
-              <p className="mt-1 text-stone-500">
-                Người xác nhận / nguồn khi nhập CSV tự ghi là tên file. Trước khi ghi, app mở màn
-                hình So sánh (cờ đỏ Lùi phiên bản nếu file trả lại giá trị cũ). Xuất CSV kèm
-                thay-doi-tu-ban-truoc.csv + nhat-ky-sua.csv.
-              </p>
             </div>
 
             <div className="p-3 rounded-xl border border-sky-300 bg-sky-50 space-y-2">
@@ -748,9 +726,6 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
                 Nhập gia phả từ Excel (file mẫu có cột STT)
                 <HelpButton topic="nhap_excel" />
               </div>
-              <p className="text-sm text-sky-950/90">
-                Chỉ thêm người mới, không sửa và không xoá ai đã có. Xem lại ở màn hình So sánh trước khi lưu.
-              </p>
               <p className="text-xs text-sky-950/80">File Excel trên 5MB: lưu dạng file bảng tính nhẹ (CSV) rồi nhập.</p>
               <input
                 ref={excelInputRef}
@@ -789,57 +764,6 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
               ) : null}
             </div>
 
-            <details className="rounded-xl border border-stone-300 bg-stone-50 p-3">
-              <summary className="cursor-pointer select-none font-bold text-stone-700">
-                Nhập CSV/JSON cũ (nâng cao)
-              </summary>
-              <div className="pt-3 space-y-3">
-                <label className="flex items-center gap-2 text-stone-700 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={replaceAllMode}
-                    onChange={(e) => setReplaceAllMode(e.target.checked)}
-                    className="rounded border-stone-300"
-                  />
-                  <span>
-                    Thay toàn bộ bằng file nhập — người không có trong file sẽ bị xóa, phải nhập lại
-                    mật khẩu Admin khi xác nhận (Mặc định: chỉ áp dụng các ô khác dữ liệu hiện tại)
-                  </span>
-                </label>
-                <input
-                  ref={csvInputRef}
-                  type="file"
-                  accept=".csv,text/csv"
-                  onChange={(e) => handleFileChange(e, 'csv')}
-                  className="hidden"
-                />
-                <input
-                  ref={jsonInputRef}
-                  type="file"
-                  accept=".json,application/json"
-                  onChange={(e) => handleFileChange(e, 'json')}
-                  className="hidden"
-                />
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => csvInputRef.current?.click()}
-                    className="p-2.5 rounded-xl border-2 border-dashed border-emerald-400 bg-emerald-50/60 hover:bg-emerald-100 text-emerald-950 font-bold flex items-center justify-center gap-1.5 cursor-pointer"
-                  >
-                    <Upload className="w-4 h-4" /> Nhập từ file CSV (26 cột)
-                  </button>
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => jsonInputRef.current?.click()}
-                    className="p-2.5 rounded-xl border-2 border-dashed border-stone-400 bg-stone-50 hover:bg-stone-100 text-stone-900 font-bold flex items-center justify-center gap-1.5 cursor-pointer"
-                  >
-                    <Download className="w-4 h-4" /> Khôi phục từ file JSON
-                  </button>
-                </div>
-              </div>
-            </details>
           </div>
 
           {statusMsg && (
