@@ -32,7 +32,12 @@ async function readAllRows(client: SupabaseClient, table: string) {
   for (let from = 0; ; from += 500) {
     const { data, error } = await client.from(table).select('*').range(from, from + 499);
     if (error) throw new Error(`Không đọc được bảng ${table}: ${error.message}`);
-    rows.push(...(data || []));
+    rows.push(...(data || []).map((source) => {
+      const safe = { ...source } as Record<string, unknown>;
+      // Không đưa hash xác thực thiết bị vào file mang ra khỏi hệ thống.
+      for (const key of Object.keys(safe)) if (/token_hash/i.test(key)) delete safe[key];
+      return safe;
+    }));
     if (!data || data.length < 500) break;
   }
   return rows;
