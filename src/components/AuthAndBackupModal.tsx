@@ -707,7 +707,17 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
               <FileSpreadsheet className="w-4 h-4"/> Xuất file{branchSel.members.length ? ` (${branchSel.members.length} người)` : ''}
             </button>
           </div>
-          <FinalExportSection members={members} buttonLabel="Xuất bản cuối (CSV)" editorName={editorName} onEditorNameChange={onEditorNameChange} onProceed={async (reasons) => { await handleExportCsv(reasons); }} />
+          <details className="rounded-xl border border-stone-300 bg-stone-50 p-3">
+            <summary className="cursor-pointer select-none font-bold text-stone-700">
+              Công cụ CSV/JSON cũ và xuất bản cuối (nâng cao)
+            </summary>
+            <div className="pt-3 space-y-3">
+              <p className="text-stone-600">
+                Các công cụ định dạng cũ vẫn được giữ để mở lại bản sao lưu CSV/JSON trước đây; không cần dùng khi sao lưu ZIP đầy đủ.
+              </p>
+              <FinalExportSection members={members} buttonLabel="Xuất bản cuối (CSV)" editorName={editorName} onEditorNameChange={onEditorNameChange} onProceed={async (reasons) => { await handleExportCsv(reasons); }} />
+            </div>
+          </details>
 
           {/* Import Section */}
           <div className="bg-white rounded-xl border border-stone-200 p-4 space-y-3">
@@ -779,52 +789,57 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
               ) : null}
             </div>
 
-            <label className="flex items-center gap-2 text-stone-700 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={replaceAllMode}
-                onChange={(e) => setReplaceAllMode(e.target.checked)}
-                className="rounded border-stone-300"
-              />
-              <span>
-                Thay toàn bộ bằng file nhập — người không có trong file sẽ bị xóa, phải nhập lại
-                mật khẩu Admin khi xác nhận (Mặc định: chỉ áp dụng các ô khác dữ liệu hiện tại)
-              </span>
-            </label>
-
-            <input
-              ref={csvInputRef}
-              type="file"
-              accept=".csv,text/csv"
-              onChange={(e) => handleFileChange(e, 'csv')}
-              className="hidden"
-            />
-            <input
-              ref={jsonInputRef}
-              type="file"
-              accept=".json,application/json"
-              onChange={(e) => handleFileChange(e, 'json')}
-              className="hidden"
-            />
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => csvInputRef.current?.click()}
-                className="p-2.5 rounded-xl border-2 border-dashed border-emerald-400 bg-emerald-50/60 hover:bg-emerald-100 text-emerald-950 font-bold flex items-center justify-center gap-1.5 cursor-pointer"
-              >
-                <Upload className="w-4 h-4" /> Nhập từ file CSV (26 cột)
-              </button>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => jsonInputRef.current?.click()}
-                className="p-2.5 rounded-xl border-2 border-dashed border-stone-400 bg-stone-50 hover:bg-stone-100 text-stone-900 font-bold flex items-center justify-center gap-1.5 cursor-pointer"
-              >
-                <Download className="w-4 h-4" /> Khôi phục từ file JSON
-              </button>
-            </div>
+            <details className="rounded-xl border border-stone-300 bg-stone-50 p-3">
+              <summary className="cursor-pointer select-none font-bold text-stone-700">
+                Nhập CSV/JSON cũ (nâng cao)
+              </summary>
+              <div className="pt-3 space-y-3">
+                <label className="flex items-center gap-2 text-stone-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={replaceAllMode}
+                    onChange={(e) => setReplaceAllMode(e.target.checked)}
+                    className="rounded border-stone-300"
+                  />
+                  <span>
+                    Thay toàn bộ bằng file nhập — người không có trong file sẽ bị xóa, phải nhập lại
+                    mật khẩu Admin khi xác nhận (Mặc định: chỉ áp dụng các ô khác dữ liệu hiện tại)
+                  </span>
+                </label>
+                <input
+                  ref={csvInputRef}
+                  type="file"
+                  accept=".csv,text/csv"
+                  onChange={(e) => handleFileChange(e, 'csv')}
+                  className="hidden"
+                />
+                <input
+                  ref={jsonInputRef}
+                  type="file"
+                  accept=".json,application/json"
+                  onChange={(e) => handleFileChange(e, 'json')}
+                  className="hidden"
+                />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => csvInputRef.current?.click()}
+                    className="p-2.5 rounded-xl border-2 border-dashed border-emerald-400 bg-emerald-50/60 hover:bg-emerald-100 text-emerald-950 font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <Upload className="w-4 h-4" /> Nhập từ file CSV (26 cột)
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => jsonInputRef.current?.click()}
+                    className="p-2.5 rounded-xl border-2 border-dashed border-stone-400 bg-stone-50 hover:bg-stone-100 text-stone-900 font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <Download className="w-4 h-4" /> Khôi phục từ file JSON
+                  </button>
+                </div>
+              </div>
+            </details>
           </div>
 
           {statusMsg && (
