@@ -280,6 +280,61 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
     : branchMode === 'total' ? collectAllMembers(members) : collectBranchFromGeneration(members, branchDoi),
     [members, branchMode, branchDoi, branchRootId]);
 
+  const getBackupProjectId = () => {
+    const url = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.trim();
+    if (!url) throw new Error('Thiếu cấu hình Supabase URL; không thể sao lưu/khôi phục.');
+    const hostname = new URL(url).hostname;
+    const projectId = hostname.split('.')[0];
+    if (!projectId || !hostname.endsWith('.supabase.co')) {
+      throw new Error('Không xác định được mã dự án Supabase; đã dừng để tránh ghi nhầm dữ liệu.');
+    }
+    return projectId;
+  };
+
+  const handleFullZipExport = async () => {
+    if (busy) return;
+    if (!supabase || !isSupabaseConfigured) {
+      setStatusMsg('Chưa kết nối Supabase nên chưa thể sao lưu đầy đủ.');
+      return;
+    }
+    setBusy(true);
+    setStatusMsg('');
+    try {
+      const result = await downloadFullAppBackup(supabase, getBackupProjectId(), serializeMembersCsv(members));
+      setStatusMsg(`Đã tạo bản sao lưu đầy đủ: ${result.people} người, ${result.tables} bảng, ${result.files} tệp ảnh.`);
+    } catch (err) {
+      setStatusMsg(`Chưa sao lưu được: ${err instanceof Error ? err.message : 'lỗi không xác định'}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleFullZipRestore = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    if (busy) return;
+    if (!supabase || !isSupabaseConfigured) {
+      setStatusMsg('Chưa kết nối Supabase nên chưa thể khôi phục.');
+      return;
+    }
+    const confirmed = window.confirm(
+      'Khôi phục bản sao lưu sẽ cập nhật các bản ghi và ảnh có trong file vào APP NHẮC GIỖ. Dữ liệu hiện tại không bị xóa, nhưng các bản ghi trùng ID có thể được cập nhật theo bản sao lưu. Ông đã sao lưu dữ liệu hiện tại và muốn tiếp tục chưa?'
+    );
+    if (!confirmed) return;
+    setBusy(true);
+    setStatusMsg('');
+    try {
+      const result = await restoreFullAppBackup(supabase, getBackupProjectId(), file);
+      setStatusMsg(`Khôi phục hoàn tất: ${result.rows} bản ghi ở ${result.tables} bảng và ${result.files} tệp ảnh. App sẽ tải lại để đọc dữ liệu mới.`);
+      window.setTimeout(() => window.location.reload(), 1200);
+    } catch (err) {
+      setStatusMsg(`Khôi phục chưa hoàn tất: ${err instanceof Error ? err.message : 'lỗi không xác định'}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   if (!open) return null;
 
   const dateStamp = new Date().toISOString().slice(0, 10);
