@@ -97,9 +97,10 @@ export async function downloadFullAppBackup(client: SupabaseClient, projectId: s
     '1. Chỉ khôi phục file ZIP được tạo từ đúng APP NHẮC GIỖ và đúng dự án Supabase.\n' +
     '2. Trước khi khôi phục, hãy tải một bản sao lưu mới của dữ liệu hiện tại.\n' +
     '3. Ứng dụng kiểm tra manifest, SHA-256, danh sách bảng và toàn bộ ảnh trước khi ghi dữ liệu.\n' +
-    '4. Khôi phục cập nhật bản ghi trùng khóa và bổ sung bản ghi còn thiếu; không xóa bản ghi hiện có.\n' +
-    '5. Không chứa mật khẩu hoặc thông tin xác thực tài khoản.\n' +
-    '6. Nếu quá trình ghi bị gián đoạn, một phần dữ liệu có thể đã được cập nhật; hãy liên hệ quản trị viên để kiểm tra.\n'
+    '4. Khôi phục THAY TOÀN BỘ 20 bảng dữ liệu theo đúng thời điểm tạo file; dữ liệu thêm sau thời điểm sao lưu sẽ bị thay thế.\n' +
+    '5. Ảnh/tư liệu trong kho APP cũng được đồng bộ đúng theo file sao lưu.\n' +
+    '6. Không chứa mật khẩu hoặc thông tin xác thực tài khoản.\n' +
+    '7. Cơ sở dữ liệu được thay trong một giao dịch; nếu lỗi, giao dịch tự hủy và giữ dữ liệu bảng cũ.\n'
   );
   files[`sao-luu-${projectId}-${date}.json`] = jsonBytes;
 
