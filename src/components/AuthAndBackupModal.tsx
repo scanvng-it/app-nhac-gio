@@ -640,18 +640,18 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
               Sao lưu đầy đủ (dữ liệu + ảnh)
             </div>
             <p className="text-stone-600">
-              Một file ZIP gồm dữ liệu các bảng gia phả, nhật ký sửa, xác nhận, đề xuất, cài đặt, thông báo, lịch sử hoạt động, ảnh/tệp trong kho lưu trữ và CSV mở bằng Excel. Kèm sha256.txt để kiểm tra tính toàn vẹn trước khi khôi phục. Không sao lưu mật khẩu hoặc thông tin xác thực tài khoản. Nên sao lưu mỗi tuần và trước mỗi lần cập nhật app.
+              Một file .zip gồm dữ liệu gia phả, nhật ký sửa, xác nhận, đề xuất, cài đặt, thông báo, lịch sử hoạt động, ảnh/tư liệu và file CSV mở bằng Excel. Có sha256.txt để kiểm tra tính toàn vẹn. Không chứa mật khẩu hoặc thông tin xác thực tài khoản. Nên sao lưu mỗi tuần và trước mỗi lần cập nhật app.
             </p>
             <button type="button" disabled={busy || !isSupabaseConfigured}
               onClick={() => void handleFullZipExport()}
               className="w-full min-h-[48px] p-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white font-bold flex items-center justify-center gap-2">
-              <Download className="w-4 h-4" /> {busy ? 'ĐANG XỬ LÝ…' : 'Tải file sao lưu đầy đủ về máy (.zip)'}
+              <Download className="w-4 h-4" /> {busy ? 'ĐANG XỬ LÝ…' : 'Tải file sao lưu về máy'}
             </button>
             <input ref={fullZipInputRef} type="file" accept=".zip,application/zip" className="hidden" onChange={handleFullZipRestore} />
             <button type="button" disabled={busy || !isSupabaseConfigured}
               onClick={() => fullZipInputRef.current?.click()}
               className="w-full min-h-[48px] p-3 rounded-xl bg-amber-700 hover:bg-amber-800 disabled:opacity-50 text-white font-bold flex items-center justify-center gap-2">
-              <Upload className="w-4 h-4" /> Khôi phục từ bản sao lưu ZIP
+              <Upload className="w-4 h-4" /> Khôi phục từ bản sao lưu
             </button>
             <p className="text-[11px] text-amber-800">
               App kiểm tra SHA-256 và toàn bộ cấu trúc ZIP trước khi ghi dữ liệu. Khôi phục sẽ cập nhật/khôi phục các bản ghi có trong file và tải lại ảnh cùng đường dẫn; không tự xóa dữ liệu phát sinh sau ngày sao lưu. Hãy sao lưu dữ liệu hiện tại trước khi khôi phục.
@@ -758,7 +758,7 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
                   onClick={() => excelInputRef.current?.click()}
                   className="min-h-[44px] p-2.5 rounded-xl bg-sky-700 hover:bg-sky-800 disabled:opacity-50 text-white font-bold flex items-center justify-center gap-1.5 text-sm cursor-pointer"
                 >
-                  <Upload className="w-4 h-4" /> Chọn file Excel đã điền
+                  <Upload className="w-4 h-4" /> Nhập file Excel đã điền
                 </button>
               </div>
               {excelIssues && (excelIssues.errors.length > 0 || excelIssues.warnings.length > 0) ? (
