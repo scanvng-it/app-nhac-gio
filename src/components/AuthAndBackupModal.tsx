@@ -336,21 +336,20 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
     if (!restorePreview || busy || restorePreview.phrase.trim().toLocaleUpperCase('vi') !== `GHI DE ${members.length}`) return;
     if (!supabase || !isSupabaseConfigured) {
       setStatusMsg('Chưa kết nối Supabase nên chưa thể khôi phục.');
-      setRestorePreview(null);
       return;
     }
     const file = restorePreview.file;
     setBusy(true);
-    setRestorePreview(null);
-    setStatusMsg('Đang tạo bản sao lưu an toàn của dữ liệu hiện tại trước khi khôi phục…');
+    setStatusMsg('Bước 1/3: Đang tạo bản sao lưu an toàn của dữ liệu APP hiện tại…');
     try {
       await downloadFullAppBackup(supabase, getBackupProjectId(), serializeMembersCsv(members));
-      setStatusMsg('Đã tạo bản sao lưu an toàn. Đang kiểm tra SHA-256 và khôi phục file đã chọn…');
+      setStatusMsg('Bước 2/3: Đã tạo bản sao lưu an toàn. Đang kiểm tra ZIP, SHA-256 và thay toàn bộ 20 bảng theo snapshot…');
       const result = await restoreFullAppBackup(supabase, getBackupProjectId(), file);
-      setStatusMsg(`Khôi phục hoàn tất: ${result.rows} bản ghi ở ${result.tables} bảng và ${result.files} tệp ảnh. App sẽ tải lại để đọc dữ liệu mới.`);
-      window.setTimeout(() => window.location.reload(), 1200);
+      setStatusMsg(`Bước 3/3: Đã khôi phục đúng snapshot: ${result.rows} bản ghi ở ${result.tables} bảng và ${result.files} tệp ảnh. APP sẽ tải lại.`);
+      setRestorePreview(null);
+      window.setTimeout(() => window.location.reload(), 1500);
     } catch (err) {
-      setStatusMsg(`Khôi phục chưa hoàn tất: ${err instanceof Error ? err.message : 'lỗi không xác định'}`);
+      setStatusMsg(`Khôi phục chưa hoàn tất: ${err instanceof Error ? err.message : 'lỗi không xác định'}. File vẫn được giữ trong hộp xác nhận để ông có thể thử lại.`);
     } finally {
       setBusy(false);
     }
@@ -815,15 +814,15 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
                 <div className="grid grid-cols-[1fr_auto] border-b border-stone-200 px-3 py-2.5"><span>Ảnh / tư liệu trong file</span><strong className="tabular-nums">{restorePreview.images}</strong></div>
                 <div className="grid grid-cols-[1fr_auto] px-3 py-2.5"><span>Số bảng dữ liệu APP quản lý</span><strong>20</strong></div>
               </div>
-              <div className="rounded-xl border border-sky-300 bg-sky-50 p-3 text-xs leading-relaxed text-sky-950"><strong>Cách khôi phục của APP:</strong> cập nhật bản ghi trùng khóa và bổ sung bản ghi còn thiếu; không xóa người, dữ liệu hay ảnh hiện có nếu chúng không nằm trong file sao lưu.</div>
-              <div className="rounded-xl border border-amber-400 bg-amber-50 p-3 text-xs leading-relaxed text-amber-950">Trước khi ghi, APP sẽ tự tải một bản sao lưu an toàn của dữ liệu hiện tại. Sau đó hệ thống kiểm tra SHA-256 và cấu trúc toàn bộ ZIP. Quá trình ghi nhiều bảng không phải một giao dịch nguyên tử; nếu mạng bị ngắt giữa chừng, một phần dữ liệu có thể đã được cập nhật.</div>
+              <div className="rounded-xl border border-red-300 bg-red-50 p-3 text-xs leading-relaxed text-red-950"><strong>Khôi phục đúng snapshot — THAY TOÀN BỘ:</strong> sau khi khôi phục, APP sẽ có đúng số người và dữ liệu trong file. Ví dụ: file có 24 người, APP hiện có 25 người thì người được thêm sau ngày sao lưu sẽ không còn. 20 bảng được thay trong một giao dịch cơ sở dữ liệu; tài khoản đăng nhập không bị xóa.</div>
+              <div className="rounded-xl border border-amber-400 bg-amber-50 p-3 text-xs leading-relaxed text-amber-950">Trước khi thay, APP tự tải bản sao lưu an toàn hiện tại. Hệ thống kiểm tra SHA-256 và cấu trúc ZIP trước khi ghi. Ảnh/tư liệu được đồng bộ sau giao dịch dữ liệu; nếu phần ảnh gặp lỗi, có thể chọn lại cùng file để hoàn tất mà không cộng trùng dữ liệu.</div>
               <label className="block space-y-1.5">
                 <span className="font-bold text-stone-900">Để xác nhận, nhập đúng: <span className="text-red-800">GHI DE {members.length}</span></span>
                 <input autoFocus value={restorePreview.phrase} onChange={(e) => setRestorePreview((current) => current ? { ...current, phrase: e.target.value } : current)} placeholder={`Gõ GHI DE ${members.length}`} className="w-full rounded-xl border border-stone-300 bg-white px-3 py-3 text-base font-semibold outline-none focus:border-red-700 focus:ring-2 focus:ring-red-200" />
               </label>
               <div className="grid grid-cols-2 gap-2 pt-1">
-                <button type="button" onClick={() => setRestorePreview(null)} className="min-h-11 rounded-xl border border-stone-300 bg-white px-3 font-bold text-stone-700 hover:bg-stone-100">Hủy</button>
-                <button type="button" disabled={busy || restorePreview.phrase.trim().toLocaleUpperCase('vi') !== `GHI DE ${members.length}`} onClick={() => void confirmFullZipRestore()} className="min-h-11 rounded-xl bg-red-800 px-3 font-bold text-white hover:bg-red-900 disabled:cursor-not-allowed disabled:opacity-40">Xác nhận khôi phục</button>
+                <button type="button" disabled={busy} onClick={() => setRestorePreview(null)} className="min-h-11 rounded-xl border border-stone-300 bg-white px-3 font-bold text-stone-700 hover:bg-stone-100 disabled:opacity-40">Hủy</button>
+                <button type="button" disabled={busy || restorePreview.phrase.trim().toLocaleUpperCase('vi') !== `GHI DE ${members.length}`} onClick={() => void confirmFullZipRestore()} className="min-h-11 rounded-xl bg-red-800 px-3 font-bold text-white hover:bg-red-900 disabled:cursor-not-allowed disabled:opacity-40">{busy ? 'ĐANG KHÔI PHỤC…' : 'Xác nhận khôi phục'}</button>
               </div>
             </div>
           </div>
