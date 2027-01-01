@@ -33,7 +33,7 @@ async function sha256Hex(bytes: Uint8Array): Promise<string> {
 }
 
 function isSafeArchivePath(path: string): boolean {
-  return Boolean(path) && !path.startsWith('/') && !path.includes('\\\\') &&
+  return Boolean(path) && !path.startsWith('/') && !path.includes('\\') &&
     !path.split('/').some((part) => part === '..' || part === '' || part === '.');
 }
 
