@@ -19,6 +19,7 @@ export function SharedAnniversaryModal({ open, isAdmin, editorName, onClose, onC
 }) {
   const [rows, setRows] = useState<SharedLunarAnniversary[]>([]);
   const [drafts, setDrafts] = useState<Draft[]>([blank()]);
+  const [editing, setEditing] = useState<Draft | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -65,24 +66,22 @@ export function SharedAnniversaryModal({ open, isAdmin, editorName, onClose, onC
     const { error: e } = await supabase.from('shared_lunar_anniversaries').delete().eq('id', id);
     if (e) setError(e.message); else { await load(); onChanged?.(); }
   };
-  const update = async (row: SharedLunarAnniversary) => {
-    if (!supabase || !isAdmin) return;
-    const day = window.prompt('Ngày âm lịch (1–30):', String(row.lunar_day));
-    if (day === null) return;
-    const month = window.prompt('Tháng âm lịch (1–12):', String(row.lunar_month));
-    if (month === null) return;
-    const name = window.prompt('Tên hiển thị:', row.display_name);
-    if (name === null) return;
-    const description = window.prompt('Ghi chú:', row.description);
-    if (description === null) return;
-    const parsedDay = Number(day), parsedMonth = Number(month);
-    if (!Number.isInteger(parsedDay) || parsedDay < 1 || parsedDay > 30 || !Number.isInteger(parsedMonth) || parsedMonth < 1 || parsedMonth > 12 || !name.trim()) {
+  const update = async () => {
+    if (!supabase || !isAdmin || !editing?.id) return;
+    const day = Number(editing.lunar_day), month = Number(editing.lunar_month);
+    if (!editing.display_name.trim() || !Number.isInteger(day) || day < 1 || day > 30 || !Number.isInteger(month) || month < 1 || month > 12) {
       setError('Tên hiển thị không được để trống; ngày phải từ 1–30 và tháng từ 1–12.'); return;
     }
-    const { error: e } = await supabase.from('shared_lunar_anniversaries').update({
-      lunar_day: parsedDay, lunar_month: parsedMonth, display_name: name.trim(), description: description.trim(), updated_at: new Date().toISOString(),
-    }).eq('id', row.id);
-    if (e) setError(e.message); else { await load(); onChanged?.(); }
+    setBusy(true); setError('');
+    try {
+      const { error: e } = await supabase.from('shared_lunar_anniversaries').update({
+        lunar_day: day, lunar_month: month, display_name: editing.display_name.trim(),
+        description: editing.description.trim(), updated_at: new Date().toISOString(),
+      }).eq('id', editing.id);
+      if (e) throw e;
+      setEditing(null); await load(); onChanged?.();
+    } catch (e) { setError(e instanceof Error ? e.message : 'Không lưu được ngày giỗ chung.'); }
+    finally { setBusy(false); }
   };
 
   return <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-3">
@@ -95,10 +94,21 @@ export function SharedAnniversaryModal({ open, isAdmin, editorName, onClose, onC
         <p className="text-xs text-stone-600">Ngày giỗ âm lịch dùng chung cho các vị tổ tiên chưa rõ ngày mất chính xác. Dữ liệu lưu riêng, không tạo thẻ người trong gia phả.</p>
         {rows.map(row => <article key={row.id} className="rounded-xl border border-amber-200 bg-amber-50/60 p-3">
           <div className="flex items-start gap-2"><div className="min-w-0 flex-1"><div className="font-bold text-red-950">{row.display_name}</div><div className="text-xs text-stone-600">Ngày {row.lunar_day}/{row.lunar_month} ÂL{row.description ? ' • ' + row.description : ''}</div></div>
-            {isAdmin && <><button onClick={() => void update(row)} className="text-xs font-bold text-blue-800">Sửa</button><button onClick={() => void remove(row.id)} aria-label="Xóa"><Trash2 className="h-4 w-4 text-red-700"/></button></>}
+            {isAdmin && <><button onClick={() => setEditing({ id: row.id, display_name: row.display_name, description: row.description, lunar_day: String(row.lunar_day), lunar_month: String(row.lunar_month) })} className="text-xs font-bold text-blue-800">Sửa</button><button onClick={() => void remove(row.id)} aria-label="Xóa"><Trash2 className="h-4 w-4 text-red-700"/></button></>}
           </div>
         </article>)}
         {rows.length === 0 && <p className="text-center text-sm text-stone-500">Chưa có ngày giỗ chung.</p>}
+        {editing && isAdmin && <div className="rounded-xl border-2 border-amber-400 bg-white p-3 space-y-3">
+          <div className="font-extrabold text-red-950">Sửa ngày giỗ chung</div>
+          <div className="text-sm font-bold text-stone-700">Ngày {editing.lunar_day}/{editing.lunar_month} ÂL</div>
+          <input value={editing.display_name} onChange={e => setEditing(prev => prev ? { ...prev, display_name: e.target.value } : prev)} placeholder="Tên hiển thị" className="w-full rounded-lg border p-2 text-sm"/>
+          <input value={editing.description} onChange={e => setEditing(prev => prev ? { ...prev, description: e.target.value } : prev)} placeholder="Ghi chú (không bắt buộc)" className="w-full rounded-lg border p-2 text-sm"/>
+          <div className="grid grid-cols-2 gap-2">
+            <label className="text-xs font-semibold">Ngày âm lịch<select value={editing.lunar_day} onChange={e => setEditing(prev => prev ? { ...prev, lunar_day: e.target.value } : prev)} className="mt-1 w-full rounded-lg border p-2 text-sm">{Array.from({length:30},(_,i)=>i+1).map(n=><option key={n} value={n}>{n}</option>)}</select></label>
+            <label className="text-xs font-semibold">Tháng âm lịch<select value={editing.lunar_month} onChange={e => setEditing(prev => prev ? { ...prev, lunar_month: e.target.value } : prev)} className="mt-1 w-full rounded-lg border p-2 text-sm">{['Tháng Giêng','Tháng Hai','Tháng Ba','Tháng Tư','Tháng Năm','Tháng Sáu','Tháng Bảy','Tháng Tám','Tháng Chín','Tháng Mười','Tháng Mười Một','Tháng Chạp'].map((name,i)=><option key={i+1} value={i+1}>{name}</option>)}</select></label>
+          </div>
+          <div className="grid grid-cols-2 gap-2"><button type="button" onClick={() => setEditing(null)} className="rounded-xl border border-stone-300 px-3 py-2 font-bold">Hủy</button><button type="button" disabled={busy} onClick={() => void update()} className="rounded-xl bg-red-900 px-3 py-2 font-bold text-white disabled:opacity-50">{busy ? 'Đang lưu…' : 'Lưu thay đổi'}</button></div>
+        </div>}
         {isAdmin && <>
           <div className="flex items-center justify-between"><h3 className="font-extrabold text-stone-800">Thêm ngày giỗ chung</h3><button onClick={() => setDrafts(prev => [...prev, blank()])} className="inline-flex items-center gap-1 rounded-lg bg-amber-100 px-3 py-2 text-xs font-bold text-amber-950"><Plus className="h-4 w-4"/> Thêm dòng</button></div>
           {drafts.map((d, i) => <div key={i} className="rounded-xl border border-stone-200 p-3 space-y-2">
