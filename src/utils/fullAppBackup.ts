@@ -115,10 +115,20 @@ export async function restoreFullAppBackup(client: SupabaseClient, projectId: st
   for (const table of order) {
     const rows = decoded[table];
     for (let i = 0; i < rows.length; i += 100) {
-      const batch = rows.slice(i, i + 100);
+      let batch = rows.slice(i, i + 100) as Record<string, unknown>[];
       if (!batch.length) continue;
-      const { error } = await client.from(table).upsert(batch);
-      if (error) throw new Error(`Khôi phục bảng ${table} bị dừng: ${error.message}. Các bảng trước đó có thể đã được khôi phục; dữ liệu hiện có không bị xóa.`);
+      // Các cột sinh tự động luôn để PostgreSQL tạo lại; nội dung lịch sử vẫn được giữ.
+      if (table === 'member_editor_identities') {
+        batch = batch.map(({ normalized_editor_name: _generated, ...row }) => row);
+      }
+      if (table === 'member_login_events' || table === 'member_app_open_events') {
+        batch = batch.map(({ id: _generated, ...row }) => row);
+        const { error } = await client.from(table).insert(batch);
+        if (error) throw new Error(`Khôi phục bảng ${table} bị dừng: ${error.message}. Các bảng trước đó có thể đã được khôi phục; dữ liệu hiện có không bị xóa.`);
+      } else {
+        const { error } = await client.from(table).upsert(batch);
+        if (error) throw new Error(`Khôi phục bảng ${table} bị dừng: ${error.message}. Các bảng trước đó có thể đã được khôi phục; dữ liệu hiện có không bị xóa.`);
+      }
     }
   }
   for (const path of manifest.storage_files || []) {
