@@ -25,7 +25,7 @@ export const APP_BACKUP_TABLES = [
 ] as const;
 
 const BUCKET = 'gia-pha-media';
-type BackupManifest = { format: string; version: number; project_id: string; created_at: string; tables: string[]; storage_bucket: string; storage_files: string[]; includes_auth_credentials: false };
+type BackupManifest = { format: string; version: number; project_id: string; created_at: string; tables: string[]; storage_bucket: string; storage_files: string[]; storage_mime_types?: Record<string, string>; includes_auth_credentials: false };
 
 async function readAllRows(client: SupabaseClient, table: string) {
   const rows: Record<string, unknown>[] = [];
@@ -65,11 +65,13 @@ export async function downloadFullAppBackup(client: SupabaseClient, projectId: s
   files['data/thanh-vien.csv'] = strToU8(csv);
   const storageFiles = await listAllFiles(client);
   const included: string[] = [];
+  const mimeTypes: Record<string, string> = {};
   for (const path of storageFiles) {
     const { data, error } = await client.storage.from(BUCKET).download(path);
     if (error) throw new Error(`Không tải được ảnh/tệp ${path}: ${error.message}`);
     files[`storage/${BUCKET}/${path}`] = new Uint8Array(await data.arrayBuffer());
     included.push(path);
+    mimeTypes[path] = data.type || 'application/octet-stream';
   }
   const manifest: BackupManifest = {
     format: 'app-nhac-gio-full-backup',
@@ -79,11 +81,12 @@ export async function downloadFullAppBackup(client: SupabaseClient, projectId: s
     tables: [...APP_BACKUP_TABLES],
     storage_bucket: BUCKET,
     storage_files: included,
+    storage_mime_types: mimeTypes,
     includes_auth_credentials: false,
   };
   files['manifest.json'] = strToU8(JSON.stringify(manifest, null, 2));
   const zip = zipSync(files, { level: 6 });
-  const blob = new Blob([zip], { type: 'application/zip' });
+  const blob = new Blob([zip.slice().buffer as ArrayBuffer], { type: 'application/zip' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -119,10 +122,10 @@ export async function restoreFullAppBackup(client: SupabaseClient, projectId: st
       if (!batch.length) continue;
       // Các cột sinh tự động luôn để PostgreSQL tạo lại; nội dung lịch sử vẫn được giữ.
       if (table === 'member_editor_identities') {
-        batch = batch.map(({ normalized_editor_name: _generated, ...row }) => row);
+        batch = batch.map((row) => { const copy = { ...row }; delete copy.normalized_editor_name; return copy; });
       }
       if (table === 'member_login_events' || table === 'member_app_open_events') {
-        batch = batch.map(({ id: _generated, ...row }) => row);
+        batch = batch.map((row) => { const copy = { ...row }; delete copy.id; return copy; });
         const { error } = await client.from(table).insert(batch);
         if (error) throw new Error(`Khôi phục bảng ${table} bị dừng: ${error.message}. Các bảng trước đó có thể đã được khôi phục; dữ liệu hiện có không bị xóa.`);
       } else {
@@ -134,7 +137,7 @@ export async function restoreFullAppBackup(client: SupabaseClient, projectId: st
   for (const path of manifest.storage_files || []) {
     const bytes = archive[`storage/${BUCKET}/${path}`];
     if (!bytes) throw new Error(`Thiếu tệp ảnh ${path} trong ZIP.`);
-    const { error } = await client.storage.from(BUCKET).upload(path, bytes, { upsert: true, contentType: 'application/octet-stream' });
+    const { error } = await client.storage.from(BUCKET).upload(path, bytes, { upsert: true, contentType: manifest.storage_mime_types?.[path] || 'application/octet-stream' });
     if (error) throw new Error(`Khôi phục tệp ${path} bị dừng: ${error.message}`);
   }
   return { tables: order.length, rows: Object.values(decoded).reduce((sum, rows) => sum + rows.length, 0), files: (manifest.storage_files || []).length };
