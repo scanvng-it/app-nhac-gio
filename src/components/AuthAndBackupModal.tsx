@@ -319,12 +319,19 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
       return;
     }
     const confirmed = window.confirm(
-      'Khôi phục bản sao lưu sẽ cập nhật các bản ghi và ảnh có trong file vào APP NHẮC GIỖ. Dữ liệu hiện tại không bị xóa, nhưng các bản ghi trùng ID có thể được cập nhật theo bản sao lưu. Ông đã sao lưu dữ liệu hiện tại và muốn tiếp tục chưa?'
+      'Trước khi khôi phục, APP sẽ tự tải một bản sao lưu an toàn của dữ liệu hiện tại. Sau đó file được chọn sẽ cập nhật các bản ghi trùng khóa và bổ sung bản ghi còn thiếu; dữ liệu hiện tại không bị xóa. Quá trình ghi nhiều bảng không phải transaction nguyên tử, vì vậy nếu mạng bị ngắt giữa chừng có thể cần kiểm tra lại. Ông có muốn tiếp tục không?'
     );
     if (!confirmed) return;
+    const phrase = window.prompt('Để xác nhận khôi phục, vui lòng nhập chính xác: GHI DE');
+    if (phrase !== 'GHI DE') {
+      setStatusMsg('Đã hủy khôi phục vì chưa xác nhận đúng cụm từ GHI DE.');
+      return;
+    }
     setBusy(true);
-    setStatusMsg('');
+    setStatusMsg('Đang tạo bản sao lưu an toàn của dữ liệu hiện tại trước khi khôi phục…');
     try {
+      await downloadFullAppBackup(supabase, getBackupProjectId(), serializeMembersCsv(members));
+      setStatusMsg('Đã tạo bản sao lưu an toàn. Đang kiểm tra và khôi phục file đã chọn…');
       const result = await restoreFullAppBackup(supabase, getBackupProjectId(), file);
       setStatusMsg(`Khôi phục hoàn tất: ${result.rows} bản ghi ở ${result.tables} bảng và ${result.files} tệp ảnh. App sẽ tải lại để đọc dữ liệu mới.`);
       window.setTimeout(() => window.location.reload(), 1200);
