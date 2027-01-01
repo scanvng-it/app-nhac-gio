@@ -67,7 +67,7 @@ export function MenuTrangChinh({ role, onSelect, memberName, confirmationCount, 
   }, [open]);
   const groups = role === 'admin'
     ? [{ name: 'Màn hình quản trị', items: ADMIN.slice(0, 2) }, { name: 'Chức năng gia phả', items: COMMON.filter((item) => item.id !== 'print' && item.id !== 'pwa') }, { name: 'Quản trị dữ liệu', items: ADMIN.slice(2) }, { name: 'Tài khoản', items: [{ id: 'account', title: 'Tài khoản / Đăng nhập', detail: 'Đổi tài khoản hoặc đăng xuất' }] }]
-    : [{ name: 'Chức năng gia phả', items: COMMON }, { name: 'Tài khoản', items: [{ id: 'account', title: 'Đăng nhập / tài khoản', detail: 'Đổi vai trò hoặc đăng xuất' }] }];
+    : [{ name: 'Chức năng gia phả', items: [...COMMON, { id: 'tree', title: 'Sơ đồ gia phả chính', detail: 'Trở về cây gia phả' }] }, { name: 'Tài khoản', items: [{ id: 'account', title: 'Đăng nhập / tài khoản', detail: 'Đổi vai trò hoặc đăng xuất' }] }];
   return <>
     <button type="button" data-nut-menu aria-label="Mở menu chức năng" aria-expanded={open}
       onClick={() => setOpen(true)}
