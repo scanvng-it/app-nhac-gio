@@ -1,0 +1,131 @@
+import { zipSync, unzipSync, strToU8, strFromU8 } from 'fflate';
+import type { SupabaseClient } from '@supabase/supabase-js';
+
+export const APP_BACKUP_TABLES = [
+  'members',
+  'pending_requests',
+  'app_settings',
+  'print_editions',
+  'member_media',
+  'member_stories',
+  'member_changes',
+  'exports',
+  'member_confirmations',
+  'member_editor_identities',
+  'member_editor_identity_change_requests',
+  'member_login_events',
+  'member_app_open_events',
+  'member_real_name_change_requests',
+  'device_notifications',
+  'member_story_proposals',
+  'admin_contact_settings',
+  'family_announcements',
+  'announcement_read_receipts',
+  'shared_lunar_anniversaries',
+] as const;
+
+const BUCKET = 'gia-pha-media';
+type BackupManifest = { format: string; version: number; project_id: string; created_at: string; tables: string[]; storage_bucket: string; storage_files: string[]; includes_auth_credentials: false };
+
+async function readAllRows(client: SupabaseClient, table: string) {
+  const rows: Record<string, unknown>[] = [];
+  for (let from = 0; ; from += 500) {
+    const { data, error } = await client.from(table).select('*').range(from, from + 499);
+    if (error) throw new Error(`Không đọc được bảng ${table}: ${error.message}`);
+    rows.push(...(data || []));
+    if (!data || data.length < 500) break;
+  }
+  return rows;
+}
+
+async function listAllFiles(client: SupabaseClient, prefix = ''): Promise<string[]> {
+  const paths: string[] = [];
+  for (let offset = 0; ; offset += 100) {
+    const { data, error } = await client.storage.from(BUCKET).list(prefix, { limit: 100, offset, sortBy: { column: 'name', order: 'asc' } });
+    if (error) throw new Error(`Không đọc được danh sách ảnh ${prefix}: ${error.message}`);
+    const items = data || [];
+    for (const item of items) {
+      const path = prefix ? `${prefix}/${item.name}` : item.name;
+      if (!item.id && !item.metadata) paths.push(...await listAllFiles(client, path));
+      else paths.push(path);
+    }
+    if (items.length < 100) break;
+  }
+  return paths;
+}
+
+export async function downloadFullAppBackup(client: SupabaseClient, projectId: string, csv: string) {
+  const files: Record<string, Uint8Array> = {};
+  const tableData: Record<string, unknown[]> = {};
+  for (const table of APP_BACKUP_TABLES) {
+    const rows = await readAllRows(client, table);
+    tableData[table] = rows;
+    files[`data/${table}.json`] = strToU8(JSON.stringify(rows, null, 2));
+  }
+  files['data/thanh-vien.csv'] = strToU8(csv);
+  const storageFiles = await listAllFiles(client);
+  const included: string[] = [];
+  for (const path of storageFiles) {
+    const { data, error } = await client.storage.from(BUCKET).download(path);
+    if (error) throw new Error(`Không tải được ảnh/tệp ${path}: ${error.message}`);
+    files[`storage/${BUCKET}/${path}`] = new Uint8Array(await data.arrayBuffer());
+    included.push(path);
+  }
+  const manifest: BackupManifest = {
+    format: 'app-nhac-gio-full-backup',
+    version: 1,
+    project_id: projectId,
+    created_at: new Date().toISOString(),
+    tables: [...APP_BACKUP_TABLES],
+    storage_bucket: BUCKET,
+    storage_files: included,
+    includes_auth_credentials: false,
+  };
+  files['manifest.json'] = strToU8(JSON.stringify(manifest, null, 2));
+  const zip = zipSync(files, { level: 6 });
+  const blob = new Blob([zip], { type: 'application/zip' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `app-nhac-gio-sao-luu-day-du-${new Date().toISOString().slice(0,10)}.zip`;
+  a.click();
+  URL.revokeObjectURL(url);
+  return { people: (tableData.members || []).length, tables: APP_BACKUP_TABLES.length, files: included.length, bytes: zip.length };
+}
+
+export async function restoreFullAppBackup(client: SupabaseClient, projectId: string, file: File) {
+  if (!file.name.toLowerCase().endsWith('.zip')) throw new Error('Vui lòng chọn file sao lưu .zip.');
+  const archive = unzipSync(new Uint8Array(await file.arrayBuffer()));
+  const manifestBytes = archive['manifest.json'];
+  if (!manifestBytes) throw new Error('File không có manifest sao lưu hợp lệ.');
+  const manifest = JSON.parse(strFromU8(manifestBytes)) as BackupManifest;
+  if (manifest.format !== 'app-nhac-gio-full-backup' || manifest.version !== 1) throw new Error('Định dạng sao lưu không đúng của APP NHẮC GIỖ.');
+  if (manifest.project_id !== projectId) throw new Error('Bản sao lưu thuộc dự án Supabase khác. Đã dừng để tránh ghi nhầm dữ liệu.');
+  if (manifest.includes_auth_credentials !== false) throw new Error('Gói sao lưu không hợp lệ: không chấp nhận thông tin đăng nhập.');
+  const order = [...APP_BACKUP_TABLES];
+  const decoded: Record<string, unknown[]> = {};
+  for (const table of order) {
+    const bytes = archive[`data/${table}.json`];
+    if (!bytes) throw new Error(`Bản sao lưu thiếu dữ liệu bảng ${table}; chưa khôi phục gì.`);
+    const rows = JSON.parse(strFromU8(bytes));
+    if (!Array.isArray(rows)) throw new Error(`Dữ liệu bảng ${table} không hợp lệ; chưa khôi phục gì.`);
+    decoded[table] = rows;
+  }
+  // Restore data in dependency order with upsert; no rows are deleted.
+  for (const table of order) {
+    const rows = decoded[table];
+    for (let i = 0; i < rows.length; i += 100) {
+      const batch = rows.slice(i, i + 100);
+      if (!batch.length) continue;
+      const { error } = await client.from(table).upsert(batch);
+      if (error) throw new Error(`Khôi phục bảng ${table} bị dừng: ${error.message}. Các bảng trước đó có thể đã được khôi phục; dữ liệu hiện có không bị xóa.`);
+    }
+  }
+  for (const path of manifest.storage_files || []) {
+    const bytes = archive[`storage/${BUCKET}/${path}`];
+    if (!bytes) throw new Error(`Thiếu tệp ảnh ${path} trong ZIP.`);
+    const { error } = await client.storage.from(BUCKET).upload(path, bytes, { upsert: true, contentType: 'application/octet-stream' });
+    if (error) throw new Error(`Khôi phục tệp ${path} bị dừng: ${error.message}`);
+  }
+  return { tables: order.length, rows: Object.values(decoded).reduce((sum, rows) => sum + rows.length, 0), files: (manifest.storage_files || []).length };
+}
