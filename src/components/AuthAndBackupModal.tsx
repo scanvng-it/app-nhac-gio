@@ -1,5 +1,5 @@
 import { supabase } from '../lib/supabase';
-import { downloadFullAppBackup, restoreFullAppBackup } from '../utils/fullAppBackup';
+import { downloadFullAppBackup, inspectFullAppBackup, restoreFullAppBackup } from '../utils/fullAppBackup';
 import { EXCEL_TEMPLATE_URL, formatIssue, parseGiaPhaRows, readImportFileRows, type ExcelIssue } from '../utils/excelImport';
 import { HelpButton } from './HuongDan';
 import React, { useMemo, useRef, useState } from 'react';
@@ -268,6 +268,8 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
   // Lệnh 013 (Excel): hook phải đứng trước câu return bên dưới, kẻo mở hộp là trang trắng.
   const excelInputRef = useRef<HTMLInputElement>(null);
   const fullZipInputRef = useRef<HTMLInputElement>(null);
+  const [restorePreview, setRestorePreview] = useState<{ file: File; people: number; images: number; version: number; phrase: string } | null>(null);
+  const [checkingRestoreFile, setCheckingRestoreFile] = useState(false);
   const [excelIssues, setExcelIssues] = useState<{ errors: ExcelIssue[]; warnings: ExcelIssue[] } | null>(null);
   const [branchMode, setBranchMode] = useState<'total' | 'generation' | 'branch'>('total');
   const [branchRootId, setBranchRootId] = useState('');
@@ -309,32 +311,41 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
     }
   };
 
+
   const handleFullZipRestore = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = '';
-    if (!file) return;
-    if (busy) return;
+    if (!file || busy || checkingRestoreFile) return;
     if (!supabase || !isSupabaseConfigured) {
       setStatusMsg('Chưa kết nối Supabase nên chưa thể khôi phục.');
       return;
     }
-    const confirmed = window.confirm(
-      'Trước khi khôi phục, APP sẽ tự tải một bản sao lưu an toàn của dữ liệu hiện tại. Sau đó file được chọn sẽ cập nhật các bản ghi trùng khóa và bổ sung bản ghi còn thiếu; dữ liệu hiện tại không bị xóa. Quá trình ghi nhiều bảng không phải transaction nguyên tử, vì vậy nếu mạng bị ngắt giữa chừng có thể cần kiểm tra lại. Ông có muốn tiếp tục không?'
-    );
-    if (!confirmed) return;
-    const confirmationPhrase = `GHI DE ${members.length}`;
-    const phrase = window.prompt(
-      `File sao lưu đã được chọn. APP hiện có ${members.length} người. Khôi phục sẽ cập nhật dữ liệu theo file đã chọn. Trước khi ghi, APP sẽ tải bản sao lưu hiện tại về máy.\n\nGõ đúng ${confirmationPhrase} để xác nhận:`
-    );
-    if (phrase !== confirmationPhrase) {
-      setStatusMsg(`Đã hủy khôi phục vì chưa nhập đúng ${confirmationPhrase}.`);
+    setCheckingRestoreFile(true);
+    setStatusMsg('');
+    try {
+      const info = await inspectFullAppBackup(file, getBackupProjectId());
+      setRestorePreview({ file, ...info, phrase: '' });
+    } catch (err) {
+      setStatusMsg(`Không đọc được file sao lưu: ${err instanceof Error ? err.message : 'lỗi không xác định'}`);
+    } finally {
+      setCheckingRestoreFile(false);
+    }
+  };
+
+  const confirmFullZipRestore = async () => {
+    if (!restorePreview || busy || restorePreview.phrase !== `GHI DE ${members.length}`) return;
+    if (!supabase || !isSupabaseConfigured) {
+      setStatusMsg('Chưa kết nối Supabase nên chưa thể khôi phục.');
+      setRestorePreview(null);
       return;
     }
+    const file = restorePreview.file;
     setBusy(true);
+    setRestorePreview(null);
     setStatusMsg('Đang tạo bản sao lưu an toàn của dữ liệu hiện tại trước khi khôi phục…');
     try {
       await downloadFullAppBackup(supabase, getBackupProjectId(), serializeMembersCsv(members));
-      setStatusMsg('Đã tạo bản sao lưu an toàn. Đang kiểm tra và khôi phục file đã chọn…');
+      setStatusMsg('Đã tạo bản sao lưu an toàn. Đang kiểm tra SHA-256 và khôi phục file đã chọn…');
       const result = await restoreFullAppBackup(supabase, getBackupProjectId(), file);
       setStatusMsg(`Khôi phục hoàn tất: ${result.rows} bản ghi ở ${result.tables} bảng và ${result.files} tệp ảnh. App sẽ tải lại để đọc dữ liệu mới.`);
       window.setTimeout(() => window.location.reload(), 1200);
@@ -784,6 +795,40 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
         </div>
       </div>
 
+
+      {restorePreview && (
+        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/65 p-3 sm:p-5 backdrop-blur-sm">
+          <div className="w-full max-w-md overflow-hidden rounded-2xl border border-amber-900/20 bg-[#fdfaf3] shadow-2xl">
+            <div className="bg-gradient-to-r from-stone-900 to-red-900 px-5 py-4 text-white">
+              <div className="text-base font-extrabold">XÁC NHẬN KHÔI PHỤC SAO LƯU</div>
+              <p className="mt-1 text-xs text-amber-100">Kiểm tra thông tin trước khi tiếp tục</p>
+            </div>
+            <div className="space-y-3 p-4 sm:p-5 text-sm text-stone-800">
+              <div className="rounded-xl border border-stone-200 bg-white p-3">
+                <div className="text-[11px] font-bold uppercase tracking-wide text-stone-500">File đã chọn</div>
+                <div className="mt-1 break-all font-semibold">{restorePreview.file.name}</div>
+                <div className="mt-1 text-xs text-stone-500">Định dạng sao lưu phiên bản {restorePreview.version}</div>
+              </div>
+              <div className="overflow-hidden rounded-xl border border-amber-300 bg-white">
+                <div className="grid grid-cols-[1fr_auto] border-b border-stone-200 px-3 py-2.5"><span>Người trong file sao lưu</span><strong className="tabular-nums">{restorePreview.people}</strong></div>
+                <div className="grid grid-cols-[1fr_auto] border-b border-stone-200 px-3 py-2.5"><span>Người hiện có trong APP</span><strong className="tabular-nums">{members.length}</strong></div>
+                <div className="grid grid-cols-[1fr_auto] border-b border-stone-200 px-3 py-2.5"><span>Ảnh / tư liệu trong file</span><strong className="tabular-nums">{restorePreview.images}</strong></div>
+                <div className="grid grid-cols-[1fr_auto] px-3 py-2.5"><span>Số bảng dữ liệu APP quản lý</span><strong>20</strong></div>
+              </div>
+              <div className="rounded-xl border border-sky-300 bg-sky-50 p-3 text-xs leading-relaxed text-sky-950"><strong>Cách khôi phục của APP:</strong> cập nhật bản ghi trùng khóa và bổ sung bản ghi còn thiếu; không xóa người, dữ liệu hay ảnh hiện có nếu chúng không nằm trong file sao lưu.</div>
+              <div className="rounded-xl border border-amber-400 bg-amber-50 p-3 text-xs leading-relaxed text-amber-950">Trước khi ghi, APP sẽ tự tải một bản sao lưu an toàn của dữ liệu hiện tại. Sau đó hệ thống kiểm tra SHA-256 và cấu trúc toàn bộ ZIP. Quá trình ghi nhiều bảng không phải một giao dịch nguyên tử; nếu mạng bị ngắt giữa chừng, một phần dữ liệu có thể đã được cập nhật.</div>
+              <label className="block space-y-1.5">
+                <span className="font-bold text-stone-900">Để xác nhận, nhập đúng: <span className="text-red-800">GHI DE {members.length}</span></span>
+                <input autoFocus value={restorePreview.phrase} onChange={(e) => setRestorePreview((current) => current ? { ...current, phrase: e.target.value } : current)} placeholder={`Gõ GHI DE ${members.length}`} className="w-full rounded-xl border border-stone-300 bg-white px-3 py-3 text-base font-semibold outline-none focus:border-red-700 focus:ring-2 focus:ring-red-200" />
+              </label>
+              <div className="grid grid-cols-2 gap-2 pt-1">
+                <button type="button" onClick={() => setRestorePreview(null)} className="min-h-11 rounded-xl border border-stone-300 bg-white px-3 font-bold text-stone-700 hover:bg-stone-100">Hủy</button>
+                <button type="button" disabled={busy || restorePreview.phrase !== `GHI DE ${members.length}`} onClick={() => void confirmFullZipRestore()} className="min-h-11 rounded-xl bg-red-800 px-3 font-bold text-white hover:bg-red-900 disabled:cursor-not-allowed disabled:opacity-40">Xác nhận khôi phục</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
       {compareState && (
         <CompareChangesModal
           key={compareState.nonce}
