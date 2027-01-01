@@ -139,6 +139,9 @@ export async function restoreFullAppBackup(client: SupabaseClient, projectId: st
     expectedHashes.set(match[2], match[1].toLowerCase());
   }
   const archivePaths = Object.keys(archive).filter((path) => path !== 'sha256.txt');
+  if (archivePaths.some((path) => !isSafeArchivePath(path))) {
+    throw new Error('ZIP chứa đường dẫn không an toàn; đã dừng trước khi khôi phục.');
+  }
   if (expectedHashes.size !== archivePaths.length || archivePaths.some((path) => !expectedHashes.has(path))) {
     throw new Error('Danh sách SHA-256 không khớp các tệp trong ZIP; đã dừng trước khi khôi phục.');
   }
@@ -150,17 +153,41 @@ export async function restoreFullAppBackup(client: SupabaseClient, projectId: st
   }
 
   const order = [...APP_BACKUP_TABLES];
-  if (!Array.isArray(manifest.tables) || order.some((table) => !manifest.tables.includes(table)) ||
-      manifest.storage_bucket !== BUCKET || !Array.isArray(manifest.storage_files)) {
+  if (!Array.isArray(manifest.tables) || manifest.tables.length !== order.length ||
+      new Set(manifest.tables).size !== order.length ||
+      order.some((table) => !manifest.tables.includes(table)) ||
+      manifest.storage_bucket !== BUCKET || !Array.isArray(manifest.storage_files) ||
+      new Set(manifest.storage_files).size !== manifest.storage_files.length) {
     throw new Error('Danh mục bảng hoặc kho ảnh trong manifest không hợp lệ; chưa khôi phục gì.');
   }
   if (!archive['data/thanh-vien.csv']) throw new Error('Bản sao lưu thiếu file CSV thành viên; chưa khôi phục gì.');
+
+  // Chỉ chấp nhận đúng các tệp thuộc cấu trúc backup của APP; không ghi dữ liệu
+  // từ những đường dẫn lạ được nhét thêm vào ZIP.
+  const allowedPaths = new Set<string>([
+    'manifest.json',
+    'data/thanh-vien.csv',
+    ...order.map((table) => `data/${table}.json`),
+    ...manifest.storage_files.map((path) => `storage/${BUCKET}/${path}`),
+  ]);
+  if (archivePaths.some((path) => !allowedPaths.has(path)) ||
+      [...allowedPaths].some((path) => !archive[path])) {
+    throw new Error('Cấu trúc ZIP không khớp danh mục trong manifest; chưa khôi phục gì.');
+  }
+
   const decoded: Record<string, unknown[]> = {};
   for (const table of order) {
     const bytes = archive[`data/${table}.json`];
     if (!bytes) throw new Error(`Bản sao lưu thiếu dữ liệu bảng ${table}; chưa khôi phục gì.`);
-    const rows = JSON.parse(strFromU8(bytes));
-    if (!Array.isArray(rows)) throw new Error(`Dữ liệu bảng ${table} không hợp lệ; chưa khôi phục gì.`);
+    let rows: unknown;
+    try {
+      rows = JSON.parse(strFromU8(bytes));
+    } catch {
+      throw new Error(`Dữ liệu bảng ${table} không phải JSON hợp lệ; chưa khôi phục gì.`);
+    }
+    if (!Array.isArray(rows) || rows.some((row) => !row || typeof row !== 'object' || Array.isArray(row))) {
+      throw new Error(`Dữ liệu bảng ${table} không hợp lệ; chưa khôi phục gì.`);
+    }
     decoded[table] = rows;
   }
   for (const path of manifest.storage_files) {
