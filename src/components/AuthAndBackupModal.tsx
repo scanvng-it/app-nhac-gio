@@ -270,6 +270,9 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
   const excelInputRef = useRef<HTMLInputElement>(null);
   const fullZipInputRef = useRef<HTMLInputElement>(null);
   const [excelIssues, setExcelIssues] = useState<{ errors: ExcelIssue[]; warnings: ExcelIssue[] } | null>(null);
+  const [exportScope, setExportScope] = useState<'total' | 'generation' | 'branch'>('total');
+  const [exportGeneration, setExportGeneration] = useState(1);
+  const [exportRootId, setExportRootId] = useState('');
 
   if (!open) return null;
 
@@ -655,40 +658,52 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
             </p>
           </div>
 
-          {/* Export Section */}
-          <div className="bg-white rounded-xl border border-stone-200 p-4 space-y-2.5">
-            <div className="font-bold text-stone-900 uppercase tracking-wider text-[11px]">
-              1. Xuất dữ liệu (Export) — Hiện có {members.length} thành viên
+          <div className="bg-white rounded-xl border border-amber-300 p-4 space-y-3">
+            <div className="font-bold text-stone-900 text-sm">Xuất file</div>
+            <div className="grid grid-cols-3 gap-2">
+              <button type="button" onClick={() => setExportScope('total')} className={`min-h-[44px] p-2 rounded-xl font-bold border ${exportScope === 'total' ? 'bg-amber-600 text-white border-amber-600' : 'bg-white text-stone-800 border-stone-300'}`}>Tổng gia phả</button>
+              <button type="button" onClick={() => setExportScope('generation')} className={`min-h-[44px] p-2 rounded-xl font-bold border ${exportScope === 'generation' ? 'bg-amber-600 text-white border-amber-600' : 'bg-white text-stone-800 border-stone-300'}`}>Theo đời</button>
+              <button type="button" onClick={() => setExportScope('branch')} className={`min-h-[44px] p-2 rounded-xl font-bold border ${exportScope === 'branch' ? 'bg-amber-600 text-white border-amber-600' : 'bg-white text-stone-800 border-stone-300'}`}>Theo chi</button>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <button
-                type="button"
-                onClick={() => void handleExportCsv()}
-                className="p-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold flex items-center justify-center gap-2 cursor-pointer shadow-2xs"
-              >
-                <FileSpreadsheet className="w-4 h-4" />
-                Xuất CSV 26 cột (Excel)
-              </button>
-              <button
-                type="button"
-                onClick={handleExportJson}
-                className="p-3 rounded-xl bg-stone-800 hover:bg-stone-900 text-white font-bold flex items-center justify-center gap-2 cursor-pointer shadow-2xs"
-              >
-                <FileJson className="w-4 h-4" />
-                Xuất JSON Sao lưu
-              </button>
+            {exportScope === 'generation' && <select value={exportGeneration} onChange={(e) => setExportGeneration(Number(e.target.value))} className="w-full min-h-[44px] px-3 border border-stone-300 rounded-lg bg-white">{Array.from(new Set(members.map(m => m.doi))).sort((a,b) => a-b).map(d => <option key={d} value={d}>Đời {d}</option>)}</select>}
+            {exportScope === 'branch' && <select value={exportRootId} onChange={(e) => setExportRootId(e.target.value)} className="w-full min-h-[44px] px-3 border border-stone-300 rounded-lg bg-white"><option value="">— Chọn người đầu chi —</option>{members.filter(m => m.vai_tro !== 'vo_dau' && !m.id_bo).sort((a,b) => a.doi-b.doi || a.ho_ten.localeCompare(b.ho_ten,'vi')).map(m => <option key={m.id} value={m.id}>{m.ho_ten} — đời {m.doi}</option>)}</select>}
+            {(() => {
+              let selected = members;
+              if (exportScope === 'generation') selected = members.filter(m => m.doi === exportGeneration);
+              if (exportScope === 'branch') {
+                const ids = new Set<string>();
+                const queue = exportRootId ? [exportRootId] : [];
+                while (queue.length) {
+                  const id = queue.shift()!;
+                  if (ids.has(id)) continue;
+                  ids.add(id);
+                  members.filter(m => m.id_bo === id).forEach(child => queue.push(child.id));
+                }
+                const maleIds = new Set([...ids]);
+                members.filter(m => m.vai_tro === 'vo_dau' && (ids.has(m.id_chong) || maleIds.has(m.id_chong))).forEach(m => ids.add(m.id));
+                selected = members.filter(m => ids.has(m.id) || (m.vai_tro === 'vo_dau' && ids.has(m.id_chong)));
+              }
+              const missingDeathYear = selected.filter(m => m.trang_thai === 'da_mat' && !m.ngay_mat?.trim()).length;
+              const missingAnniversary = selected.filter(m => m.trang_thai === 'da_mat' && !m.ngay_gio_am?.trim()).length;
+              const count = selected.length;
+              return <>
+                <p className="text-xs text-stone-600">Có {count} người trong phạm vi xuất.</p>
+                {missingDeathYear > 0 && <p className="text-amber-800">⚠️ {missingDeathYear} người đã mất chưa có năm/ngày mất.</p>}
+                {missingAnniversary > 0 && <p className="text-amber-800">⚠️ {missingAnniversary} người đã mất chưa có ngày giỗ âm lịch.</p>}
+                <button type="button" disabled={busy || count === 0 || (exportScope === 'branch' && !exportRootId)} onClick={() => {
+                  const csv = serializeMembersCsv(selected);
+                  const stamp = new Date().toISOString().slice(0,10);
+                  triggerFileDownload(csv, `app-nhac-gio-${exportScope}-${stamp}.csv`, 'text/csv;charset=utf-8;');
+                  setStatusMsg(`Đã xuất ${count} người. Các trường không có dữ liệu được để trống, không tự suy đoán.`);
+                }} className="w-full min-h-[48px] p-3 rounded-xl bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white font-bold flex items-center justify-center gap-2"><FileSpreadsheet className="w-4 h-4"/> Xuất file ({count} người)</button>
+              </>;
+            })()}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <button type="button" onClick={() => void handleExportCsv()} className="min-h-[44px] rounded-xl border border-stone-300 bg-white text-stone-800 font-bold">Xuất CSV toàn bộ</button>
+              <button type="button" onClick={handleExportJson} className="min-h-[44px] rounded-xl border border-stone-300 bg-white text-stone-800 font-bold"><FileJson className="w-4 h-4 inline"/> Xuất JSON sao lưu</button>
             </div>
           </div>
-
-          <FinalExportSection
-            members={members}
-            buttonLabel="Xuất bản cuối (CSV 26 cột)"
-            editorName={editorName}
-            onEditorNameChange={onEditorNameChange}
-            onProceed={async (reasons) => {
-              await handleExportCsv(reasons);
-            }}
-          />
+          <FinalExportSection members={members} buttonLabel="Xuất bản cuối (CSV)" editorName={editorName} onEditorNameChange={onEditorNameChange} onProceed={async (reasons) => { await handleExportCsv(reasons); }} />
 
           {/* Import Section */}
           <div className="bg-white rounded-xl border border-stone-200 p-4 space-y-3">
