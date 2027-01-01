@@ -6,7 +6,6 @@ import React, { useMemo, useRef, useState } from 'react';
 import {
   CloudUpload,
   Download,
-  FileJson,
   FileSpreadsheet,
   KeyRound,
   Fingerprint,
@@ -30,7 +29,6 @@ import {
 import {
   parseBackupJson,
   parseCSVToMembers,
-  serializeBackupJson,
   serializeMembersCsv,
   triggerFileDownload,
 } from '../utils/csv';
@@ -367,57 +365,6 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
     } finally { setBusy(false); }
   };
 
-  const handleExportJson = () => {
-    const jsonContent = serializeBackupJson(members, requests);
-    triggerFileDownload(
-      jsonContent,
-      `gia-pha-mau-backup-${dateStamp}.json`,
-      'application/json;charset=utf-8;'
-    );
-    setStatusMsg(`✅ Đã xuất bản sao lưu JSON đầy đủ (${members.length} thành viên).`);
-  };
-
-  const handleFullZipExport = async () => {
-    if (!supabase || !isSupabaseConfigured) {
-      setStatusMsg('Chưa kết nối được Supabase. Không tạo được bản sao lưu đầy đủ.');
-      return;
-    }
-    setBusy(true);
-    setStatusMsg('Đang sao lưu dữ liệu, nhật ký và ảnh… vui lòng không đóng cửa sổ.');
-    try {
-      const result = await downloadFullAppBackup(supabase, 'jsvaguclflhkrafytjyx', serializeMembersCsv(members));
-      setStatusMsg(`✅ Đã tạo ZIP đầy đủ: ${result.people} người, ${result.tables} bảng dữ liệu, ${result.files} ảnh/tệp (${(result.bytes / 1024 / 1024).toFixed(1)} MB). Có sha256.txt để kiểm tra tệp; không chứa mật khẩu.`);
-    } catch (error) {
-      setStatusMsg(`Không tạo được bản sao lưu ZIP: ${error instanceof Error ? error.message : 'Lỗi không xác định'}`);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleFullZipRestore = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    event.target.value = '';
-    if (!file) return;
-    if (!supabase || !isSupabaseConfigured) {
-      setStatusMsg('Chưa kết nối được Supabase. Không thể khôi phục.');
-      return;
-    }
-    const confirmed = window.confirm(
-      'Khôi phục bản sao lưu APP NHẮC GIỖ? Dữ liệu trong ZIP sẽ được cập nhật vào dự án hiện tại. Để an toàn, thao tác không tự xóa các bản ghi mới hơn đang có. Nên tải một bản ZIP hiện tại trước khi tiếp tục.'
-    );
-    if (!confirmed) return;
-    setBusy(true);
-    setStatusMsg('Đang kiểm tra ZIP và khôi phục dữ liệu… vui lòng không đóng cửa sổ.');
-    try {
-      const result = await restoreFullAppBackup(supabase, 'jsvaguclflhkrafytjyx', file);
-      setStatusMsg(`✅ Đã kiểm tra SHA-256 và khôi phục ${result.rows} bản ghi trong ${result.tables} bảng cùng ${result.files} ảnh/tệp. Đang tải lại ứng dụng…`);
-      window.setTimeout(() => window.location.reload(), 1200);
-    } catch (error) {
-      setStatusMsg(`Khôi phục chưa hoàn tất: ${error instanceof Error ? error.message : 'Lỗi không xác định'}`);
-    } finally {
-      setBusy(false);
-    }
-  };
 
   // Lệnh 013: nhập gia phả từ file Excel mẫu (cột STT). Chỉ thêm người mới.
   const handleExcelFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
