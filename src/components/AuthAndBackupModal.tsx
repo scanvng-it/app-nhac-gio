@@ -592,9 +592,9 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
       >
         <div className="px-5 py-4 bg-gradient-to-r from-stone-900 to-red-900 text-white flex items-center justify-between">
           <div>
-            <h2 className="font-bold text-base">Độc Quyền Admin: Xuất / Nhập CSV & Sao Lưu JSON</h2>
+            <h2 className="font-bold text-base">Xuất nhập file dữ liệu</h2>
             <p className="text-xs text-amber-200/85">
-              Đúng chuẩn 26 cột UTF-8 BOM mở trực tiếp trên Microsoft Excel không lỗi dấu
+              Sao lưu đầy đủ dữ liệu, ảnh và nhập/xuất file gia phả
             </p>
           </div>
           <button
@@ -640,7 +640,7 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
               Sao lưu đầy đủ (dữ liệu + ảnh)
             </div>
             <p className="text-stone-600">
-              Một file .zip gồm dữ liệu gia phả, nhật ký sửa, xác nhận, đề xuất, cài đặt, thông báo, lịch sử hoạt động, ảnh/tư liệu và file CSV mở bằng Excel. Có sha256.txt để kiểm tra tính toàn vẹn. Không chứa mật khẩu hoặc thông tin xác thực tài khoản. Nên sao lưu mỗi tuần và trước mỗi lần cập nhật app.
+              Một file .zip có toàn bộ người, nhật ký sửa, xác nhận, đề xuất, ảnh, cài đặt và một file CSV mở bằng Excel. Không chứa mật khẩu. Nên sao lưu mỗi tuần và trước mỗi lần cập nhật app.
             </p>
             <button type="button" disabled={busy || !isSupabaseConfigured}
               onClick={() => void handleFullZipExport()}
@@ -658,6 +658,9 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
             </p>
           </div>
 
+          <div className="bg-white rounded-xl border border-stone-200 p-4">
+            <a href={EXCEL_TEMPLATE_URL} download="mau-nhap-gia-pha.xlsx" className="w-full min-h-[44px] p-2.5 rounded-xl border border-sky-400 bg-white hover:bg-sky-50 text-sky-950 font-bold flex items-center justify-center gap-2"><Download className="w-4 h-4" /> Tải file mẫu</a>
+          </div>
           <div className="bg-white rounded-xl border border-amber-300 p-4 space-y-3">
             <div className="font-bold text-stone-900 text-sm">Xuất file</div>
             <div className="grid grid-cols-3 gap-2">
@@ -683,13 +686,12 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
                 members.filter(m => m.vai_tro === 'vo_dau' && (ids.has(m.id_chong) || maleIds.has(m.id_chong))).forEach(m => ids.add(m.id));
                 selected = members.filter(m => ids.has(m.id) || (m.vai_tro === 'vo_dau' && ids.has(m.id_chong)));
               }
-              const missingDeathYear = selected.filter(m => m.trang_thai === 'da_mat' && !m.ngay_mat?.trim()).length;
-              const missingAnniversary = selected.filter(m => m.trang_thai === 'da_mat' && !m.ngay_gio_am?.trim()).length;
+              const missingDeathDetails = selected.filter(m => m.trang_thai === 'da_mat' && (!m.ngay_mat?.trim() || !m.ngay_gio_am?.trim())).length;
+              const optionalDetails = selected.filter(m => Boolean(m.biet_danh?.trim() || m.noi_an_tang?.trim() || m.so_dien_thoai?.trim() || m.dia_chi?.trim() || m.nghe_nghiep?.trim() || m.hien_thi_in === false)).length;
               const count = selected.length;
               return <>
-                <p className="text-xs text-stone-600">Có {count} người trong phạm vi xuất.</p>
-                {missingDeathYear > 0 && <p className="text-amber-800">⚠️ {missingDeathYear} người đã mất chưa có năm/ngày mất.</p>}
-                {missingAnniversary > 0 && <p className="text-amber-800">⚠️ {missingAnniversary} người đã mất chưa có ngày giỗ âm lịch.</p>}
+                {missingDeathDetails > 0 && <p className="rounded-lg bg-amber-50 border border-amber-200 p-2 text-amber-900">⚠️ {missingDeathDetails} người đã mất nhưng chưa có năm mất/ngày giỗ: mẫu đơn giản không có cột Trạng thái nên nhập lại sẽ thành Còn sống. Bổ sung năm mất hoặc ngày giỗ trước khi gửi file nếu cần giữ đúng.</p>}
+                {optionalDetails > 0 && <p className="rounded-lg bg-amber-50 border border-amber-200 p-2 text-amber-900">⚠️ {optionalDetails} người có biệt danh / nơi an táng / điện thoại / địa chỉ / nghề nghiệp / ẩn hiển thị: mẫu đơn giản không có các cột này nên không đi theo file. Cần bản đầy đủ thì dùng khung Sao lưu đầy đủ ở trên.</p>}
                 <button type="button" disabled={busy || count === 0 || (exportScope === 'branch' && !exportRootId)} onClick={() => {
                   const csv = serializeMembersCsv(selected);
                   const stamp = new Date().toISOString().slice(0,10);
@@ -708,7 +710,7 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
           {/* Import Section */}
           <div className="bg-white rounded-xl border border-stone-200 p-4 space-y-3">
             <div className="font-bold text-stone-900 uppercase tracking-wider text-[11px]">
-              2. Nhập / Khôi phục dữ liệu (Import Upsert)
+              Nhập file
             </div>
 
             <div>
@@ -737,6 +739,7 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
               <p className="text-sm text-sky-950/90">
                 Chỉ thêm người mới, không sửa và không xoá ai đã có. Xem lại ở màn hình So sánh trước khi lưu.
               </p>
+              <p className="text-xs text-sky-950/80">File Excel trên 5MB: lưu dạng file bảng tính nhẹ (CSV) rồi nhập.</p>
               <input
                 ref={excelInputRef}
                 type="file"
