@@ -500,7 +500,8 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
             xac_nhan_luc: cur?.xac_nhan_luc ?? m.xac_nhan_luc ?? null,
           };
         });
-      };      let parsed: Member[];
+      };
+      let parsed: Member[];
       let label: string;
       if (format === 'csv') {
         const { members: parsedRaw, errors, hasIdMeColumn, present013Columns = [], presentOptionalColumns = [] } = parseCSVToMembers(text);
