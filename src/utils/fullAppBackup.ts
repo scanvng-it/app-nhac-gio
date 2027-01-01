@@ -157,7 +157,7 @@ export async function inspectFullAppBackup(file: File, projectId: string) {
   if (!Array.isArray(manifest.storage_files)) throw new Error('Danh sách ảnh/tư liệu trong file không hợp lệ.');
   let people = 0;
   if (manifest.version === 2) {
-    const jsonName = Object.keys(archive).find((name) => /^sao-luu-[^/]+-\\d{4}-\\d{2}-\\d{2}\\.json$/.test(name));
+    const jsonName = Object.keys(archive).find((name) => /^sao-luu-[^/]+-\d{4}-\d{2}-\d{2}\.json$/.test(name));
     if (!jsonName) throw new Error('Không tìm thấy dữ liệu tổng trong file ZIP.');
     const payload = JSON.parse(strFromU8(archive[jsonName])) as FullBackupPayload;
     if (payload.format !== 'app-nhac-gio-full-backup' || payload.version !== 2 || payload.project_id !== projectId ||
