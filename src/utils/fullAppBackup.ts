@@ -143,6 +143,36 @@ export async function downloadFullAppBackup(client: SupabaseClient, projectId: s
   };
 }
 
+/** Đọc nhanh thông tin hiển thị trong hộp xác nhận; chưa ghi dữ liệu. */
+export async function inspectFullAppBackup(file: File, projectId: string) {
+  if (!file.name.toLowerCase().endsWith('.zip')) throw new Error('Vui lòng chọn file sao lưu .zip.');
+  const archive = unzipSync(new Uint8Array(await file.arrayBuffer()));
+  const manifestBytes = archive['manifest.json'];
+  if (!manifestBytes) throw new Error('File ZIP thiếu manifest.json.');
+  const manifest = JSON.parse(strFromU8(manifestBytes)) as BackupManifest;
+  if (manifest.format !== 'app-nhac-gio-full-backup' || ![1, 2].includes(manifest.version)) {
+    throw new Error('Định dạng sao lưu không đúng của APP NHẮC GIỖ.');
+  }
+  if (manifest.project_id !== projectId) throw new Error('File sao lưu thuộc dự án Supabase khác.');
+  if (!Array.isArray(manifest.storage_files)) throw new Error('Danh sách ảnh/tư liệu trong file không hợp lệ.');
+  let people = 0;
+  if (manifest.version === 2) {
+    const jsonName = Object.keys(archive).find((name) => /^sao-luu-[^/]+-\\d{4}-\\d{2}-\\d{2}\\.json$/.test(name));
+    if (!jsonName) throw new Error('Không tìm thấy dữ liệu tổng trong file ZIP.');
+    const payload = JSON.parse(strFromU8(archive[jsonName])) as FullBackupPayload;
+    if (payload.format !== 'app-nhac-gio-full-backup' || payload.version !== 2 || payload.project_id !== projectId ||
+        !Array.isArray(payload.tables?.members)) throw new Error('Dữ liệu thành viên trong file ZIP không hợp lệ.');
+    people = payload.tables.members.length;
+  } else {
+    const memberBytes = archive['data/members.json'];
+    if (!memberBytes) throw new Error('File sao lưu cũ thiếu data/members.json.');
+    const rows = JSON.parse(strFromU8(memberBytes));
+    if (!Array.isArray(rows)) throw new Error('Danh sách thành viên trong file sao lưu không hợp lệ.');
+    people = rows.length;
+  }
+  return { people, images: manifest.storage_files.length, version: manifest.version };
+}
+
 export async function restoreFullAppBackup(client: SupabaseClient, projectId: string, file: File) {
   if (!file.name.toLowerCase().endsWith('.zip')) throw new Error('Vui lòng chọn file sao lưu .zip.');
   const archive = unzipSync(new Uint8Array(await file.arrayBuffer()));
