@@ -360,7 +360,7 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
     setStatusMsg('Đang sao lưu dữ liệu, nhật ký và ảnh… vui lòng không đóng cửa sổ.');
     try {
       const result = await downloadFullAppBackup(supabase, 'jsvaguclflhkrafytjyx', serializeMembersCsv(members));
-      setStatusMsg(`✅ Đã tạo ZIP đầy đủ: ${result.people} người, ${result.tables} bảng dữ liệu, ${result.files} ảnh/tệp (${(result.bytes / 1024 / 1024).toFixed(1)} MB). Không chứa mật khẩu.`);
+      setStatusMsg(`✅ Đã tạo ZIP đầy đủ: ${result.people} người, ${result.tables} bảng dữ liệu, ${result.files} ảnh/tệp (${(result.bytes / 1024 / 1024).toFixed(1)} MB). Có sha256.txt để kiểm tra tệp; không chứa mật khẩu.`);
     } catch (error) {
       setStatusMsg(`Không tạo được bản sao lưu ZIP: ${error instanceof Error ? error.message : 'Lỗi không xác định'}`);
     } finally {
@@ -384,7 +384,7 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
     setStatusMsg('Đang kiểm tra ZIP và khôi phục dữ liệu… vui lòng không đóng cửa sổ.');
     try {
       const result = await restoreFullAppBackup(supabase, 'jsvaguclflhkrafytjyx', file);
-      setStatusMsg(`✅ Đã khôi phục ${result.rows} bản ghi trong ${result.tables} bảng và ${result.files} ảnh/tệp. Đang tải lại ứng dụng…`);
+      setStatusMsg(`✅ Đã kiểm tra SHA-256 và khôi phục ${result.rows} bản ghi trong ${result.tables} bảng cùng ${result.files} ảnh/tệp. Đang tải lại ứng dụng…`);
       window.setTimeout(() => window.location.reload(), 1200);
     } catch (error) {
       setStatusMsg(`Khôi phục chưa hoàn tất: ${error instanceof Error ? error.message : 'Lỗi không xác định'}`);
@@ -637,7 +637,7 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
               Sao lưu đầy đủ (dữ liệu + ảnh)
             </div>
             <p className="text-stone-600">
-              Một file ZIP gồm dữ liệu các bảng gia phả, nhật ký sửa, xác nhận, đề xuất, cài đặt, thông báo, lịch sử hoạt động, ảnh/tệp trong kho lưu trữ và CSV mở bằng Excel. Không sao lưu mật khẩu hoặc thông tin xác thực tài khoản.
+              Một file ZIP gồm dữ liệu các bảng gia phả, nhật ký sửa, xác nhận, đề xuất, cài đặt, thông báo, lịch sử hoạt động, ảnh/tệp trong kho lưu trữ và CSV mở bằng Excel. Kèm sha256.txt để kiểm tra tính toàn vẹn trước khi khôi phục. Không sao lưu mật khẩu hoặc thông tin xác thực tài khoản. Nên sao lưu mỗi tuần và trước mỗi lần cập nhật app.
             </p>
             <button type="button" disabled={busy || !isSupabaseConfigured}
               onClick={() => void handleFullZipExport()}
@@ -651,7 +651,7 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
               <Upload className="w-4 h-4" /> Khôi phục từ bản sao lưu ZIP
             </button>
             <p className="text-[11px] text-amber-800">
-              Khôi phục sẽ cập nhật/khôi phục các bản ghi có trong file và tải lại ảnh cùng đường dẫn; không tự xóa dữ liệu phát sinh sau ngày sao lưu. Hãy sao lưu dữ liệu hiện tại trước khi khôi phục.
+              App kiểm tra SHA-256 và toàn bộ cấu trúc ZIP trước khi ghi dữ liệu. Khôi phục sẽ cập nhật/khôi phục các bản ghi có trong file và tải lại ảnh cùng đường dẫn; không tự xóa dữ liệu phát sinh sau ngày sao lưu. Hãy sao lưu dữ liệu hiện tại trước khi khôi phục.
             </p>
           </div>
 
