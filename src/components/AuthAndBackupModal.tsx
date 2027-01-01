@@ -753,7 +753,7 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
                   download="mau-nhap-gia-pha.xlsx"
                   className="min-h-[44px] p-2.5 rounded-xl border border-sky-400 bg-white hover:bg-sky-100 text-sky-950 font-bold flex items-center justify-center gap-1.5 text-sm"
                 >
-                  <Download className="w-4 h-4" /> Tải file mẫu
+                  <Download className="w-4 h-4" /> Tải mẫu
                 </a>
                 <button
                   type="button"
