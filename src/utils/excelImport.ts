@@ -522,7 +522,7 @@ export async function readImportFileRows(file: File): Promise<unknown[][]> {
       return headers.some((h) => h.startsWith('ma nguoi') || h.startsWith('id tu sinh')) &&
         headers.includes('ho ten') && headers.includes('vai tro');
     })) ??
-    sheets.find((s) => s.data.slice(0, 10).some((row) => row.some((c) => /^stt\\b/.test(normHeader(c))))) ??
+    sheets.find((s) => s.data.slice(0, 10).some((row) => row.some((c) => /^stt\b/.test(normHeader(c))))) ??
     sheets[0];
   if (!pick) throw new Error('File không có trang nào.');
   return pick.data as unknown[][];
