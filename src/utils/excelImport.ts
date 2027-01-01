@@ -7,7 +7,7 @@ import type { Member } from '../types/genealogy';
 import { boDau, writeTenBoMarker } from './lineage';
 import { parseCSV } from './csv';
 
-export const EXCEL_MAX_BYTES = 2 * 1024 * 1024;
+export const EXCEL_MAX_BYTES = 5 * 1024 * 1024;
 export const EXCEL_MAX_ROWS = 5000;
 export const EXCEL_SHEET_NAME = 'NhapGiaPha';
 export const EXCEL_TEMPLATE_URL = '/mau/mau-nhap-gia-pha.xlsx';
@@ -508,7 +508,7 @@ export async function readImportFileRows(file: File): Promise<unknown[][]> {
     throw new Error('App chỉ đọc file .xlsx hoặc .csv. Hãy dùng file mẫu.');
   }
   if (file.size > EXCEL_MAX_BYTES) {
-    throw new Error('File lớn quá 2 MB. Hãy xoá ảnh trong file hoặc chia thành nhiều file nhỏ.');
+    throw new Error('File Excel trên 5MB: lưu dạng file bảng tính nhẹ (CSV) rồi nhập.');
   }
   if (name.endsWith('.csv')) {
     return parseCSV((await file.text()).replace(/^﻿/, ''));
