@@ -820,6 +820,7 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
                 <span className="font-bold text-stone-900">Để xác nhận, nhập đúng: <span className="text-red-800">GHI DE {members.length}</span></span>
                 <input autoFocus value={restorePreview.phrase} onChange={(e) => setRestorePreview((current) => current ? { ...current, phrase: e.target.value } : current)} placeholder={`Gõ GHI DE ${members.length}`} className="w-full rounded-xl border border-stone-300 bg-white px-3 py-3 text-base font-semibold outline-none focus:border-red-700 focus:ring-2 focus:ring-red-200" />
               </label>
+              {statusMsg && <div role="status" aria-live="polite" className="rounded-xl border border-sky-300 bg-sky-50 p-3 text-xs font-semibold leading-relaxed text-sky-950">{statusMsg}</div>}
               <div className="grid grid-cols-2 gap-2 pt-1">
                 <button type="button" disabled={busy} onClick={() => setRestorePreview(null)} className="min-h-11 rounded-xl border border-stone-300 bg-white px-3 font-bold text-stone-700 hover:bg-stone-100 disabled:opacity-40">Hủy</button>
                 <button type="button" disabled={busy || restorePreview.phrase.trim().toLocaleUpperCase('vi') !== `GHI DE ${members.length}`} onClick={() => void confirmFullZipRestore()} className="min-h-11 rounded-xl bg-red-800 px-3 font-bold text-white hover:bg-red-900 disabled:cursor-not-allowed disabled:opacity-40">{busy ? 'ĐANG KHÔI PHỤC…' : 'Xác nhận khôi phục'}</button>
