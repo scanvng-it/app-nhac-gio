@@ -2,7 +2,7 @@ import { supabase } from '../lib/supabase';
 import { downloadFullAppBackup, restoreFullAppBackup } from '../utils/fullAppBackup';
 import { EXCEL_TEMPLATE_URL, formatIssue, parseGiaPhaRows, readImportFileRows, type ExcelIssue } from '../utils/excelImport';
 import { HelpButton } from './HuongDan';
-import React, { useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   CloudUpload,
   Download,
@@ -19,6 +19,7 @@ import { Member, MemberChange, PendingRequest, UserRole } from '../types/genealo
 import { CompareChangesModal } from './CompareChangesModal';
 import { FinalExportSection, type FinalExportReason } from './FinalExportSection';
 import { buildMemberDiff, SelectedWritePlan } from '../utils/diffCompare';
+import { branchExportLosses, collectAllMembers, collectBranchFromGeneration, collectBranchFromPerson, downloadBranchExcel } from '../utils/excelBranchExport';
 import { PasswordInput } from './PasswordInput';
 import { serializeMemberChangesCsv } from '../utils/changeLog';
 import {
@@ -270,9 +271,16 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
   const excelInputRef = useRef<HTMLInputElement>(null);
   const fullZipInputRef = useRef<HTMLInputElement>(null);
   const [excelIssues, setExcelIssues] = useState<{ errors: ExcelIssue[]; warnings: ExcelIssue[] } | null>(null);
-  const [exportScope, setExportScope] = useState<'total' | 'generation' | 'branch'>('total');
-  const [exportGeneration, setExportGeneration] = useState(1);
-  const [exportRootId, setExportRootId] = useState('');
+  const [branchMode, setBranchMode] = useState<'total' | 'generation' | 'branch'>('total');
+  const [branchRootId, setBranchRootId] = useState('');
+  const [branchSearch, setBranchSearch] = useState('');
+  const [branchDoi, setBranchDoi] = useState<number>(1);
+  const doiOptions = useMemo(() => [...new Set(members.map(m => m.doi))].sort((a,b) => a-b), [members]);
+  const branchRoots = useMemo(() => members.filter(m => m.vai_tro !== 'vo_dau').sort((a,b) => a.doi-b.doi || a.ho_ten.localeCompare(b.ho_ten,'vi')), [members]);
+  const branchSel = useMemo(() => branchMode === 'branch'
+    ? collectBranchFromPerson(members, branchRootId)
+    : branchMode === 'total' ? collectAllMembers(members) : collectBranchFromGeneration(members, branchDoi),
+    [members, branchMode, branchDoi, branchRootId]);
 
   if (!open) return null;
 
@@ -342,6 +350,21 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
     setStatusMsg(
       `✅ Đã xuất ${finalReasons ? 'bản cuối ' : ''}${members.length} thành viên ra ${fileName} (26 cột, UTF-8 BOM). ${extras.join(' ')}`.trim(),
     );
+  };
+
+  const handleExportBranch = async () => {
+    if (!branchSel.members.length || busy) return;
+    setBusy(true);
+    try {
+      const root = branchRoots.find(m => m.id === branchRootId);
+      const title = branchMode === 'total' ? 'Tổng gia phả'
+        : branchMode === 'branch' ? `Nhánh ${root?.ho_ten ?? ''} (đời ${root?.doi ?? ''})`
+        : `Từ đời ${branchDoi}`;
+      const fileName = await downloadBranchExcel(members, branchSel, { title, exportedAt: new Date() });
+      setStatusMsg(`Đã xuất ${branchSel.members.length} người ra ${fileName}.`);
+    } catch (err) {
+      setStatusMsg(`Chưa xuất được: ${err instanceof Error ? err.message : 'lỗi không rõ'}`);
+    } finally { setBusy(false); }
   };
 
   const handleExportJson = () => {
@@ -661,49 +684,26 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
           <div className="bg-white rounded-xl border border-stone-200 p-4">
             <a href={EXCEL_TEMPLATE_URL} download="mau-nhap-gia-pha.xlsx" className="w-full min-h-[44px] p-2.5 rounded-xl border border-sky-400 bg-white hover:bg-sky-50 text-sky-950 font-bold flex items-center justify-center gap-2"><Download className="w-4 h-4" /> Tải file mẫu</a>
           </div>
-          <div className="bg-white rounded-xl border border-amber-300 p-4 space-y-3">
+          <div className="bg-white rounded-xl border border-amber-300 p-4 space-y-2.5">
             <div className="font-bold text-stone-900 text-sm">Xuất file</div>
             <div className="grid grid-cols-3 gap-2">
-              <button type="button" onClick={() => setExportScope('total')} className={`min-h-[44px] p-2 rounded-xl font-bold border ${exportScope === 'total' ? 'bg-amber-600 text-white border-amber-600' : 'bg-white text-stone-800 border-stone-300'}`}>Tổng gia phả</button>
-              <button type="button" onClick={() => setExportScope('generation')} className={`min-h-[44px] p-2 rounded-xl font-bold border ${exportScope === 'generation' ? 'bg-amber-600 text-white border-amber-600' : 'bg-white text-stone-800 border-stone-300'}`}>Theo đời</button>
-              <button type="button" onClick={() => setExportScope('branch')} className={`min-h-[44px] p-2 rounded-xl font-bold border ${exportScope === 'branch' ? 'bg-amber-600 text-white border-amber-600' : 'bg-white text-stone-800 border-stone-300'}`}>Theo chi</button>
+              <button type="button" onClick={() => setBranchMode('total')} className={`min-h-[44px] p-2 rounded-xl font-bold cursor-pointer border ${branchMode === 'total' ? 'bg-amber-600 text-white border-amber-600' : 'bg-white text-stone-800 border-stone-300 hover:bg-amber-50'}`}>Tổng gia phả</button>
+              <button type="button" onClick={() => setBranchMode('generation')} className={`min-h-[44px] p-2 rounded-xl font-bold cursor-pointer border ${branchMode === 'generation' ? 'bg-amber-600 text-white border-amber-600' : 'bg-white text-stone-800 border-stone-300 hover:bg-amber-50'}`}>Theo đời</button>
+              <button type="button" onClick={() => setBranchMode('branch')} className={`min-h-[44px] p-2 rounded-xl font-bold cursor-pointer border ${branchMode === 'branch' ? 'bg-amber-600 text-white border-amber-600' : 'bg-white text-stone-800 border-stone-300 hover:bg-amber-50'}`}>Theo chi</button>
             </div>
-            {exportScope === 'generation' && <select value={exportGeneration} onChange={(e) => setExportGeneration(Number(e.target.value))} className="w-full min-h-[44px] px-3 border border-stone-300 rounded-lg bg-white">{Array.from(new Set(members.map(m => m.doi))).sort((a,b) => a-b).map(d => <option key={d} value={d}>Đời {d}</option>)}</select>}
-            {exportScope === 'branch' && <select value={exportRootId} onChange={(e) => setExportRootId(e.target.value)} className="w-full min-h-[44px] px-3 border border-stone-300 rounded-lg bg-white"><option value="">— Chọn người đầu chi —</option>{members.filter(m => m.vai_tro !== 'vo_dau' && !m.id_bo).sort((a,b) => a.doi-b.doi || a.ho_ten.localeCompare(b.ho_ten,'vi')).map(m => <option key={m.id} value={m.id}>{m.ho_ten} — đời {m.doi}</option>)}</select>}
-            {(() => {
-              let selected = members;
-              if (exportScope === 'generation') selected = members.filter(m => m.doi === exportGeneration);
-              if (exportScope === 'branch') {
-                const ids = new Set<string>();
-                const queue = exportRootId ? [exportRootId] : [];
-                while (queue.length) {
-                  const id = queue.shift()!;
-                  if (ids.has(id)) continue;
-                  ids.add(id);
-                  members.filter(m => m.id_bo === id).forEach(child => queue.push(child.id));
-                }
-                const maleIds = new Set([...ids]);
-                members.filter(m => m.vai_tro === 'vo_dau' && (ids.has(m.id_chong) || maleIds.has(m.id_chong))).forEach(m => ids.add(m.id));
-                selected = members.filter(m => ids.has(m.id) || (m.vai_tro === 'vo_dau' && ids.has(m.id_chong)));
-              }
-              const missingDeathDetails = selected.filter(m => m.trang_thai === 'da_mat' && (!m.ngay_mat?.trim() || !m.ngay_gio_am?.trim())).length;
-              const optionalDetails = selected.filter(m => Boolean(m.biet_danh?.trim() || m.noi_an_tang?.trim() || m.so_dien_thoai?.trim() || m.dia_chi?.trim() || m.nghe_nghiep?.trim() || m.hien_thi_in === false)).length;
-              const count = selected.length;
-              return <>
-                {missingDeathDetails > 0 && <p className="rounded-lg bg-amber-50 border border-amber-200 p-2 text-amber-900">⚠️ {missingDeathDetails} người đã mất nhưng chưa có năm mất/ngày giỗ: mẫu đơn giản không có cột Trạng thái nên nhập lại sẽ thành Còn sống. Bổ sung năm mất hoặc ngày giỗ trước khi gửi file nếu cần giữ đúng.</p>}
-                {optionalDetails > 0 && <p className="rounded-lg bg-amber-50 border border-amber-200 p-2 text-amber-900">⚠️ {optionalDetails} người có biệt danh / nơi an táng / điện thoại / địa chỉ / nghề nghiệp / ẩn hiển thị: mẫu đơn giản không có các cột này nên không đi theo file. Cần bản đầy đủ thì dùng khung Sao lưu đầy đủ ở trên.</p>}
-                <button type="button" disabled={busy || count === 0 || (exportScope === 'branch' && !exportRootId)} onClick={() => {
-                  const csv = serializeMembersCsv(selected);
-                  const stamp = new Date().toISOString().slice(0,10);
-                  triggerFileDownload(csv, `app-nhac-gio-${exportScope}-${stamp}.csv`, 'text/csv;charset=utf-8;');
-                  setStatusMsg(`Đã xuất ${count} người. Các trường không có dữ liệu được để trống, không tự suy đoán.`);
-                }} className="w-full min-h-[48px] p-3 rounded-xl bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white font-bold flex items-center justify-center gap-2"><FileSpreadsheet className="w-4 h-4"/> Xuất file ({count} người)</button>
-              </>;
-            })()}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <button type="button" onClick={() => void handleExportCsv()} className="min-h-[44px] rounded-xl border border-stone-300 bg-white text-stone-800 font-bold">Xuất CSV toàn bộ</button>
-              <button type="button" onClick={handleExportJson} className="min-h-[44px] rounded-xl border border-stone-300 bg-white text-stone-800 font-bold"><FileJson className="w-4 h-4 inline"/> Xuất JSON sao lưu</button>
-            </div>
+            {branchMode === 'generation' && <select value={branchDoi} onChange={e => setBranchDoi(Number(e.target.value))} className="w-full min-h-[44px] px-2.5 py-1.5 border border-stone-300 rounded-lg bg-white text-sm" aria-label="Chọn đời bắt đầu">{doiOptions.map(d => <option key={d} value={d}>Từ đời {d}</option>)}</select>}
+            {branchMode === 'branch' && <div className="space-y-2">
+              <input value={branchSearch} onChange={e => setBranchSearch(e.target.value)} placeholder="Tìm người đầu chi theo tên (không cần dấu)" className="w-full min-h-[44px] px-2.5 py-1.5 border border-stone-300 rounded-lg bg-white text-sm" aria-label="Tìm người đầu chi"/>
+              <select value={branchRootId} onChange={e => setBranchRootId(e.target.value)} className="w-full min-h-[44px] px-2.5 py-1.5 border border-stone-300 rounded-lg bg-white text-sm" aria-label="Chọn người đầu chi">
+                <option value="">— Chọn người đầu chi —</option>
+                {branchRoots.filter(m => !branchSearch.trim() || m.ho_ten.toLocaleLowerCase('vi').normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(branchSearch.trim().toLocaleLowerCase('vi').normalize('NFD').replace(/[\u0300-\u036f]/g,''))).slice(0,200).map(m => <option key={m.id} value={m.id}>{m.ho_ten} — đời {m.doi}{m.nam_sinh ? `, sinh ${m.nam_sinh}` : ''}</option>)}
+              </select>
+              {branchRootId && <p className="text-stone-600">Chi này có <strong>{branchSel.members.length} người</strong> (đầu chi, vợ và con cháu).</p>}
+            </div>}
+            {branchExportLosses(branchSel).map((loss,i) => <p key={i} className="text-amber-800">⚠️ {loss}</p>)}
+            <button type="button" disabled={busy || branchSel.members.length === 0 || (branchMode === 'branch' && !branchRootId)} onClick={() => void handleExportBranch()} className="w-full min-h-[48px] p-3 rounded-xl bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white font-bold flex items-center justify-center gap-2 cursor-pointer">
+              <FileSpreadsheet className="w-4 h-4"/> Xuất file{branchSel.members.length ? ` (${branchSel.members.length} người)` : ''}
+            </button>
           </div>
           <FinalExportSection members={members} buttonLabel="Xuất bản cuối (CSV)" editorName={editorName} onEditorNameChange={onEditorNameChange} onProceed={async (reasons) => { await handleExportCsv(reasons); }} />
 
