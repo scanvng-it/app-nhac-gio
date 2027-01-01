@@ -105,7 +105,7 @@ export async function downloadFullAppBackup(client: SupabaseClient, projectId: s
   for (const [path, bytes] of Object.entries(files).sort(([a], [b]) => a.localeCompare(b))) {
     checksumLines.push(`${await sha256Hex(bytes)}  ${path}`);
   }
-  files['sha256.txt'] = strToU8(`${checksumLines.join('\\n')}\\n`);
+  files['sha256.txt'] = strToU8(`${checksumLines.join('\n')}\n`);
   const zip = zipSync(files, { level: 6 });
   const blob = new Blob([zip.slice().buffer as ArrayBuffer], { type: 'application/zip' });
   const url = URL.createObjectURL(blob);
@@ -131,7 +131,7 @@ export async function restoreFullAppBackup(client: SupabaseClient, projectId: st
   const checksumBytes = archive['sha256.txt'];
   if (!checksumBytes) throw new Error('Bản sao lưu thiếu sha256.txt; đã dừng trước khi khôi phục.');
   const expectedHashes = new Map<string, string>();
-  for (const line of strFromU8(checksumBytes).split(/\\r?\\n/).filter(Boolean)) {
+  for (const line of strFromU8(checksumBytes).split(/\r?\n/).filter(Boolean)) {
     const match = line.match(/^([a-f0-9]{64})  (.+)$/i);
     if (!match || !isSafeArchivePath(match[2]) || expectedHashes.has(match[2])) {
       throw new Error('Danh sách SHA-256 không hợp lệ; đã dừng trước khi khôi phục.');
