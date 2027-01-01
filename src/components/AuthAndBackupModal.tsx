@@ -322,9 +322,12 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
       'Trước khi khôi phục, APP sẽ tự tải một bản sao lưu an toàn của dữ liệu hiện tại. Sau đó file được chọn sẽ cập nhật các bản ghi trùng khóa và bổ sung bản ghi còn thiếu; dữ liệu hiện tại không bị xóa. Quá trình ghi nhiều bảng không phải transaction nguyên tử, vì vậy nếu mạng bị ngắt giữa chừng có thể cần kiểm tra lại. Ông có muốn tiếp tục không?'
     );
     if (!confirmed) return;
-    const phrase = window.prompt('Để xác nhận khôi phục, vui lòng nhập chính xác: GHI DE');
-    if (phrase !== 'GHI DE') {
-      setStatusMsg('Đã hủy khôi phục vì chưa xác nhận đúng cụm từ GHI DE.');
+    const confirmationPhrase = `GHI DE ${members.length}`;
+    const phrase = window.prompt(
+      `File sao lưu đã được chọn. APP hiện có ${members.length} người. Khôi phục sẽ cập nhật dữ liệu theo file đã chọn. Trước khi ghi, APP sẽ tải bản sao lưu hiện tại về máy.\n\nGõ đúng ${confirmationPhrase} để xác nhận:`
+    );
+    if (phrase !== confirmationPhrase) {
+      setStatusMsg(`Đã hủy khôi phục vì chưa nhập đúng ${confirmationPhrase}.`);
       return;
     }
     setBusy(true);
@@ -497,8 +500,7 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
             xac_nhan_luc: cur?.xac_nhan_luc ?? m.xac_nhan_luc ?? null,
           };
         });
-      };
-      let parsed: Member[];
+      };      let parsed: Member[];
       let label: string;
       if (format === 'csv') {
         const { members: parsedRaw, errors, hasIdMeColumn, present013Columns = [], presentOptionalColumns = [] } = parseCSVToMembers(text);
