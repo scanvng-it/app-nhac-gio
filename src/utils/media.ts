@@ -281,3 +281,12 @@ export async function deleteMediaFile(url: string): Promise<void> {
     // File mồ côi trong bucket không ảnh hưởng app — bỏ qua.
   }
 }
+
+/** Xóa file cũ sau khi RPC thay ảnh đã ghi nhật ký; Edge Function kiểm tra quyền và tham chiếu trước khi xóa. */
+export async function deleteReplacedMediaFile(url: string): Promise<void> {
+  if (!supabase || !url) throw new Error('Chưa nối Supabase nên chưa thể dọn ảnh cũ.');
+  const path = storagePathFromUrl(url);
+  if (!path) throw new Error('Không xác định được đường dẫn ảnh cũ trong kho.');
+  const { error } = await supabase.functions.invoke('delete-replaced-media', { body: { path } });
+  if (error) throw new Error(`Không xóa được file ảnh cũ: ${error.message}`);
+}
