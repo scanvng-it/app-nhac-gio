@@ -1,5 +1,6 @@
 import { supabase } from '../lib/supabase';
 import { downloadFullAppBackup, inspectFullAppBackup, restoreFullAppBackup } from '../utils/fullAppBackup';
+import { downloadGoogleDriveBackup, getDriveToken, listGoogleDriveBackups, uploadBackupToGoogleDrive } from '../utils/googleDriveBackup';
 import { EXCEL_TEMPLATE_URL, formatIssue, parseGiaPhaRows, readImportFileRows, type ExcelIssue } from '../utils/excelImport';
 import { HelpButton } from './HuongDan';
 import React, { useMemo, useRef, useState } from 'react';
@@ -271,6 +272,7 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
   const [restorePreview, setRestorePreview] = useState<{ file: File; people: number; images: number; version: number; phrase: string } | null>(null);
   const [checkingRestoreFile, setCheckingRestoreFile] = useState(false);
   const [restoreStatusMsg, setRestoreStatusMsg] = useState('');
+  const [driveBackups, setDriveBackups] = useState<{ id: string; name: string; createdTime: string; size?: string }[]>([]);
   const [excelIssues, setExcelIssues] = useState<{ errors: ExcelIssue[]; warnings: ExcelIssue[] } | null>(null);
   const [branchMode, setBranchMode] = useState<'total' | 'generation' | 'branch'>('total');
   const [branchRootId, setBranchRootId] = useState('');
@@ -312,6 +314,58 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
     }
   };
 
+
+  const handleGoogleDriveBackup = async () => {
+    if (busy || !supabase || !isSupabaseConfigured) return;
+    setBusy(true);
+    setStatusMsg('Đang kết nối Google Drive…');
+    try {
+      // Xin quyền ngay trong thao tác bấm nút để trình duyệt cho phép cửa sổ Google.
+      await getDriveToken();
+      setStatusMsg('Đã kết nối. Đang tạo file ZIP đầy đủ từ dữ liệu APP…');
+      const archive = await downloadFullAppBackup(supabase, getBackupProjectId(), serializeMembersCsv(members), { download: false });
+      const saved = await uploadBackupToGoogleDrive(archive.blob, archive.fileName);
+      setStatusMsg(`Đã sao lưu lên Google Drive thành công: ${saved.name} — ${archive.people} người, ${archive.tables} bảng, ${archive.files} tệp ảnh.`);
+      setDriveBackups(await listGoogleDriveBackups());
+    } catch (err) {
+      setStatusMsg(`Chưa sao lưu được lên Google Drive: ${err instanceof Error ? err.message : 'lỗi không xác định'}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleLoadGoogleDriveBackups = async () => {
+    if (busy) return;
+    setBusy(true);
+    setStatusMsg('Đang mở danh sách bản sao lưu Google Drive…');
+    try {
+      await getDriveToken();
+      const files = await listGoogleDriveBackups();
+      setDriveBackups(files);
+      setStatusMsg(files.length ? `Tìm thấy ${files.length} bản sao lưu trên Google Drive.` : 'Chưa tìm thấy file sao lưu APP NHẮC GIỖ trên Google Drive.');
+    } catch (err) {
+      setStatusMsg(`Chưa đọc được Google Drive: ${err instanceof Error ? err.message : 'lỗi không xác định'}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleChooseGoogleDriveBackup = async (backup: { id: string; name: string }) => {
+    if (busy || !supabase || !isSupabaseConfigured) return;
+    setBusy(true);
+    setStatusMsg(`Đang tải bản sao lưu ${backup.name} từ Google Drive…`);
+    try {
+      await getDriveToken();
+      const file = await downloadGoogleDriveBackup(backup.id, backup.name);
+      const info = await inspectFullAppBackup(file, getBackupProjectId());
+      setRestorePreview({ file, ...info, phrase: '' });
+      setStatusMsg(`Đã tải và kiểm tra file ${backup.name}. Xem kỹ thông tin rồi mới xác nhận khôi phục.`);
+    } catch (err) {
+      setStatusMsg(`Không dùng được bản sao lưu Google Drive: ${err instanceof Error ? err.message : 'lỗi không xác định'}`);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const handleFullZipRestore = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -699,6 +753,26 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
               className="w-full min-h-[48px] p-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white font-bold flex items-center justify-center gap-2">
               <Download className="w-4 h-4" /> {busy ? 'ĐANG XỬ LÝ…' : 'Tải file sao lưu về máy'}
             </button>
+            <button type="button" disabled={busy || !isSupabaseConfigured}
+              onClick={() => void handleGoogleDriveBackup()}
+              className="w-full min-h-[48px] p-3 rounded-xl bg-sky-700 hover:bg-sky-800 disabled:opacity-50 text-white font-bold flex items-center justify-center gap-2">
+              <CloudUpload className="w-4 h-4" /> {busy ? 'ĐANG XỬ LÝ…' : 'Sao lưu đầy đủ lên Google Drive'}
+            </button>
+            <button type="button" disabled={busy || !isSupabaseConfigured}
+              onClick={() => void handleLoadGoogleDriveBackups()}
+              className="w-full min-h-[48px] p-3 rounded-xl border border-sky-300 bg-white hover:bg-sky-50 disabled:opacity-50 text-sky-900 font-bold flex items-center justify-center gap-2">
+              <Upload className="w-4 h-4" /> Xem bản sao lưu trên Google Drive
+            </button>
+            {driveBackups.length > 0 && <div className="rounded-xl border border-sky-200 bg-sky-50 p-3 space-y-2">
+              <div className="font-bold text-sky-950">Bản sao lưu trên Google Drive</div>
+              {driveBackups.map((backup) => <div key={backup.id} className="rounded-lg bg-white border border-sky-100 p-2.5 flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="font-semibold text-stone-800 break-all">{backup.name}</div>
+                  <div className="text-[11px] text-stone-500">{new Date(backup.createdTime).toLocaleString('vi-VN')} {backup.size ? `• ${(Number(backup.size) / 1024 / 1024).toFixed(1)} MB` : ''}</div>
+                </div>
+                <button type="button" disabled={busy} onClick={() => void handleChooseGoogleDriveBackup(backup)} className="shrink-0 rounded-lg bg-sky-700 px-3 py-2 text-white font-bold disabled:opacity-50">Chọn</button>
+              </div>)}
+            </div>}
             <input ref={fullZipInputRef} type="file" accept=".zip,application/zip" className="hidden" onChange={handleFullZipRestore} />
             <button type="button" disabled={busy || !isSupabaseConfigured || checkingRestoreFile}
               onClick={() => fullZipInputRef.current?.click()}
@@ -718,7 +792,7 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
                 <p><strong>Sao lưu:</strong> Admin bấm “Tải file sao lưu về máy” mỗi tuần và trước khi cập nhật APP. Giữ file ZIP ở ít nhất hai nơi an toàn, ví dụ điện thoại và máy tính/USB.</p>
                 <p><strong>Khôi phục:</strong> Chọn đúng file ZIP của APP NHẮC GIỖ, kiểm tra ngày và số người trong màn hình xem trước. Khôi phục là thay toàn bộ snapshot, không phải cộng thêm; người hoặc thay đổi phát sinh sau ngày sao lưu sẽ không còn. APP tự tải bản sao lưu an toàn trước khi thay.</p>
                 <p><strong>Keep-alive:</strong> Vercel được đặt lịch gọi `/api/keep-alive` mỗi ngày lúc 07:00 giờ Việt Nam để truy cập một dòng nhỏ trong Supabase, giúp hạn chế dự án Free bị tạm dừng do không hoạt động. Việc này chỉ giữ kết nối hoạt động, <strong>không phải sao lưu</strong> và không thay thế file ZIP.</p>
-                <p><strong>Sao lưu Google Drive:</strong> Hiện chưa bật vì APP chưa được cấp Google OAuth Client ID. Trong lúc chưa cấu hình, nút tải ZIP về máy vẫn là cách sao lưu đầy đủ đang hoạt động.</p>
+                <p><strong>Sao lưu Google Drive:</strong> Đăng nhập bằng tài khoản Google đã được thêm vào danh sách Test users. APP chỉ xin quyền drive.file để tạo và quản lý file sao lưu do APP tạo; không đọc toàn bộ Drive. ZIP tải về máy vẫn được giữ làm bản sao lưu độc lập.</p>
               </div>
             </details>
           </div>
