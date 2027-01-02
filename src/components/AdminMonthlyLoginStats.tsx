@@ -93,7 +93,7 @@ export function AdminMonthlyLoginStats({ editorName }: { editorName: string }) {
       if (!row.deviceId && event.device_id) row.deviceId = event.device_id;
       row.opens += 1;
       addDevice(row, event);
-      if (event.created_at > row.latest) row.latest = event.created_at;
+      if (event.created_at > row.latest) { row.latest = event.created_at; row.name = name; }
       grouped.set(key, row);
     }
     // Ẩn đúng thiết bị Admin đang mở bảng; không dựa vào tên vì tên có thể thay đổi.
