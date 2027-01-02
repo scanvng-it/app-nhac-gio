@@ -351,10 +351,10 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
       setStatusMsg('Bước 2/3: Đã tạo bản sao lưu an toàn. Đang kiểm tra ZIP, SHA-256 và thay toàn bộ 20 bảng theo snapshot…');
       setRestoreStatusMsg('Bước 2/3: Đã tạo bản sao lưu an toàn. Đang kiểm tra ZIP, SHA-256 và thay toàn bộ 20 bảng theo snapshot…');
       const result = await restoreFullAppBackup(supabase, getBackupProjectId(), file);
-      setStatusMsg(`Bước 3/3: Đã khôi phục đúng snapshot: ${result.rows} bản ghi ở ${result.tables} bảng và ${result.files} tệp ảnh. APP sẽ tải lại.`);
-      setRestoreStatusMsg(`Đã khôi phục đúng snapshot: ${result.rows} bản ghi ở ${result.tables} bảng và ${result.files} tệp ảnh.`);
+      const successMessage = `KHÔI PHỤC THÀNH CÔNG! Đã thay toàn bộ snapshot: ${result.rows} bản ghi ở ${result.tables} bảng và ${result.files} tệp ảnh. Dữ liệu hiện tại đã được thay bằng đúng nội dung trong file sao lưu.`;
+      setStatusMsg(successMessage);
+      setRestoreStatusMsg(successMessage);
       setRestorePreview(null);
-      window.setTimeout(() => window.location.reload(), 1500);
     } catch (err) {
       const message = `Khôi phục chưa hoàn tất: ${err instanceof Error ? err.message : 'lỗi không xác định'}. File vẫn được giữ trong hộp xác nhận để ông có thể thử lại.`;
       setStatusMsg(message);
@@ -705,10 +705,22 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
               className="w-full min-h-[48px] p-3 rounded-xl border border-stone-300 bg-white hover:bg-stone-50 disabled:opacity-50 text-stone-900 font-bold flex items-center justify-center gap-2">
               <Upload className="w-4 h-4" /> {checkingRestoreFile ? 'ĐANG KIỂM TRA FILE…' : 'Khôi phục từ bản sao lưu'}
             </button>
-            {restoreStatusMsg && <div role="status" aria-live="polite" className="rounded-xl border border-rose-300 bg-rose-50 p-3 text-xs font-semibold leading-relaxed text-rose-900">{restoreStatusMsg}</div>}
+            {restoreStatusMsg && <div role="status" aria-live="polite" className={`rounded-xl border p-3 text-sm font-semibold leading-relaxed ${restoreStatusMsg.startsWith('KHÔI PHỤC THÀNH CÔNG!') ? 'border-emerald-400 bg-emerald-50 text-emerald-950' : 'border-rose-300 bg-rose-50 text-rose-900'}`}>
+              <div>{restoreStatusMsg}</div>
+              {restoreStatusMsg.startsWith('KHÔI PHỤC THÀNH CÔNG!') && <button type="button" onClick={() => window.location.reload()} className="mt-3 min-h-[44px] w-full rounded-lg bg-emerald-700 px-4 py-2 font-bold text-white hover:bg-emerald-800">Đã hiểu – tải lại APP</button>}
+            </div>}
             <p className="text-[11px] text-amber-800">
               App kiểm tra SHA-256 và toàn bộ cấu trúc ZIP trước khi ghi dữ liệu. Khôi phục sẽ THAY TOÀN BỘ 20 bảng theo đúng snapshot trong file; dữ liệu phát sinh sau ngày sao lưu sẽ bị thay thế. Trước khi khôi phục, APP tự tải bản sao lưu an toàn của dữ liệu hiện tại.
             </p>
+            <details className="rounded-xl border border-sky-200 bg-sky-50 p-3 text-sm text-sky-950">
+              <summary className="cursor-pointer font-bold">Vận hành và sao lưu – cần biết</summary>
+              <div className="mt-2 space-y-2 leading-relaxed">
+                <p><strong>Sao lưu:</strong> Admin bấm “Tải file sao lưu về máy” mỗi tuần và trước khi cập nhật APP. Giữ file ZIP ở ít nhất hai nơi an toàn, ví dụ điện thoại và máy tính/USB.</p>
+                <p><strong>Khôi phục:</strong> Chọn đúng file ZIP của APP NHẮC GIỖ, kiểm tra ngày và số người trong màn hình xem trước. Khôi phục là thay toàn bộ snapshot, không phải cộng thêm; người hoặc thay đổi phát sinh sau ngày sao lưu sẽ không còn. APP tự tải bản sao lưu an toàn trước khi thay.</p>
+                <p><strong>Keep-alive:</strong> Vercel được đặt lịch gọi `/api/keep-alive` mỗi ngày lúc 07:00 giờ Việt Nam để truy cập một dòng nhỏ trong Supabase, giúp hạn chế dự án Free bị tạm dừng do không hoạt động. Việc này chỉ giữ kết nối hoạt động, <strong>không phải sao lưu</strong> và không thay thế file ZIP.</p>
+                <p><strong>Sao lưu Google Drive:</strong> Hiện chưa bật vì APP chưa được cấp Google OAuth Client ID. Trong lúc chưa cấu hình, nút tải ZIP về máy vẫn là cách sao lưu đầy đủ đang hoạt động.</p>
+              </div>
+            </details>
           </div>
 
           <div className="bg-white rounded-xl border border-stone-200 p-4">
