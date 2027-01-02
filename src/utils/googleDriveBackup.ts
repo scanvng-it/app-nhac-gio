@@ -88,17 +88,32 @@ async function driveRequest(path: string, init: RequestInit = {}) {
 }
 
 export async function uploadBackupToGoogleDrive(blob: Blob, fileName: string): Promise<DriveBackup> {
-  const boundary = `appNhacGio_${Date.now()}`;
-  const metadata = { name: fileName, mimeType: 'application/zip', appProperties: { appName: 'APP_NHAC_GIO_BACKUP', backupFormat: 'full_zip_v2' } };
-  const body = new Blob([
-    `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n`,
-    JSON.stringify(metadata),
-    `\r\n--${boundary}\r\nContent-Type: application/zip\r\n\r\n`,
-    blob,
-    `\r\n--${boundary}--`,
-  ], { type: `multipart/related; boundary=${boundary}` });
-  const response = await driveRequest('/files?uploadType=multipart&fields=id,name,createdTime,size', { method: 'POST', headers: { 'Content-Type': `multipart/related; boundary=${boundary}` }, body });
-  return await response.json() as DriveBackup;
+  // Tải nội dung ZIP trước, sau đó đặt tên/metadata bằng PATCH.
+  // Cách hai bước này tránh lỗi Google phân tích nhầm multipart boundary thành JSON.
+  const token = await getDriveToken();
+  const mediaResponse = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=media&fields=id', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/zip' },
+    body: blob,
+  });
+  if (!mediaResponse.ok) {
+    let message = `Google Drive báo lỗi tải tệp ${mediaResponse.status}.`;
+    try { const body = await mediaResponse.json(); message = body.error?.message || message; } catch { /* giữ thông báo mặc định */ }
+    throw new Error(message);
+  }
+  const uploaded = await mediaResponse.json() as { id?: string };
+  if (!uploaded.id) throw new Error('Google Drive chưa trả về mã tệp sau khi tải ZIP lên.');
+  const metadata = {
+    name: fileName,
+    mimeType: 'application/zip',
+    appProperties: { appName: 'APP_NHAC_GIO_BACKUP', backupFormat: 'full_zip_v2' },
+  };
+  const updateResponse = await driveRequest(`/files/${encodeURIComponent(uploaded.id)}?fields=id,name,createdTime,size`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json; charset=UTF-8' },
+    body: JSON.stringify(metadata),
+  });
+  return await updateResponse.json() as DriveBackup;
 }
 
 export async function listGoogleDriveBackups(): Promise<DriveBackup[]> {
