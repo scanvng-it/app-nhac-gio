@@ -13,6 +13,7 @@ declare
   v_columns text;
   v_select text;
   v_rows jsonb;
+  v_invalid boolean := false;
   v_total bigint := 0;
   v_expected text[] := array[
     'members','pending_requests','app_settings','print_editions','member_media',
@@ -86,8 +87,8 @@ begin
           and a.attnotnull and d.adbin is null
           and not (v_table = 'device_notifications' and a.attname = 'device_token_hash')
       )
-    ) into v_rows using p_tables -> v_table;
-    if v_rows::text = 'true' then
+    ) into v_invalid using p_tables -> v_table;
+    if v_invalid then
       raise exception 'Bản sao lưu thiếu dữ liệu bắt buộc của bảng %; chưa thay dữ liệu hiện tại.', v_table;
     end if;
   end loop;
