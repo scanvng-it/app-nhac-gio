@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Laptop, RefreshCw, Smartphone, Tablet, Users, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 
-type LoginEvent = { user_id: string; editor_id?: string | null; device_id?: string | null; member_name: string; device_model: string; created_at: string }; // tên người sửa lấy từ ô nhập khi đăng nhập hoặc mở app.
+type LoginEvent = { user_id: string; editor_id?: string | null; device_id?: string | null; member_name: string; role?: 'member' | 'admin'; device_model: string; latitude?: number | null; longitude?: number | null; location_label?: string | null; created_at: string }; // tên người sửa lấy từ ô nhập khi đăng nhập hoặc mở app.
 
 export function AdminMonthlyLoginStats({ editorName }: { editorName: string }) {
   const [events, setEvents] = useState<LoginEvent[]>([]);
@@ -21,14 +21,12 @@ export function AdminMonthlyLoginStats({ editorName }: { editorName: string }) {
     const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
     const [{ data, error: queryError }, { data: opened, error: openError }] = await Promise.all([supabase
       .from('member_login_events')
-      .select('user_id,editor_id,device_id,member_name,device_model,created_at')
-      .eq('role', 'member')
+      .select('user_id,editor_id,device_id,member_name,role,device_model,latitude,longitude,location_label,created_at')
       .gte('created_at', monthStart)
       .order('created_at', { ascending: false })
       .limit(3000), supabase
       .from('member_app_open_events')
-      .select('user_id,editor_id,device_id,member_name,device_model,created_at')
-      .eq('role', 'member')
+      .select('user_id,editor_id,device_id,member_name,role,device_model,latitude,longitude,location_label,created_at')
       .gte('created_at', monthStart)
       .order('created_at', { ascending: false })
       .limit(5000)]);
@@ -55,7 +53,7 @@ export function AdminMonthlyLoginStats({ editorName }: { editorName: string }) {
   }, [load, open]);
 
   const rows = useMemo(() => {
-    const grouped = new Map<string, { key: string; userId: string; editorId: string; deviceId: string; name: string; count: number; opens: number; devices: Map<string, string>; latest: string }>();
+    const grouped = new Map<string, { key: string; role: 'member' | 'admin'; userId: string; editorId: string; deviceId: string; name: string; count: number; opens: number; devices: Map<string, string>; latest: string; latitude: number | null; longitude: number | null; locationLabel: string | null; locationAt: string }>();
     const addDevice = (row: { devices: Map<string, string> }, event: LoginEvent) => {
       const model = event.device_model?.trim() || 'Chưa nhận diện được model điện thoại';
       const previous = row.devices.get(model);
@@ -64,14 +62,16 @@ export function AdminMonthlyLoginStats({ editorName }: { editorName: string }) {
     for (const event of events) {
       const name = event.member_name?.trim() || 'Chưa nhập tên người sửa';
       const normalizedName = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
-      const key = event.device_id ? `device:${event.device_id}` : `legacy:${event.editor_id || `${normalizedName}|${event.user_id || ''}`}`;
-      const row = grouped.get(key) ?? { key, userId: event.user_id || '', editorId: event.editor_id || '', deviceId: event.device_id || '', name, count: 0, opens: 0, devices: new Map<string, string>(), latest: event.created_at };
+      const role = event.role === 'admin' ? 'admin' : 'member';
+      const key = `${role}:${event.device_id ? `device:${event.device_id}` : `legacy:${event.editor_id || `${normalizedName}|${event.user_id || ''}`}`}`;
+      const row = grouped.get(key) ?? { key, role, userId: event.user_id || '', editorId: event.editor_id || '', deviceId: event.device_id || '', name, count: 0, opens: 0, devices: new Map<string, string>(), latest: event.created_at, latitude: null, longitude: null, locationLabel: null, locationAt: '' };
       // Bản ghi đăng nhập đầu tiên có thể chưa kịp lưu editor_id.
       // Bổ sung các định danh còn thiếu từ những lượt ghi nhận cùng thiết bị.
       if (!row.userId && event.user_id) row.userId = event.user_id;
       if (!row.editorId && event.editor_id) row.editorId = event.editor_id;
       if (!row.deviceId && event.device_id) row.deviceId = event.device_id;
       row.count += 1;
+      if (event.latitude != null && event.longitude != null && event.created_at >= row.locationAt) { row.latitude = event.latitude; row.longitude = event.longitude; row.locationLabel = event.location_label || 'GPS'; row.locationAt = event.created_at; }
       addDevice(row, event);
       if (event.created_at > row.latest) row.latest = event.created_at;
       grouped.set(key, row);
@@ -79,18 +79,20 @@ export function AdminMonthlyLoginStats({ editorName }: { editorName: string }) {
     for (const event of openEvents) {
       const name = event.member_name?.trim() || 'Chưa nhập tên người sửa';
       const normalizedName = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
-      const key = event.device_id ? `device:${event.device_id}` : `legacy:${event.editor_id || `${normalizedName}|${event.user_id || ''}`}`;
-      const row = grouped.get(key) ?? { key, userId: event.user_id || '', editorId: event.editor_id || '', deviceId: event.device_id || '', name, count: 0, opens: 0, devices: new Map<string, string>(), latest: event.created_at };
+      const role = event.role === 'admin' ? 'admin' : 'member';
+      const key = `${role}:${event.device_id ? `device:${event.device_id}` : `legacy:${event.editor_id || `${normalizedName}|${event.user_id || ''}`}`}`;
+      const row = grouped.get(key) ?? { key, role, userId: event.user_id || '', editorId: event.editor_id || '', deviceId: event.device_id || '', name, count: 0, opens: 0, devices: new Map<string, string>(), latest: event.created_at, latitude: null, longitude: null, locationLabel: null, locationAt: '' };
       // Lượt mở ứng dụng có thể chứa editor_id mà bản ghi đăng nhập còn thiếu.
       if (!row.userId && event.user_id) row.userId = event.user_id;
       if (!row.editorId && event.editor_id) row.editorId = event.editor_id;
       if (!row.deviceId && event.device_id) row.deviceId = event.device_id;
       row.opens += 1;
+      if (event.latitude != null && event.longitude != null && event.created_at >= row.locationAt) { row.latitude = event.latitude; row.longitude = event.longitude; row.locationLabel = event.location_label || 'GPS'; row.locationAt = event.created_at; }
       addDevice(row, event);
       if (event.created_at > row.latest) row.latest = event.created_at;
       grouped.set(key, row);
     }
-    return [...grouped.values()].sort((a, b) => b.latest.localeCompare(a.latest) || b.opens - a.opens || a.name.localeCompare(b.name, 'vi'));
+    return [...grouped.values()].sort((a, b) => b.latest.localeCompare(a.latest) || b.opens - a.opens || a.name.localeCompare(b.name, 'vi')).slice(0, 50);
   }, [events, openEvents]);
 
   const requestRename = async (row: { userId: string; editorId: string; deviceId: string; name: string }) => {
@@ -144,9 +146,10 @@ export function AdminMonthlyLoginStats({ editorName }: { editorName: string }) {
           <div key={row.key} className="mb-2 rounded-xl border border-stone-200 bg-white p-3">
             <div className="flex min-w-0 flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex w-full min-w-0 items-center justify-between gap-2"><span className="min-w-0 break-words text-sm font-bold leading-relaxed text-stone-900">Tên người sửa: {row.name}<span className="ml-2 inline-flex rounded-md border border-sky-200 bg-sky-50 px-1.5 py-0.5 align-middle text-[10px] font-extrabold text-sky-800">{row.deviceId ? `Thiết bị ${row.deviceId.slice(0, 6).toUpperCase()}` : 'Thiết bị cũ · chưa có mã'}</span></span><button type="button" onClick={() => { setError(''); setConfirmTarget({ userId: row.userId, editorId: row.editorId, deviceId: row.deviceId, name: row.name }); }} disabled={!row.userId || !row.editorId || !row.deviceId || row.name.trim().split(/\s+/).length < 2 || /^(thành viên chưa khai báo tên|chưa nhập tên người sửa)$/i.test(row.name.trim())} title={!row.deviceId ? "Lịch sử cũ chưa có mã thiết bị; không thể gửi yêu cầu riêng an toàn" : "Yêu cầu đúng thiết bị này khai báo lại họ tên"} className="shrink-0 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-2 text-[11px] font-extrabold text-amber-900 hover:bg-amber-100">Yêu cầu khai báo lại</button></div>
-              <span className="shrink-0 rounded-lg bg-emerald-100 px-2 py-1 text-xs font-extrabold text-emerald-800">{row.count} lượt đăng nhập</span>
+              <span className={`shrink-0 rounded-lg px-2 py-1 text-xs font-extrabold ${row.role === 'admin' ? 'bg-violet-100 text-violet-800' : 'bg-emerald-100 text-emerald-800'}`}>{row.role === 'admin' ? 'Admin' : 'Thành viên'} · {row.count} lượt đăng nhập</span>
             </div>
             <div className="mt-2 flex items-center justify-between gap-2 text-xs text-stone-700"><strong>Lượt mở ứng dụng</strong><strong>{row.opens} lượt</strong></div>
+            <div className="mt-2 text-xs text-stone-700"><strong>Vị trí:</strong> {row.latitude != null && row.longitude != null ? <a className="ml-1 font-semibold text-sky-700 underline" href={`https://www.google.com/maps?q=${row.latitude},${row.longitude}`} target="_blank" rel="noopener noreferrer">{row.latitude.toFixed(6)}, {row.longitude.toFixed(6)} · Mở Google Maps</a> : <span className="ml-1 text-stone-500">Chưa chia sẻ vị trí</span>}</div>
             <div className="mt-2 space-y-1.5 text-xs text-stone-600">
               {[...row.devices.entries()].sort((a, b) => b[1].localeCompare(a[1])).map(([model, lastSeen]) => {
                 const legacyLabel = /Windows/i.test(model) ? 'Máy tính · Windows · Trình duyệt cũ' :
