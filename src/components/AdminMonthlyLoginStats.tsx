@@ -153,10 +153,10 @@ export function AdminMonthlyLoginStats({ editorName }: { editorName: string }) {
         {!loading && error && <p className="rounded-lg bg-rose-50 p-3 text-xs text-rose-700">{error}</p>}
         {!loading && !error && rows.length === 0 && <p className="py-5 text-center text-xs text-stone-500">Chưa ghi nhận hoạt động nào trong tháng này.</p>}
         {!loading && !error && rows.map((row) => (
-          <div key={row.key} className="mb-3 overflow-hidden rounded-2xl border border-amber-200 bg-white shadow-sm">
-            <div className={`flex min-w-0 flex-wrap items-center justify-between gap-2 px-3 py-3 ${row.role === 'admin' ? 'bg-gradient-to-r from-violet-100 to-indigo-50' : 'bg-gradient-to-r from-sky-100 to-cyan-50'}`}>
+          <div key={row.key} className="mb-3 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <div className={`flex min-w-0 flex-wrap items-center justify-between gap-2 px-3 py-3 ${row.role === 'admin' ? 'bg-gradient-to-r from-indigo-100 to-violet-50' : 'bg-gradient-to-r from-sky-100 to-cyan-50'}`}>
               <div className="min-w-0">
-                <div className={`text-[10px] font-black uppercase tracking-wider ${row.role === 'admin' ? 'text-violet-700' : 'text-sky-700'}`}>{row.role === 'admin' ? 'Admin' : 'Thành viên'}</div>
+                <div className={`text-[10px] font-black uppercase tracking-wider ${row.role === 'admin' ? 'text-indigo-700' : 'text-sky-700'}`}>{row.role === 'admin' ? 'Admin' : 'Thành viên'}</div>
                 <div className="break-words text-sm font-extrabold leading-snug text-stone-900">{row.name}</div>
                 <span className="mt-1 inline-flex rounded-full border border-white/80 bg-white/80 px-2 py-0.5 text-[10px] font-bold text-slate-700">{row.deviceId ? `Thiết bị ${row.deviceId.slice(0, 6).toUpperCase()}` : 'Thiết bị cũ · chưa có mã'}</span>
               </div>
@@ -164,7 +164,7 @@ export function AdminMonthlyLoginStats({ editorName }: { editorName: string }) {
             </div>
             <div className="grid grid-cols-2 gap-2 p-3">
               <div className="rounded-xl border border-emerald-100 bg-emerald-50 px-3 py-2"><div className="text-[10px] font-bold text-emerald-700">Đăng nhập</div><div className="text-lg font-black tabular-nums text-emerald-900">{row.count} <span className="text-[11px] font-bold">lượt</span></div></div>
-              <div className="rounded-xl border border-blue-100 bg-blue-50 px-3 py-2"><div className="text-[10px] font-bold text-blue-700">Mở ứng dụng</div><div className="text-lg font-black tabular-nums text-blue-900">{row.opens} <span className="text-[11px] font-bold">lượt</span></div></div>
+              <div className="rounded-xl border border-indigo-100 bg-indigo-50 px-3 py-2"><div className="text-[10px] font-bold text-indigo-700">Mở ứng dụng</div><div className="text-lg font-black tabular-nums text-indigo-900">{row.opens} <span className="text-[11px] font-bold">lượt</span></div></div>
             </div>
             <div className="mt-2 space-y-1.5 text-xs text-stone-600">
               {[...row.devices.entries()].sort((a, b) => b[1].lastSeen.localeCompare(a[1].lastSeen)).map(([model, locationInfo]) => {
