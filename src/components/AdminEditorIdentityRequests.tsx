@@ -18,6 +18,7 @@ interface Props {
   editorName: string;
   view?: 'PENDING' | 'HISTORY';
   embedded?: boolean;
+  historyLimit?: number;
   onCountsChange?: (pending: number, history: number) => void;
 }
 
@@ -25,6 +26,7 @@ export function AdminEditorIdentityRequests({
   editorName,
   view = 'PENDING',
   embedded = false,
+  historyLimit = 50,
   onCountsChange,
 }: Props) {
   const [rows, setRows] = useState<RequestRow[]>([]);
@@ -118,7 +120,7 @@ export function AdminEditorIdentityRequests({
     const memberKey = row.current_editor_id || row.auth_user_id;
     if (!firstPendingByMember.has(memberKey)) firstPendingByMember.set(memberKey, row.id);
   }
-  const visibleRows = view === 'PENDING' ? pendingRows : historyRows;
+  const visibleRows = view === 'PENDING' ? pendingRows : historyRows.slice(0, Math.max(0, historyLimit));
 
   // Trong hàng chờ FIFO tổng, chỉ hiện khối đổi danh tính khi thực sự có yêu cầu.
   // Khi không có, dùng đúng một thông báo rỗng chung của hàng chờ.
@@ -130,7 +132,7 @@ export function AdminEditorIdentityRequests({
       : 'fixed bottom-24 left-3 z-[145] w-[min(22rem,calc(100vw-1.5rem))]'}>
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-sm font-extrabold text-red-950">
-          {view === 'PENDING' ? `Yêu cầu đổi người sửa chờ duyệt (${pendingRows.length})` : `Yêu cầu đổi người sửa đã xử lý (${historyRows.length})`}
+          {view === 'PENDING' ? `Yêu cầu đổi người sửa chờ duyệt (${pendingRows.length})` : `Yêu cầu đổi người sửa đã xử lý (${visibleRows.length})`}
         </h3>
         {!embedded && <button type="button" onClick={() => void load()} className="text-xs font-bold text-stone-600">Làm mới</button>}
       </div>
