@@ -138,17 +138,43 @@ async function getMemberDeviceSummary(): Promise<string> {
   }
   return `${device} · ${os} · ${browser}`;
 }
-async function recordSuccessfulMemberLogin(userId: string, memberName: string, editorId?: string): Promise<void> {
+
+
+/** Chỉ lấy GPS mới khi người dùng đã đồng ý vị trí trong phần thời tiết. Không hỏi quyền và không theo dõi nền. */
+async function getAcceptedActivityLocation(): Promise<{ latitude: number; longitude: number; location_label: string } | null> {
+  if (typeof window === 'undefined' || typeof navigator === 'undefined' || !navigator.geolocation) return null;
+  try {
+    if (window.localStorage.getItem('app-nhac-gio-weather-location-choice-v1') !== 'allowed') return null;
+    if (!navigator.permissions?.query) return null;
+    const permission = await navigator.permissions.query({ name: 'geolocation' });
+    if (permission.state !== 'granted') return null;
+    return await new Promise((resolve) => {
+      navigator.geolocation.getCurrentPosition(
+        (position) => resolve({ latitude: position.coords.latitude, longitude: position.coords.longitude, location_label: 'GPS đã chia sẻ' }),
+        () => resolve(null),
+        { enableHighAccuracy: false, timeout: 8000, maximumAge: 0 },
+      );
+    });
+  } catch {
+    return null;
+  }
+}
+
+async function recordSuccessfulMemberLogin(userId: string, memberName: string, editorId?: string, eventRole: 'member' | 'admin' = 'member'): Promise<void> {
   if (!supabase || !userId) return;
   const deviceModel = await getMemberDeviceSummary();
+  const location = await getAcceptedActivityLocation();
   try {
     const { error } = await supabase.from('member_login_events').insert({
       user_id: userId,
       editor_id: editorId || null,
       device_id: deviceIdentity.id,
-      member_name: memberName.trim().slice(0, 100) || 'Thành viên chưa khai báo tên',
-      role: 'member',
+      member_name: memberName.trim().slice(0, 100) || (eventRole === 'admin' ? 'Admin' : 'Thành viên chưa khai báo tên'),
+      role: eventRole,
       device_model: deviceModel.slice(0, 120),
+      latitude: location?.latitude ?? null,
+      longitude: location?.longitude ?? null,
+      location_label: location?.location_label ?? null,
     });
     if (error) console.warn('Không ghi được lượt đăng nhập:', error.message);
   } catch (error) {
@@ -157,20 +183,24 @@ async function recordSuccessfulMemberLogin(userId: string, memberName: string, e
 }
 
 /** Ghi nhận mỗi lần ứng dụng được mở hoặc quay lại foreground khi thành viên đã đăng nhập. */
-async function recordMemberAppOpen(memberName: string, editorId?: string): Promise<void> {
+async function recordMemberAppOpen(memberName: string, editorId?: string, eventRole: 'member' | 'admin' = 'member'): Promise<void> {
   if (!supabase) return;
   try {
     const { data } = await supabase.auth.getUser();
     const user = data.user;
     if (!user) return;
     const deviceModel = await getMemberDeviceSummary();
+    const location = await getAcceptedActivityLocation();
     const { error } = await supabase.from('member_app_open_events').insert({
       user_id: user.id,
       editor_id: editorId || null,
       device_id: deviceIdentity.id,
-      member_name: memberName.trim().slice(0, 100) || 'Thành viên chưa khai báo tên',
-      role: 'member',
+      member_name: memberName.trim().slice(0, 100) || (eventRole === 'admin' ? 'Admin' : 'Thành viên chưa khai báo tên'),
+      role: eventRole,
       device_model: deviceModel.slice(0, 120),
+      latitude: location?.latitude ?? null,
+      longitude: location?.longitude ?? null,
+      location_label: location?.location_label ?? null,
     });
     if (error) console.warn('Không ghi được lượt mở ứng dụng:', error.message);
   } catch (error) {
@@ -799,16 +829,17 @@ export function useGenealogyStore() {
 
   // Đếm lượt mở ứng dụng riêng với lượt đăng nhập: ghi lúc mở app và mỗi lần quay lại foreground.
   useEffect(() => {
-    if (role !== 'member' || !editorName.trim() || !editorIdentityId || !supabase || typeof document === 'undefined') return;
+    if ((role !== 'member' && role !== 'admin') || !supabase || typeof document === 'undefined') return;
+    if (role === 'member' && (!editorName.trim() || !editorIdentityId)) return;
     let lastRecordedAt = 0;
     const recordIfVisible = () => {
       if (document.visibilityState !== 'visible') return;
-      // Android/PWA có thể phát pageshow, focus và visibilitychange sát nhau.
-      // Gộp các tín hiệu cùng một lần mở để không đếm trùng.
+      // Gộp pageshow, focus và visibilitychange để không đếm trùng một lần mở.
       const now = Date.now();
       if (now - lastRecordedAt < 5000) return;
       lastRecordedAt = now;
-      void recordMemberAppOpen(editorName, editorIdentityId);
+      const name = role === 'admin' ? (editorName.trim() || 'Admin') : editorName;
+      void recordMemberAppOpen(name, role === 'member' ? editorIdentityId : undefined, role);
     };
     recordIfVisible();
     document.addEventListener('visibilitychange', recordIfVisible);
@@ -2012,8 +2043,10 @@ export function useGenealogyStore() {
           return null;
         }
         if (role === 'member') {
-          if (editorName.trim() && editorIdentityId) void recordSuccessfulMemberLogin(data.user.id, editorName, editorIdentityId);
+          if (editorName.trim() && editorIdentityId) void recordSuccessfulMemberLogin(data.user.id, editorName, editorIdentityId, 'member');
           else pendingMemberLoginRef.current = true;
+        } else {
+          void recordSuccessfulMemberLogin(data.user.id, editorName.trim() || 'Admin', undefined, 'admin');
         }
         setRole(role);
         showToast(
@@ -2061,8 +2094,10 @@ export function useGenealogyStore() {
       return null;
     }
     if (r === 'member') {
-      if (editorName.trim() && editorIdentityId) void recordSuccessfulMemberLogin(data.user.id, editorName, editorIdentityId);
+      if (editorName.trim() && editorIdentityId) void recordSuccessfulMemberLogin(data.user.id, editorName, editorIdentityId, 'member');
       else pendingMemberLoginRef.current = true;
+    } else {
+      void recordSuccessfulMemberLogin(data.user.id, editorName.trim() || 'Admin', undefined, 'admin');
     }
     setRole(r);
     showToast(r === 'admin' ? 'Đã đăng nhập Passkey với quyền Admin.' : 'Đã đăng nhập Passkey với quyền Thành viên.', 'success');
