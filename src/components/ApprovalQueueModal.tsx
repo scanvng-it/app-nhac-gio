@@ -138,8 +138,9 @@ export const ApprovalQueueModal: React.FC<ApprovalQueueModalProps> = ({
     [requests]
   );
 
+  // Chỉ hiển thị tối đa 50 mục đã xử lý mới nhất trong toàn bộ bảng.
   const historyList = useMemo(
-    () => requests.filter((r) => r.status !== 'PENDING').sort((a, b) => b.ts - a.ts),
+    () => requests.filter((r) => r.status !== 'PENDING').sort((a, b) => b.ts - a.ts).slice(0, 50),
     [requests]
   );
 
@@ -217,7 +218,7 @@ export const ApprovalQueueModal: React.FC<ApprovalQueueModalProps> = ({
                 : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
             }`}
           >
-            📜 Lịch sử đã xử lý ({historyList.length + identityRequestCounts.history})
+            📜 Lịch sử đã xử lý ({Math.min(50, historyList.length + identityRequestCounts.history)})
           </button>
           <button
             type="button"
@@ -784,7 +785,7 @@ export const ApprovalQueueModal: React.FC<ApprovalQueueModalProps> = ({
 
           {tab === 'HISTORY' && (
             <div className="space-y-2.5">
-              <AdminEditorIdentityRequests editorName={editorName} view="HISTORY" embedded onCountsChange={(pending, history) => setIdentityRequestCounts({ pending, history })} />
+              <AdminEditorIdentityRequests editorName={editorName} view="HISTORY" embedded historyLimit={Math.max(0, 50 - historyList.length)} onCountsChange={(pending, history) => setIdentityRequestCounts({ pending, history })} />
               {historyList.length === 0 ? (
                 <div className="text-center py-12 text-stone-500 text-sm">
                   Chưa có lịch sử xử lý đề xuất nào.
