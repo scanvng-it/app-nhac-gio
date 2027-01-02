@@ -29,16 +29,19 @@ function isSafeArchivePath(path: string): boolean {
   return Boolean(path) && !path.startsWith('/') && !path.includes('\\') &&
     !path.split('/').some((part) => part === '..' || part === '' || part === '.');
 }
-function downloadZip(files: Record<string, Uint8Array>, projectId: string) {
+function downloadZip(files: Record<string, Uint8Array>, projectId: string, shouldDownload = true) {
   const zip = zipSync(files, { level: 6 });
   const blob = new Blob([zip.slice().buffer as ArrayBuffer], { type: 'application/zip' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `app-nhac-gio-sao-luu-${projectId}-${new Date().toISOString().slice(0,10)}.zip`;
-  a.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
-  return zip.length;
+  const fileName = `app-nhac-gio-sao-luu-${projectId}-${new Date().toISOString().slice(0,10)}.zip`;
+  if (shouldDownload) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    a.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
+  }
+  return { bytes: zip.length, blob, fileName };
 }
 async function readAllRows(client: SupabaseClient, table: string) {
   const rows: Record<string, unknown>[] = [];
@@ -72,7 +75,7 @@ async function listAllFiles(client: SupabaseClient, prefix = ''): Promise<string
 
 /** ZIP tương thích bố cục bộ sao lưu Họ Lê: CSV, DOC-TRUOC, JSON tổng,
  * JSON kiểm tra, thư mục anh/ và SHA-256. Manifest giữ metadata cho restore. */
-export async function downloadFullAppBackup(client: SupabaseClient, projectId: string, csv: string) {
+export async function downloadFullAppBackup(client: SupabaseClient, projectId: string, csv: string, options: { download?: boolean } = {}) {
   const createdAt = new Date().toISOString();
   const date = createdAt.slice(0, 10);
   const files: Record<string, Uint8Array> = {};
@@ -137,10 +140,10 @@ export async function downloadFullAppBackup(client: SupabaseClient, projectId: s
     checksumLines.push(`${await sha256Hex(bytes)}  ${name}`);
   }
   files['sha256.txt'] = strToU8(`${checksumLines.join('\n')}\n`);
-  const bytes = downloadZip(files, projectId);
+  const archive = downloadZip(files, projectId, options.download !== false);
   return {
     people: (tables.members || []).length, tables: APP_BACKUP_TABLES.length,
-    files: storageFiles.length, bytes,
+    files: storageFiles.length, bytes: archive.bytes, blob: archive.blob, fileName: archive.fileName,
   };
 }
 
