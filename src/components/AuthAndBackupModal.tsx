@@ -273,6 +273,8 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
   const [checkingRestoreFile, setCheckingRestoreFile] = useState(false);
   const [restoreStatusMsg, setRestoreStatusMsg] = useState('');
   const [driveBackups, setDriveBackups] = useState<{ id: string; name: string; createdTime: string; size?: string }[]>([]);
+  const [confirmDriveBackup, setConfirmDriveBackup] = useState(false);
+  const [deleteDriveBackup, setDeleteDriveBackup] = useState<{ id: string; name: string } | null>(null);
   const [excelIssues, setExcelIssues] = useState<{ errors: ExcelIssue[]; warnings: ExcelIssue[] } | null>(null);
   const [branchMode, setBranchMode] = useState<'total' | 'generation' | 'branch'>('total');
   const [branchRootId, setBranchRootId] = useState('');
@@ -754,7 +756,7 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
               <Download className="w-4 h-4" /> {busy ? 'ĐANG XỬ LÝ…' : 'Tải file sao lưu về máy'}
             </button>
             <button type="button" disabled={busy || !isSupabaseConfigured}
-              onClick={() => void handleGoogleDriveBackup()}
+              onClick={() => setConfirmDriveBackup(true)}
               className="w-full min-h-[48px] p-3 rounded-xl bg-sky-700 hover:bg-sky-800 disabled:opacity-50 text-white font-bold flex items-center justify-center gap-2">
               <CloudUpload className="w-4 h-4" /> {busy ? 'ĐANG XỬ LÝ…' : 'Sao lưu đầy đủ lên Google Drive'}
             </button>
@@ -770,10 +772,44 @@ export const AdminBackupModal: React.FC<AdminBackupModalProps> = ({
                   <div className="font-semibold text-stone-800 break-all">{backup.name}</div>
                   <div className="text-[11px] text-stone-500">{new Date(backup.createdTime).toLocaleString('vi-VN')} {backup.size ? `• ${(Number(backup.size) / 1024 / 1024).toFixed(1)} MB` : ''}</div>
                 </div>
-                <button type="button" disabled={busy} onClick={() => void handleChooseGoogleDriveBackup(backup)} className="shrink-0 rounded-lg bg-sky-700 px-3 py-2 text-white font-bold disabled:opacity-50">Chọn</button>
+                <div className="shrink-0 flex items-center gap-1.5">
+                  <button type="button" disabled={busy} onClick={() => void handleChooseGoogleDriveBackup(backup)} className="rounded-lg bg-sky-700 px-3 py-2 text-white font-bold disabled:opacity-50">Chọn</button>
+                  <button type="button" disabled={busy} onClick={() => setDeleteDriveBackup({ id: backup.id, name: backup.name })} className="rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-rose-800 font-bold disabled:opacity-50">Xóa</button>
+                </div>
               </div>)}
             </div>}
             <input ref={fullZipInputRef} type="file" accept=".zip,application/zip" className="hidden" onChange={handleFullZipRestore} />
+            {confirmDriveBackup && <div className="rounded-xl border-2 border-sky-400 bg-sky-50 p-3 space-y-3" role="dialog" aria-label="Xác nhận sao lưu Google Drive">
+              <div className="font-extrabold text-sky-950">XÁC NHẬN SAO LƯU LÊN GOOGLE DRIVE</div>
+              <p className="text-sm text-sky-950">APP sẽ tạo một file ZIP mới gồm toàn bộ dữ liệu hiện tại và tải lên Google Drive. Bản sao lưu cũ không bị ghi đè.</p>
+              <div className="grid grid-cols-2 gap-2">
+                <button type="button" onClick={() => setConfirmDriveBackup(false)} className="min-h-11 rounded-lg border border-stone-300 bg-white px-3 font-bold text-stone-700">Hủy</button>
+                <button type="button" disabled={busy} onClick={() => { setConfirmDriveBackup(false); void handleGoogleDriveBackup(); }} className="min-h-11 rounded-lg bg-sky-700 px-3 font-bold text-white disabled:opacity-50">Đồng ý sao lưu</button>
+              </div>
+            </div>}
+            {deleteDriveBackup && <div className="rounded-xl border-2 border-rose-400 bg-rose-50 p-3 space-y-3" role="dialog" aria-label="Xác nhận xóa bản sao lưu">
+              <div className="font-extrabold text-rose-950">XÁC NHẬN XÓA BẢN SAO LƯU</div>
+              <p className="break-all text-sm text-rose-950">Ông có chắc muốn xóa file <strong>{deleteDriveBackup.name}</strong> khỏi Google Drive không? File này sẽ được chuyển vào Thùng rác Google Drive.</p>
+              <div className="grid grid-cols-2 gap-2">
+                <button type="button" disabled={busy} onClick={() => setDeleteDriveBackup(null)} className="min-h-11 rounded-lg border border-stone-300 bg-white px-3 font-bold text-stone-700">Không xóa</button>
+                <button type="button" disabled={busy} onClick={async () => {
+                  const target = deleteDriveBackup;
+                  if (!target) return;
+                  setBusy(true); setStatusMsg('Đang xóa bản sao lưu trên Google Drive…');
+                  try {
+                    await getDriveToken();
+                    const { deleteGoogleDriveBackup } = await import('../utils/googleDriveBackup');
+                    await deleteGoogleDriveBackup(target.id);
+                    setDriveBackups(current => current.filter(file => file.id !== target.id));
+                    setStatusMsg(`Đã chuyển bản sao lưu “${target.name}” vào Thùng rác Google Drive.`);
+                    setDeleteDriveBackup(null);
+                  } catch (err) {
+                    setStatusMsg(`Chưa xóa được bản sao lưu: ${err instanceof Error ? err.message : 'lỗi không xác định'}`);
+                  } finally { setBusy(false); }
+                }} className="min-h-11 rounded-lg bg-rose-700 px-3 font-bold text-white disabled:opacity-50">Xác nhận xóa</button>
+              </div>
+            </div>}
+
             <button type="button" disabled={busy || !isSupabaseConfigured || checkingRestoreFile}
               onClick={() => fullZipInputRef.current?.click()}
               className="w-full min-h-[48px] p-3 rounded-xl border border-stone-300 bg-white hover:bg-stone-50 disabled:opacity-50 text-stone-900 font-bold flex items-center justify-center gap-2">
