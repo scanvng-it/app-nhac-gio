@@ -46,7 +46,7 @@ import {
 import { motherConfirmRows } from '../utils/motherProposal';
 import { decodeWifeOrder, WIFE_ORDER_CHANGE_FIELD, WIFE_ORDER_REQUEST_TYPE, wifeOrderRows, wivesOfHusband } from '../utils/wifeOrder';
 import type { SelectedWritePlan } from '../utils/diffCompare';
-import { compressGravePhoto, compressImage, deleteMediaFile, resolveMediaUrls, signedMediaUrl, storagePathFromUrl, uploadMediaFile, uploadStoryProposalAudio } from '../utils/media';
+import { compressGravePhoto, compressImage, deleteMediaFile, deleteReplacedMediaFile, resolveMediaUrls, signedMediaUrl, storagePathFromUrl, uploadMediaFile, uploadStoryProposalAudio } from '../utils/media';
 import { newPasswordProblem, type DoiMatKhauTarget } from '../utils/matKhau';
 import { CHO_XOA_THONG_BAO, graveRealCount, graveSlotLabel, graveSlotProblem, isChoXoa, slotFromCaption, SERVER_MAX_GRAVE_ROWS, upsertMediaById } from '../utils/moPhan';
 import {
@@ -3394,6 +3394,7 @@ export function useGenealogyStore() {
       if (media.some((x) => x.member_id === memberId && x.kind === 'avatar' && isChoXoa(x))) {
         throw new Error(CHO_XOA_THONG_BAO);
       }
+      const oldAvatars = media.filter((x) => x.member_id === memberId && x.kind === 'avatar');
       const blob = await compressImage(file, 1024);
       const url = await uploadMediaFile(memberId, 'avatar', blob);
       // Admin và thành viên dùng chung RPC để mọi lần thêm/đổi ảnh đều ghi
@@ -3435,7 +3436,21 @@ export function useGenealogyStore() {
             : { id: `avatar-${memberId}-${Date.now()}`, member_id: memberId, kind: 'avatar', url: signedAvatar, caption: '', created_at: new Date().toISOString() },
         ),
       ]);
-      showToast('Đã cập nhật ảnh đại diện và ghi lịch sử.', 'success');
+      const cleanupErrors: string[] = [];
+      for (const old of oldAvatars) {
+        if (old.url === url) continue;
+        try {
+          await deleteReplacedMediaFile(old.url);
+        } catch (err) {
+          cleanupErrors.push(err instanceof Error ? err.message : String(err));
+        }
+      }
+      showToast(
+        cleanupErrors.length
+          ? `Đã đổi ảnh đại diện, nhưng chưa dọn được ${cleanupErrors.length} file ảnh cũ: ${cleanupErrors[0]}`
+          : 'Đã đổi ảnh đại diện và xóa file ảnh cũ khỏi kho.',
+        cleanupErrors.length ? 'error' : 'success',
+      );
     },
     [editorName, media, requireMediaTables, setEditorName, showToast],
   );
@@ -3517,15 +3532,9 @@ export function useGenealogyStore() {
     async (memberId: string, file: File, caption: string, replace?: MemberMedia) => {
       const sb = requireMediaTables();
       if (role !== 'admin' && role !== 'member') throw new Error('Cần đăng nhập để thêm ảnh mộ.');
-      // Lệnh 024: 2 ô có nhãn (Ảnh mộ, Ảnh bia mộ); caption chính là nhãn ô.
       const slot = slotFromCaption(caption);
       if (!slot) throw new Error('Chọn ô "Ảnh mộ" hoặc "Ảnh bia mộ" để thêm ảnh.');
       const graveRows = media.filter((x) => x.member_id === memberId && x.kind === 'mo');
-      // Lệnh 028: "Thay ảnh". Admin: ảnh cũ bị gỡ sau khi ảnh mới lưu xong.
-      // Lệnh 031: thay ảnh không cần duyệt. Thành viên thay qua RPC thay_anh_mo:
-      // ảnh cũ ra khỏi ô ngay (file cũ vẫn giữ trong kho, có ghi lịch sử).
-      // Ảnh đang chờ Admin duyệt xóa thì không thêm/thay vào ô đó.
-      const isAdminReplace = Boolean(replace) && role === 'admin';
       if (replace && isChoXoa(replace)) throw new Error(CHO_XOA_THONG_BAO);
       const slotProblem = graveSlotProblem(graveRows, slot, Boolean(replace));
       if (slotProblem) throw new Error(slotProblem);
@@ -3540,20 +3549,15 @@ export function useGenealogyStore() {
         if (!ten) throw new Error('Phải điền tên người tải ảnh.');
         setEditorName(ten);
       }
-      // Admin thay khi máy chủ đã đủ 3 ảnh: gỡ ảnh cũ trước để chừa chỗ.
-      let oldRemovedFirst = false;
-      if (isAdminReplace && replace && graveRealCount(graveRows) >= SERVER_MAX_GRAVE_ROWS) {
-        const { error: delErr } = await sb.rpc('xoa_anh_admin_truc_tiep', { p_media_id: replace.id, p_ten_admin: ten });
-        if (delErr) throw new Error(`Không gỡ được ảnh cũ: ${delErr.message}`);
-        setMedia((prev) => prev.filter((x) => x.id !== replace.id));
-        await deleteMediaFile(replace.url);
-        oldRemovedFirst = true;
-      }
+
       caption = graveSlotLabel(slot);
       const blob = await compressGravePhoto(file);
       const url = await uploadMediaFile(memberId, 'mo', blob);
-      // Lệnh 031: Thành viên thay ảnh = 1 lệnh trên máy chủ (gỡ ảnh cũ khỏi ô + lưu ảnh mới).
-      if (replace && role === 'member') {
+
+      // Thay ảnh luôn dùng RPC nguyên tử cho cả Admin và Thành viên:
+      // upload file mới trước, RPC đổi bản ghi + ghi lịch sử, sau đó mới xóa file cũ.
+      // Không xóa trước khi upload; không thêm fallback làm lưu lại ảnh cũ.
+      if (replace) {
         const { data: thayId, error: thayErr } = await sb.rpc('thay_anh_mo', {
           p_member_id: memberId,
           p_old_id: replace.id,
@@ -3561,31 +3565,37 @@ export function useGenealogyStore() {
           p_caption: caption.trim(),
           p_ten_nguoi_tai: ten,
         });
-        if (!thayErr) {
-          const signedThay = await signedMediaUrl(url);
-          setMedia((prev) => upsertMediaById(prev.filter((x) => x.id !== replace.id), [
-            normalizeMediaRow({
-              id: String(thayId ?? `mo-${memberId}-${Date.now()}`),
-              member_id: memberId,
-              kind: 'mo',
-              url: signedThay,
-              caption: caption.trim(),
-              created_at: new Date().toISOString(),
-            }),
-          ]));
-          showToast('Đã thay ảnh mộ.', 'success');
-          return;
-        }
-        if (/cho duyet xoa/i.test(thayErr.message)) {
+        if (thayErr) {
           await deleteMediaFile(url);
-          throw new Error(CHO_XOA_THONG_BAO);
-        }
-        if (!/thay_anh_mo|schema cache|could not find/i.test(thayErr.message)) {
-          await deleteMediaFile(url);
+          if (/cho duyet xoa/i.test(thayErr.message)) throw new Error(CHO_XOA_THONG_BAO);
+          if (/thay_anh_mo|schema cache|could not find/i.test(thayErr.message)) {
+            throw new Error('Chưa bật chức năng thay ảnh an toàn trên Supabase. Ảnh cũ vẫn được giữ nguyên.');
+          }
           throw new Error(`Không thay được ảnh mộ: ${thayErr.message}`);
         }
-        // Chưa chạy SQL 031: làm như lệnh 028 (thêm ảnh mới, ảnh cũ chờ Admin gỡ).
+        const signed = await signedMediaUrl(url);
+        setMedia((prev) => upsertMediaById(prev.filter((x) => x.id !== replace.id), [
+          normalizeMediaRow({
+            id: String(thayId ?? `mo-${memberId}-${Date.now()}`),
+            member_id: memberId,
+            kind: 'mo',
+            url: signed,
+            caption: caption.trim(),
+            created_at: new Date().toISOString(),
+          }),
+        ]));
+        try {
+          await deleteReplacedMediaFile(replace.url);
+          showToast('Đã thay ảnh và xóa file ảnh cũ khỏi kho.', 'success');
+        } catch (err) {
+          showToast(
+            `Ảnh mới đã lưu, nhưng chưa xóa được file ảnh cũ: ${err instanceof Error ? err.message : String(err)}`,
+            'error',
+          );
+        }
+        return;
       }
+
       const { data: newId, error: rpcError } = await sb.rpc('add_grave_photo', {
         p_member_id: memberId,
         p_url: url,
@@ -3599,14 +3609,11 @@ export function useGenealogyStore() {
           missing
             ? 'Ảnh mộ chưa kích hoạt — Admin cần chạy supabase/013-nhap-lieu.sql trên Supabase.'
             : /Toi da 3/.test(rpcError.message)
-              ? replace
-                ? 'Còn ảnh cũ chưa gỡ nên chưa thay được. Nhờ Admin chạy SQL 031 hoặc gỡ ảnh cũ trong mục Mộ phần.'
-                : 'Mỗi người tối đa 2 ảnh mộ (Ảnh mộ và Ảnh bia mộ).'
+              ? 'Mỗi người tối đa 2 ảnh mộ (Ảnh mộ và Ảnh bia mộ).'
               : `Không lưu được ảnh mộ: ${rpcError.message}`,
         );
       }
       const signed = await signedMediaUrl(url);
-      // Lệnh 027: thêm theo id, realtime có thể đã thêm đúng ảnh này rồi.
       setMedia((prev) => upsertMediaById(prev, [
         normalizeMediaRow({
           id: String(newId ?? `mo-${memberId}-${Date.now()}`),
@@ -3617,25 +3624,9 @@ export function useGenealogyStore() {
           created_at: new Date().toISOString(),
         }),
       ]));
-      if (isAdminReplace && replace && !oldRemovedFirst) {
-        const { error: delErr } = await sb.rpc('xoa_anh_admin_truc_tiep', { p_media_id: replace.id, p_ten_admin: ten });
-        if (delErr) {
-          showToast(`Đã thay ảnh, nhưng chưa gỡ được ảnh cũ: ${delErr.message}`, 'error');
-          return;
-        }
-        setMedia((prev) => prev.filter((x) => x.id !== replace.id));
-        await deleteMediaFile(replace.url);
-      }
-      showToast(
-        !replace
-          ? 'Đã thêm ảnh mộ.'
-          : role === 'admin'
-            ? 'Đã thay ảnh mộ.'
-            : 'Đã thay ảnh. Ảnh cũ chờ Admin gỡ.',
-        'success',
-      );
+      showToast('Đã thêm ảnh mộ.', 'success');
     },
-    [editorName, media, requireMediaTables, role, setEditorName, showToast],
+    [editorName, media, requireMediaTables, role, setMedia, setEditorName, showToast],
   );
 
   /** Admin: sửa chú thích 1 ảnh. */
