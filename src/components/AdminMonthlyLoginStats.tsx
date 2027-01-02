@@ -85,8 +85,8 @@ export function AdminMonthlyLoginStats({ editorName }: { editorName: string }) {
     for (const event of openEvents) {
       const name = event.member_name?.trim() || 'Chưa nhập tên người sửa';
       const normalizedName = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
-      const key = event.device_id ? `device:${event.device_id}` : `legacy:${event.editor_id || `${normalizedName}|${event.user_id || ''}`}`;
-      const row = grouped.get(key) ?? { key, userId: event.user_id || '', editorId: event.editor_id || '', deviceId: event.device_id || '', name, count: 0, opens: 0, devices: new Map<string, { lastSeen: string; latitude: number | null; longitude: number | null; locationLabel: string | null }>(), latest: event.created_at };
+      const key = `${event.role || 'member'}:${event.device_id ? `device:${event.device_id}` : `legacy:${event.editor_id || `${normalizedName}|${event.user_id || ''}`}`}`;
+      const row = grouped.get(key) ?? { key, userId: event.user_id || '', editorId: event.editor_id || '', deviceId: event.device_id || '', name, role: event.role || 'member', count: 0, opens: 0, devices: new Map<string, { lastSeen: string; latitude: number | null; longitude: number | null; locationLabel: string | null }>(), latest: event.created_at };
       // Lượt mở ứng dụng có thể chứa editor_id mà bản ghi đăng nhập còn thiếu.
       if (!row.userId && event.user_id) row.userId = event.user_id;
       if (!row.editorId && event.editor_id) row.editorId = event.editor_id;
