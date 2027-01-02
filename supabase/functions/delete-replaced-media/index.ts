@@ -42,8 +42,9 @@ Deno.serve(async (req: Request) => {
     return reply(400, { error: "Dữ liệu yêu cầu không hợp lệ." });
   }
   const path = typeof body.path === "string" ? body.path.trim() : "";
-  if (!path || path.startsWith("/") || path.includes("..") || path.includes("\\") ||
-      !(path.startsWith("avatars/") || path.startsWith("mo/") || /^[^/]+\/photo-/.test(path))) {
+  const isPhotoPath = path.includes("/photo-");
+  if (!path || path.startsWith("/") || path.includes("..") || path.includes(String.fromCharCode(92)) ||
+      !(path.startsWith("avatars/") || path.startsWith("mo/") || isPhotoPath)) {
     return reply(400, { error: "Đường dẫn ảnh không hợp lệ." });
   }
 
