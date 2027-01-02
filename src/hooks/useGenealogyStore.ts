@@ -3394,7 +3394,13 @@ export function useGenealogyStore() {
       if (media.some((x) => x.member_id === memberId && x.kind === 'avatar' && isChoXoa(x))) {
         throw new Error(CHO_XOA_THONG_BAO);
       }
-      const oldAvatars = media.filter((x) => x.member_id === memberId && x.kind === 'avatar');
+      const { data: oldAvatarRows, error: oldAvatarReadError } = await sb
+        .from('member_media')
+        .select('url')
+        .eq('member_id', memberId)
+        .eq('kind', 'avatar');
+      if (oldAvatarReadError) throw new Error(`Không kiểm tra được ảnh đại diện cũ: ${oldAvatarReadError.message}`);
+      const oldAvatars = (oldAvatarRows ?? []).map((row) => ({ url: String(row.url ?? '') }));
       const blob = await compressImage(file, 1024);
       const url = await uploadMediaFile(memberId, 'avatar', blob);
       // Admin và thành viên dùng chung RPC để mọi lần thêm/đổi ảnh đều ghi
