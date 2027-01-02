@@ -1,6 +1,7 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
+import { PrivacyPolicy } from './components/PrivacyPolicy';
 import './index.css';
 import './touch-feedback.css';
 
@@ -18,8 +19,10 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
   });
 }
 
+const isPrivacyPage = window.location.pathname.replace(/\/+$/, '') === '/privacy';
+
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <App />
+    {isPrivacyPage ? <PrivacyPolicy /> : <App />}
   </React.StrictMode>
 );
