@@ -124,6 +124,11 @@ export async function listGoogleDriveBackups(): Promise<DriveBackup[]> {
   return data.files || [];
 }
 
+export async function deleteGoogleDriveBackup(id: string): Promise<void> {
+  if (!/^[a-zA-Z0-9_-]+$/.test(id)) throw new Error('Mã file Google Drive không hợp lệ.');
+  await driveRequest(`/files/${encodeURIComponent(id)}`, { method: 'DELETE' });
+}
+
 export async function downloadGoogleDriveBackup(id: string, name: string): Promise<File> {
   if (!/^[a-zA-Z0-9_-]+$/.test(id)) throw new Error('Mã file Google Drive không hợp lệ.');
   const response = await driveRequest(`/files/${encodeURIComponent(id)}?alt=media`);
