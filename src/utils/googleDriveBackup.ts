@@ -43,9 +43,14 @@ async function loadGoogleIdentity(): Promise<GoogleIdentity> {
   return google;
 }
 
-async function getDriveToken(): Promise<string> {
+export async function getDriveToken(): Promise<string> {
   if (cachedToken && Date.now() < tokenExpiresAt - 60_000) return cachedToken;
-  const google = await loadGoogleIdentity();
+  const readyGoogle = (window as unknown as { google?: GoogleIdentity }).google;
+  if (!readyGoogle?.accounts?.oauth2) {
+    await loadGoogleIdentity();
+    throw new Error('Google vừa được tải xong. Ông bấm nút thêm một lần nữa để xác nhận quyền Drive.');
+  }
+  const google = readyGoogle;
   return new Promise((resolve, reject) => {
     const client = google.accounts.oauth2.initTokenClient({
       client_id: GOOGLE_CLIENT_ID,
@@ -110,3 +115,6 @@ export async function downloadGoogleDriveBackup(id: string, name: string): Promi
   const blob = await response.blob();
   return new File([blob], name.endsWith('.zip') ? name : `${name}.zip`, { type: 'application/zip' });
 }
+
+// Tải sẵn thư viện trước khi người dùng bấm nút, để cửa sổ cấp quyền không bị trình duyệt chặn.
+if (typeof window !== 'undefined') void loadGoogleIdentity().catch(() => undefined);
